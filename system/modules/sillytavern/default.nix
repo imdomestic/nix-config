@@ -69,23 +69,23 @@
         })
       (localBonsai
         // {
-          id = "fleet-seraph-qwen35-nvfp4";
-          name = "Qwen3.5 9B NVFP4 · seraph 本机";
-          model = "qwen35-9b-nvfp4";
+          id = "fleet-seraph-blitz-fp4";
+          name = "Blitz FP4 · seraph 本机";
+          model = "blitz-fp4";
           context = 65536;
         })
       (localBonsai
         // {
-          id = "fleet-seraph-qwen38-slerp";
-          name = "Qwen3.8 9B SLERP · seraph 本机";
-          model = "qwen38-9b-slerp";
+          id = "fleet-seraph-prose-f451";
+          name = "Prose F451 · seraph 本机";
+          model = "prose-f451";
           context = 49152;
         })
       (localBonsai
         // {
-          id = "fleet-seraph-gemma4-12b";
-          name = "Gemma 4 12B QAT · seraph 本机";
-          model = "gemma4-12b";
+          id = "fleet-seraph-sage-12b";
+          name = "Sage 12B · seraph 本机";
+          model = "sage-12b";
           context = 49152;
         })
       (localQwen

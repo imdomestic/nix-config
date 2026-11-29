@@ -1,8 +1,8 @@
 {
   directory = "/var/lib/seraph-llm/models";
   models = {
-    qwen35-9b-nvfp4 = {
-      name = "Qwen3.5 9B NVFP4 · seraph";
+    blitz-fp4 = {
+      name = "Blitz FP4 · seraph 本机";
       file = "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-MTP-GGUF-NVFP4.gguf";
       sha256 = "aadce042d53d02cf828c5eb3883b69deecacfabd88718bffd8da9b7dd7954a88";
       mmproj = "mmproj-Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf";
@@ -14,8 +14,8 @@
       output = 16384;
       defaultParams = {};
     };
-    qwen38-9b-slerp = {
-      name = "Qwen3.8 9B SLERP Q6_K · seraph";
+    prose-f451 = {
+      name = "Prose F451 · seraph 本机";
       file = "Qwen3.8-9B-Distill-SLERP-F451-Pro-Writer-Uncensored-Q6_K-no-mtp.gguf";
       sha256 = "c475070bf44cc02a6491d7d53b10185ebdd94cdb67380ba30ca267d3105db27c";
       mmproj = "mmproj-Qwen3.8-9B-Distill-SLERP-F451-Pro-Writer-Uncensored-f16.gguf";
@@ -31,8 +31,8 @@
         top_k = 20;
       };
     };
-    gemma4-12b = {
-      name = "Gemma 4 12B QAT Q4_K_M · seraph";
+    sage-12b = {
+      name = "Sage 12B · seraph 本机";
       file = "Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf";
       sha256 = "59656d7494d6376ca97e9e20b64ea2e16cd97f12ec6d47bfccba91cb785b5134";
       mmproj = "mmproj-Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-BF16.gguf";
