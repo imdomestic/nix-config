@@ -37,6 +37,9 @@
     connections = [
       (connection "bonsai-hikari" "Bonsai Hikari · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "bonsai-hikari")
       (connection "bonsai-main" "Bonsai 2 · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "bonsai-main")
+      (connection "qwen35-9b-nvfp4" "Qwen3.5 9B NVFP4 · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "qwen35-9b-nvfp4")
+      (connection "qwen38-9b-slerp" "Qwen3.8 9B SLERP · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "qwen38-9b-slerp")
+      (connection "gemma4-12b" "Gemma 4 12B QAT · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "gemma4-12b")
       (connection "cliproxy" "CLIProxy · 对话模型" "http://127.0.0.1:8002/cliproxy/v1" "gemini-3.8-flash-high")
       (connection "qwen-swift" "Qwen3.8 27B Swift · taipan" (endpoint placements.qwen-ninfer) "qwen3.8-27b")
       (connection "small-qwen" "Qwen3.5 4B · h610" (endpoint placements.small-qwen) "qwen3.5-4b-q4_k_m")

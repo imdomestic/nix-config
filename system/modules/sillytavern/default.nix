@@ -67,6 +67,27 @@
           model = "bonsai-main";
           reasoningEffort = bonsai.models.bonsai-main.reasoningEffort;
         })
+      (localBonsai
+        // {
+          id = "fleet-seraph-qwen35-nvfp4";
+          name = "Qwen3.5 9B NVFP4 · seraph 本机";
+          model = "qwen35-9b-nvfp4";
+          context = 65536;
+        })
+      (localBonsai
+        // {
+          id = "fleet-seraph-qwen38-slerp";
+          name = "Qwen3.8 9B SLERP · seraph 本机";
+          model = "qwen38-9b-slerp";
+          context = 49152;
+        })
+      (localBonsai
+        // {
+          id = "fleet-seraph-gemma4-12b";
+          name = "Gemma 4 12B QAT · seraph 本机";
+          model = "gemma4-12b";
+          context = 49152;
+        })
       (localQwen
         // {
           id = "fleet-qwen-swift";

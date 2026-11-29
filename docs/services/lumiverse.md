@@ -48,8 +48,8 @@ Qwen3.8 Aligned、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari。
 - CLIProxy 目录中还有生图等非聊天模型，不应选作普通对话模型；没有配置生图、
   TTS、语音识别或其他需要独立适配的功能。
 
-两个前端复用相同的推理服务器。Bonsai 的两个模型共享一张 GPU，切换模型会
-互斥装载；同时使用两个前端不会获得两份独立的显存或推理容量。
+两个前端复用相同的推理服务器。Bonsai 的两个模型与本机 3 个多模态 GGUF 模型
+共享同一张 GPU（经 `llama-swap` 互斥装载）；同时使用两个前端不会获得两份独立的显存或推理容量。
 
 真实模型 Key 不进入 Lumiverse。CLIProxy 和 Bonsai 请求经已有的
 `127.0.0.1:8002` 固定 nginx 路由注入凭据；Lumiverse 仅保存无权限占位 Key。

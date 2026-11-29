@@ -29,7 +29,7 @@ module_blacklist=amdgpu,radeon,nvidia_drm,nvidia_modeset
 空闲时 `nvidia-smi` 报 Total 12227 MiB、Reserved 476 MiB（驱动保留，不是图形进程）、
 Used 0 MiB。物理显示器在 Linux 下仍亮着，接口断开和显示器待机没有验收过。
 
-上面跑的推理服务见 [Bonsai](../services/bonsai.md)、[SillyTavern](../services/sillytavern.md)、
+上面跑的推理服务见 [Bonsai](../services/bonsai.md)、[多模态 GGUF](../services/seraph-gguf.md)、[SillyTavern](../services/sillytavern.md)、
 [Lumiverse](../services/lumiverse.md)，SMB 共享见 [linwhite 的 SMB](../services/linwhite-smb.md)。
 
 ## 磁盘与启动

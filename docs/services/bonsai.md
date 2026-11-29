@@ -1,7 +1,8 @@
 # Bonsai on seraph
 
-seraph 的 RTX 5070 用 NInfer 跑两个 Ternary Bonsai 2 27B 模型，经 llama-swap 按需加载、
-互斥占卡（同一时间只装一个）。
+seraph 的 RTX 5070 用 NInfer 跑两个 Ternary Bonsai 2 27B 模型，并与
+[3 个多模态 GGUF 模型](seraph-gguf.md)共享同一个 `llama-swap` 互斥组，
+按需加载、互斥占卡（同一时间只装一个）。
 
 - 系统模块：`system/modules/bonsai-ninfer.nix`；远程入口：`system/modules/bonsai-tailnet.nix`；
   转换环境：`system/modules/bonsai-conversion.nix`。

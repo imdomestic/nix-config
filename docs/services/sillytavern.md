@@ -42,6 +42,7 @@ HTTP 流量在 Tailnet 的 WireGuard 隧道内传输；没有启用 Funnel、公
 | 连接 | 模型 / 用途 |
 | --- | --- |
 | Bonsai Hikari / Bonsai 2 | seraph 本机的两个 27B 模型，174080 上下文；互斥加载 |
+| Qwen3.5 9B NVFP4 / Qwen3.8 9B SLERP / Gemma 4 12B QAT | seraph 本机的 3 个多模态 GGUF 模型（65536 / 49152 / 49152 上下文），与 Bonsai 互斥加载 |
 | Qwen3.8 Swift / Aligned | taipan 的两个 27B 模型，262144 上下文；主机需启动到 NixOS |
 | CLIProxy · 全部模型 | 动态读取 CLIProxy 的 `/v1/models`，过滤 Rewind；默认 Gemini 3.8 Flash High |
 | CLIProxy · GPT / Claude / DeepSeek | 同一网关的常用模型快捷连接；仍可在模型下拉框选择其他模型 |

@@ -14,11 +14,13 @@
       ../../system/modules/bonsai-conversion.nix
       ../../system/modules/bonsai-ninfer.nix
       ../../system/modules/bonsai-tailnet.nix
+      ../../system/modules/seraph-gguf.nix
       ../../system/modules/sillytavern
       ../../system/modules/lumiverse
       {
         services.bonsaiNinfer.enable = true;
         services.bonsaiNinfer.tailnet.enable = true;
+        services.seraphGguf.enable = true;
       }
     ];
     externalModules = [
