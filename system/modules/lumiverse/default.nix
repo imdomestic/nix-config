@@ -95,6 +95,7 @@ in {
     ];
     extraOptions = [
       "--network=host"
+      "--dns=100.100.100.100"
       "--cap-drop=ALL"
       "--security-opt=no-new-privileges"
       "--read-only"
