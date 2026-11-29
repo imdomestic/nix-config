@@ -5,5 +5,6 @@
     ../modules/aerospace.nix
     ../modules/rex
     ../modules/safari-mru.nix
+    ../modules/spotlight.nix
   ];
 }
