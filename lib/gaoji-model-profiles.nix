@@ -63,6 +63,35 @@
       video = true;
     };
   };
+  # Rewind serves only the Responses API (docs/rewind.md), so these use gaoji's
+  # openai-responses protocol, which does not stream. Profile names cannot hold
+  # "/", hence rewind-<model>; the background chain keeps the rewind/ IDs.
+  rewindProfiles = builtins.listToAttrs (map (id: let
+      limits = cliproxy.rewind.modelLimits.${id} or cliproxy.rewind;
+      chat = id == "rewind/gpt-chat-latest";
+    in {
+      name = "rewind-" + builtins.substring 7 (builtins.stringLength id) id;
+      value = {
+        provider = "cliproxy";
+        protocol = "openai-responses";
+        base_url = baseUrl;
+        api_key_env = "CLIPROXY_API_KEY";
+        model = id;
+        aliases = [];
+        timeout_seconds = 90;
+        max_input_tokens = limits.input;
+        capabilities = {
+          tools = true;
+          streaming = false;
+          json_mode = true;
+          vision = !chat;
+        };
+      } // optionalAttrs (!chat) {reasoning_effort = "low";};
+    }) (builtins.attrNames cliproxy.rewind.models));
+  optionalAttrs = cond: attrs:
+    if cond
+    then attrs
+    else {};
   hydrogen = cliproxy.antigravityHydrogen.context;
   gemini4Profiles = builtins.listToAttrs (map (entry: {
       name = "gemini-4-${entry.family}-${entry.level}";
@@ -88,7 +117,7 @@
 in {
   # This embedded default wins over AI_MODEL_DEFAULT_PROFILE in gaoji's catalog.
   default = "gemini-3.8-flash-high";
-  profiles = {
+  profiles = rewindProfiles // {
     deepseek = {
       provider = "deepseek";
       protocol = "openai-chat";
