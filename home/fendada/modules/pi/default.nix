@@ -29,21 +29,7 @@
     cacheRead = 0;
     cacheWrite = 0;
   };
-  gptLevels = id: {
-    off =
-      if lib.elem id (["gpt-6.1-sol" "gpt-6-astra"] ++ codex62.ids)
-      then null
-      else "none";
-    minimal = null;
-    low = "low";
-    medium = "medium";
-    high = "high";
-    xhigh = "xhigh";
-    max =
-      if id == "gpt-5.5"
-      then null
-      else "max";
-  };
+  gptLevels = import ./gpt-levels.nix {inherit lib;};
   gpt = limits: id: base: let
     chatAlias = base == "gpt-chat-latest";
   in
@@ -65,7 +51,7 @@
     // lib.optionalAttrs chatAlias {name = "Rewind GPT Chat Latest · 费用未估算";};
   rewindModels = lib.mapAttrsToList (id: gpt (cliproxy.rewind.modelLimits.${id} or cliproxy.rewind) id) cliproxy.rewind.models;
 in {
-  imports = [../sops];
+  imports = [../sops ./options.nix ./agy.nix];
 
   home.packages = [
     (pkgs.symlinkJoin {
@@ -82,7 +68,6 @@ in {
   ];
 
   sops.secrets."cliproxy/api_key".sopsFile = ../../../../secrets/clients/cliproxy.yaml;
-  sops.secrets."agy-proxy/api_key".sopsFile = ../../../../secrets/clients/agy-proxy.yaml;
 
   # Merge declared preferences; Pi can still save runtime state and UI settings.
   home.activation.piSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -97,66 +82,60 @@ in {
 
   # Pi 没有原生 Home Manager 模块；模型元数据进 store，密钥只在请求时读取。
   home.file.".pi/agent/models.json".text = builtins.toJSON {
-    providers = {
-      ninfer = {
-        name = "NInfer";
-        baseUrl = "http://taipan.inner.imdomestic.com:8000/v1";
-        api = "openai-completions";
-        apiKey = "ninfer";
-        compat = {
-          supportsDeveloperRole = false;
-          supportsReasoningEffort = false;
-          thinkingFormat = "qwen-chat-template";
-          chatTemplateKwargs.enable_thinking."$var" = "thinking.enabled";
+    providers =
+      {
+        ninfer = {
+          name = "NInfer";
+          baseUrl = "http://taipan.inner.imdomestic.com:8000/v1";
+          api = "openai-completions";
+          apiKey = "ninfer";
+          compat = {
+            supportsDeveloperRole = false;
+            supportsReasoningEffort = false;
+            thinkingFormat = "qwen-chat-template";
+            chatTemplateKwargs.enable_thinking."$var" = "thinking.enabled";
+          };
+          models = map (model:
+            model
+            // {
+              reasoning = true;
+              thinkingLevelMap = {
+                minimal = null;
+                low = "low";
+                medium = "medium";
+                high = null;
+                xhigh = "xhigh";
+                max = null;
+              };
+              input = ["text" "image"];
+              cost = free;
+            }) [
+            {
+              id = "qwen3.8-27b";
+              name = "Qwen3.8 27B · Groupwise INT · 262K · Vision 8K · MTP3";
+              contextWindow = 262144;
+              maxTokens = 131072;
+            }
+          ];
         };
-        models = map (model:
-          model
-          // {
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = null;
-              low = "low";
-              medium = "medium";
-              high = null;
-              xhigh = "xhigh";
-              max = null;
-            };
-            input = ["text" "image"];
-            cost = free;
-          }) [
-          {
-            id = "qwen3.8-27b";
-            name = "Qwen3.8 27B · Groupwise INT · 262K · Vision 8K · MTP3";
-            contextWindow = 262144;
-            maxTokens = 131072;
-          }
-        ];
-      };
-      agy = {
-        name = "agy";
-        baseUrl = "https://${config.my.fleet.placements.agy-proxy.tsName}/agy/v1beta";
-        api = "google-generative-ai";
-        # Only the proxy client key reaches the home; docs/agy-proxy.md.
-        apiKey = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg config.sops.secrets."agy-proxy/api_key".path}";
-        models = import ./agy-models.nix {inherit lib pricing;};
-      };
-      cliproxy = {
-        name = "CLIProxy (${config.my.fleet.placements.cliproxy.host})";
-        inherit (cliproxy) baseUrl;
-        api = "openai-responses";
-        apiKey = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg config.sops.secrets."cliproxy/api_key".path}";
-        models =
-          map (id: gpt cliproxy.gpt id id) cliproxy.gpt.ids
-          ++ map (id: (gpt codex62.models.${id} id id) // {name = codex62.models.${id}.name;}) codex62.ids
-          ++ rewindModels
-          ++ lib.concatMap (prefix:
-            map (model:
-              model
-              // {id = "${prefix}/${lib.removePrefix "rewind/" model.id}";}
-              // lib.optionalAttrs (model ? name) {name = lib.replaceStrings ["Rewind "] ["Rewind${lib.removePrefix "rewind" prefix} "] model.name;})
-            rewindModels)
-          ["rewind2" "rewind3" "rewind4"];
-      };
-    };
+        cliproxy = {
+          name = "CLIProxy (${config.my.fleet.placements.cliproxy.host})";
+          inherit (cliproxy) baseUrl;
+          api = "openai-responses";
+          apiKey = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg config.sops.secrets."cliproxy/api_key".path}";
+          models =
+            map (id: gpt cliproxy.gpt id id) cliproxy.gpt.ids
+            ++ map (id: (gpt codex62.models.${id} id id) // {name = codex62.models.${id}.name;}) codex62.ids
+            ++ rewindModels
+            ++ lib.concatMap (prefix:
+              map (model:
+                model
+                // {id = "${prefix}/${lib.removePrefix "rewind/" model.id}";}
+                // lib.optionalAttrs (model ? name) {name = lib.replaceStrings ["Rewind "] ["Rewind${lib.removePrefix "rewind" prefix} "] model.name;})
+              rewindModels)
+            ["rewind2" "rewind3" "rewind4"];
+        };
+      }
+      // config.my.pi.providers;
   };
 }

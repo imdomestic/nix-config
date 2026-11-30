@@ -1,7 +1,5 @@
-{
-  lib,
-  pricing,
-}: let
+{lib}: let
+  pricing = import ./pricing.nix;
   hydrogen = import ../../../../lib/antigravity-hydrogen.nix;
   levels = ["off" "minimal" "low" "medium" "high" "xhigh" "max"];
   fixedLevel = selected:
@@ -35,6 +33,4 @@ in
     (model "gemini-3.8-flash-high" 65536 (fixedLevel "high"))
   ]
   # Distinct presets, not effort aliases; docs/incidents.md#antigravity-hydrogen-effort.
-  # No XHigh: Pi's Google adapter refuses xhigh (docs/home/fendada-pi.md).
-  ++ map (preset: model preset.id 65536 (fixedLevel preset.level))
-  (lib.filter (preset: preset.level != "xhigh") hydrogen.models)
+  ++ map (preset: model preset.id 65536 (fixedLevel preset.level)) hydrogen.models
