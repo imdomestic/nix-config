@@ -129,35 +129,53 @@ functionCall part 上的 thoughtSignature 也放在 `extra_content.google.though
   不落盘。SSE 单事件和累计 replay 有界；最多 32 candidates、65536 native parts、128 tools。
 - 等上游响应头默认 120 秒（NixOS `upstreamHeaderTimeoutSeconds`，CLI `--upstream-header-timeout`，
   1s–10m）。原来的 45 秒会把合法的视频理解和转写请求变成 502。超时就是失败，不自动重试。
-- 不重试 generation POST，不换账号、不用 credits，不把 429 解释成风控。上游非 200 保留 status、
-  body（Chat 入口放在 `error.details`）和 Retry-After；凭据读取或首次 project discovery 失败返回本地 503。
+- 不重试 generation POST，不用 credits，不把 429 解释成风控；一个请求不会换账号重发（多账号的分配见
+  [多个账号](#accounts)）。上游非 200 保留 status、body（Chat 入口放在 `error.details`）和 Retry-After；
+  凭据读取或首次 project discovery 失败返回本地 503。
 - 传输失败仍是 502，但带 `diagnostic_id`、`failure_class`、`upstream_phase`、`elapsed_ms`，并与
   不含 URL / prompt / token 的 httptrace 日志关联；日志带 journal priority 前缀，适配 gizmo 只持久化
   notice / warning 的设置（`docs/incidents.md#agy-transport-generic-502`）。
 - Files、cachedContents、batch、embeddings、TTS、生视频、Responses 服务端存储等已知入口返回 501；
   未知路径可能 404。网关不开通 GCP 产品、不花 credits、不把 OAuth 转发到客户端指定的 URL。
 
+## 多个账号 {#accounts}
+
+凭据目录（gizmo 上 `/var/lib/agy-proxy/accounts/`，CLI `--credential-dir`）里每个 `<名字>.json` 是一个
+Google 账号，名字是 1–32 个 `a-z0-9-`。每次分配都重新读目录，加账号（登录）或删文件不用重启。目录必须
+私有（0700、服务用户所有），否则一个账号也没有，请求得到 503。
+
+- **按 session 粘住**：会话 ID（`X-Session-Id` / `X-Agy-Session-Id`，原生请求也可以是 body 的 `sessionId`）
+  第一次出现时按 SHA-256 散列落到一个账号，之后 30 分钟内都留在那里。Gemini 的签名和 Responses 的
+  replay blob 换账号后不保证能用，隐式缓存也是每个账号自己的。
+- **429 之后新会话绕开**：某账号回了 429，按 Retry-After（没有就 5 分钟，最多 1 小时）冷却；冷却中
+  新会话落到下一个没冷却的账号，已经粘住的会话不动，那次 429 照样返回给客户端，不换账号重发。
+  全部在冷却就还用散列到的那个。日志：`<5>agy-proxy account_rate_limited account=… cooldown=…`。
+- **没有 session 的请求**（含模型列表）轮流用各账号。
+- 各账号的 project 分别发现；模型目录可能不同，列表来自轮到的那个账号。
+
 ## gizmo 的凭据与登录 {#gizmo-login}
 
 - 客户端 key：SOPS `secrets/clients/agy-proxy.yaml` 的 `agy-proxy/api_key`（读者：Hank、linwhite、
   fendada、gizmo、tank），运行时 `/run/secrets/agy-proxy/api_key`，经 systemd LoadCredential 传入。
   与 CLIProxy 的 key 不同。
-- Google OAuth：`/var/lib/agy-proxy/oauth.json`，只由服务用户写；client ID / secret 来自 SOPS
+- Google OAuth：`/var/lib/agy-proxy/accounts/<名字>.json`，一个账号一个，只由服务用户写；单账号时代的
+  `/var/lib/agy-proxy/oauth.json` 在服务启动时（目录还空的话）挪成 `main.json`。client ID / secret 来自 SOPS
   `agy-proxy/oauth_client`，不进源码或 store。快到期（不足一分钟）时服务自己刷新并原子写回 0600 文件
   （`--refresh-credentials`，只用于本服务登录生成的文件，不要对 CLIProxy 的共享 auth 文件开）。
   ACL 与 unit 优先级的坑：`docs/incidents.md#agy-gizmo-systemd-credentials`。
 
-换账号或首次登录，在有浏览器的 Mac 上保持这个连接：
+加一个账号（或首次登录），在有浏览器的 Mac 上保持这个连接，`--account` 是它在目录里的名字：
 
 ```sh
 ssh -t -o ExitOnForwardFailure=yes \
   -L 51121:127.0.0.1:51121 hank@gizmo.inner.imdomestic.com \
-  'sudo /nix/var/nix/profiles/system/sw/bin/agy-proxy-login'
+  'sudo /nix/var/nix/profiles/system/sw/bin/agy-proxy-login --account work'
 ```
 
 终端打印 Google OAuth URL；用隐私窗口打开、选对账号并确认 consent，浏览器回到
 `localhost:51121/oauth-callback` 经隧道到 gizmo。看到成功提示和预期 email 就可以退出，服务下一个
-请求就读新文件，不用重启。已有 OAuth 文件时默认拒绝覆盖，换账号要加 `--force`。登录辅助以
+请求就读新文件，不用重启。同名账号已有文件时默认拒绝覆盖，重登要加 `--force`；不要了就删掉
+`/var/lib/agy-proxy/accounts/<名字>.json`。登录辅助以
 transient service（`agy-proxy-login`）运行，十分钟超时；要取消就
 `sudo systemctl stop agy-proxy-login`。本地端口被占时，`-L` 和 `--callback-port` 一起改。
 不要把 callback URL、authorization code、refresh token 或 OAuth JSON 贴进聊天。
@@ -192,8 +210,8 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
   的 service `gemini` / account `antigravity`（`go-keyring-base64:` 编码的 JSON），不是
   `~/.gemini/oauth_creds.json`。Keychain 模式只读 access token，不用 refresh_token，不回写；过期返回
   503，运行一次 agy 即可刷新。`--refresh-with-agy "$(command -v agy)"` 会在到期前一分钟内跑一次
-  `agy models` 再读 Keychain（未做过真实到期验收，默认不开）。Linux 或显式导出的凭据用
-  `--credential-file`（必须是私有普通文件）。
+  `agy models` 再读 Keychain（未做过真实到期验收，默认不开）。Keychain 只有一个账号。Linux 或显式导出的
+  凭据放进一个私有目录，用 `--credential-dir`（每个账号一个私有普通文件 `<名字>.json`）。
 
 ## 客户端
 

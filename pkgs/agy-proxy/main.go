@@ -23,8 +23,8 @@ func run() error {
 	openaiCompat := flag.Bool("openai-compat", false, "enable stateless OpenAI-compatible Chat, Responses, image and file-audio endpoints")
 	headerTimeout := flag.Duration("upstream-header-timeout", 120*time.Second, "maximum wait for upstream response headers (1s to 10m)")
 	keyFile := flag.String("client-key-file", "", "private file containing the proxy client Bearer key")
-	credentialFile := flag.String("credential-file", "", "private OAuth JSON file; never in the Nix store")
-	refreshFile := flag.Bool("refresh-credentials", false, "refresh and atomically persist this service's own OAuth credential file")
+	credentialDir := flag.String("credential-dir", "", "private directory of OAuth JSON files, one per account as <name>.json; never in the Nix store")
+	refreshFile := flag.Bool("refresh-credentials", false, "refresh and atomically persist this service's own OAuth credential files")
 	oauthFile := flag.String("oauth-client-file", "", "private runtime OAuth client configuration, required for independent refresh")
 	keychain := flag.Bool("keychain", false, "enable Gemini API using the native macOS gemini/antigravity keychain")
 	refreshAgy := flag.String("refresh-with-agy", "", "optional absolute agy path; refresh expired keychain credentials with agy models")
@@ -47,14 +47,14 @@ func run() error {
 	if *ua == "" || strings.ContainsAny(*ua, "\r\n") {
 		return errors.New("invalid user-agent")
 	}
-	if *keychain && (*credentialFile != "" || runtime.GOOS != "darwin") {
-		return errors.New("keychain requires macOS and cannot be combined with credential-file")
+	if *keychain && (*credentialDir != "" || runtime.GOOS != "darwin") {
+		return errors.New("keychain requires macOS and cannot be combined with credential-dir")
 	}
 	if *refreshAgy != "" && (!*keychain || !strings.HasPrefix(*refreshAgy, "/")) {
 		return errors.New("refresh-with-agy requires keychain and an absolute executable path")
 	}
-	if *refreshFile && *credentialFile == "" {
-		return errors.New("refresh-credentials requires this service's own credential-file")
+	if *refreshFile && *credentialDir == "" {
+		return errors.New("refresh-credentials requires this service's own credential-dir")
 	}
 	var key string
 	if *keyFile != "" {
@@ -77,12 +77,16 @@ func run() error {
 			return err
 		}
 	}
-	var source credentialSource
-	if *keychain || *credentialFile != "" {
+	var accounts *pool
+	if *keychain || *credentialDir != "" {
 		if key == "" {
 			return errors.New("Gemini API requires client-key-file; never expose a subscription through an anonymous local endpoint")
 		}
-		source = &localCredentials{file: *credentialFile, account: "antigravity", refreshAgy: *refreshAgy, refreshFile: *refreshFile, oauth: oauth}
+		if *keychain {
+			accounts = singleAccount("keychain", &localCredentials{account: "antigravity", refreshAgy: *refreshAgy})
+		} else {
+			accounts = dirPool(*credentialDir, *refreshFile, oauth)
+		}
 	}
 	origin, _ := url.Parse("https://daily-cloudcode-pa.googleapis.com")
 	transport := http.DefaultTransport.(*http.Transport).Clone()
@@ -90,10 +94,10 @@ func run() error {
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	transport.ResponseHeaderTimeout = *headerTimeout
 	transport.MaxIdleConnsPerHost = 8
-	if *openaiCompat && source == nil {
-		return errors.New("openai-compat requires keychain or credential-file and a proxy client key")
+	if *openaiCompat && accounts == nil {
+		return errors.New("openai-compat requires keychain or credential-dir and a proxy client key")
 	}
-	p := newProxy(origin, transport, source, key, *ua, *maxBody)
+	p := newProxy(origin, transport, accounts, key, *ua, *maxBody)
 	p.openaiCompat = *openaiCompat
 	server := &http.Server{Handler: p, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 64 << 10}
 	listener, err := net.Listen("tcp", *listen)
@@ -110,7 +114,7 @@ func run() error {
 		_ = server.Shutdown(shutdownCtx)
 	}()
 	mode := "native passthrough"
-	if source != nil {
+	if accounts != nil {
 		mode += " + authenticated Gemini API"
 	}
 	log.Printf("agy-proxy listening on %s (%s); no request/token logging", listener.Addr(), mode)

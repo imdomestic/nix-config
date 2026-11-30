@@ -54,10 +54,10 @@ func TestCountTokensRealRouteAndValidationBeforeAuthSource(t *testing.T) {
 	if w.Code != 200 || w.Header().Get("X-Agy-Count-Scope") != "contents-only" || !strings.Contains(w.Body.String(), `"totalTokens":2`) || !strings.Contains(w.Body.String(), "futureCountField") || calls.Load() != 1 {
 		t.Fatal("count response or scope incorrect")
 	}
-	p.source = sourceFunc(func(context.Context) (credential, error) {
+	p.accounts = singleAccount("test", sourceFunc(func(context.Context) (credential, error) {
 		t.Fatal("invalid request accessed credentials")
 		return credential{}, errCredentials
-	})
+	}))
 	if request(p, "POST", "/v1beta/models/gemini-test:countTokens", `{"contents":[],"tools":[]}`).Code != 400 {
 		t.Fatal("ignored count fields were accepted")
 	}

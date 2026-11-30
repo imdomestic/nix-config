@@ -29,7 +29,7 @@ func testProxy(t *testing.T, handler http.HandlerFunc, source credentialSource) 
 	upstream := httptest.NewServer(handler)
 	t.Cleanup(upstream.Close)
 	origin, _ := url.Parse(upstream.URL)
-	return newProxy(origin, upstream.Client().Transport, source, testKey, defaultUserAgent, 1<<20)
+	return newProxy(origin, upstream.Client().Transport, singleAccount("test", source), testKey, defaultUserAgent, 1<<20)
 }
 
 func request(p *proxy, method, path, body string) *httptest.ResponseRecorder {

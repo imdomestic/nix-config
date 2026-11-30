@@ -60,12 +60,12 @@ func (p *proxy) responsesRoute(w http.ResponseWriter, r *http.Request) {
 		responsesError(w, 400, "invalid session or request header", "invalid_request_error")
 		return
 	}
-	if p.source == nil {
+	if p.accounts == nil {
 		responsesError(w, 503, errCredentials.Error(), "server_error")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	credential, project, err := p.credentials(ctx)
+	account, credential, project, err := p.credentials(ctx, session)
 	cancel()
 	if err != nil {
 		responsesError(w, 503, errCredentials.Error(), "server_error")
@@ -79,7 +79,7 @@ func (p *proxy) responsesRoute(w http.ResponseWriter, r *http.Request) {
 	if input.Stream {
 		action = "streamGenerateContent"
 	}
-	response, err := p.upstream(r.Context(), action, envelope, credential.AccessToken, input.Model)
+	response, err := p.call(r.Context(), account, action, envelope, credential.AccessToken, input.Model)
 	if err != nil {
 		writeUpstreamFailure(w, err, true)
 		return

@@ -619,7 +619,7 @@ func TestRefreshCancellationAndFailurePreserveFile(t *testing.T) {
 }
 
 func TestLoginFlagsAndExistingRefusal(t *testing.T) {
-	for _, args := range [][]string{nil, {"--credential-file", "x", "--callback-port", "0"}, {"--credential-file", "x", "--callback-port", "65536"}, {"--unknown", fakeAccess}, {"--credential-file", "x", "unexpected"}} {
+	for _, args := range [][]string{nil, {"--credential-dir", "x", "--account", "a", "--callback-port", "0"}, {"--credential-dir", "x", "--account", "a", "--callback-port", "65536"}, {"--unknown", fakeAccess}, {"--credential-dir", "x", "--account", "a", "unexpected"}, {"--credential-dir", "x", "--oauth-client-file", "y"}, {"--credential-dir", "x", "--account", "../a", "--oauth-client-file", "y"}, {"--credential-dir", "x", "--account", "Work", "--oauth-client-file", "y"}} {
 		err := runLogin(args)
 		if err == nil {
 			t.Fatal("invalid login flags accepted")

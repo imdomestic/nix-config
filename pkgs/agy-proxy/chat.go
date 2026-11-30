@@ -74,7 +74,7 @@ func (p *proxy) chatRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	credential, project, err := p.credentials(ctx)
+	account, credential, project, err := p.credentials(ctx, session)
 	cancel()
 	if err != nil {
 		chatError(w, 503, errCredentials.Error(), "server_error")
@@ -88,7 +88,7 @@ func (p *proxy) chatRoute(w http.ResponseWriter, r *http.Request) {
 	if input.Stream {
 		action = "streamGenerateContent"
 	}
-	response, err := p.upstream(r.Context(), action, envelope, credential.AccessToken, input.Model)
+	response, err := p.call(r.Context(), account, action, envelope, credential.AccessToken, input.Model)
 	if err != nil {
 		writeUpstreamFailure(w, err, true)
 		return
@@ -154,12 +154,12 @@ func chatUpstreamError(w http.ResponseWriter, response *http.Response) {
 func (p *proxy) chatModels(w http.ResponseWriter, r *http.Request, model string) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	credential, project, err := p.credentials(ctx)
+	account, credential, project, err := p.credentials(ctx, "")
 	if err != nil {
 		chatError(w, 503, errCredentials.Error(), "server_error")
 		return
 	}
-	response, err := p.upstream(ctx, "fetchAvailableModels", chatRaw(map[string]string{"project": project}), credential.AccessToken)
+	response, err := p.call(ctx, account, "fetchAvailableModels", chatRaw(map[string]string{"project": project}), credential.AccessToken)
 	if err != nil {
 		chatError(w, 502, "model discovery transport failed", "server_error")
 		return

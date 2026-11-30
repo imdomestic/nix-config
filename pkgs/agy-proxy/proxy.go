@@ -17,7 +17,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -35,20 +34,16 @@ type proxy struct {
 	origin       *url.URL
 	client       *http.Client
 	native       *httputil.ReverseProxy
-	source       credentialSource
+	accounts     *pool
 	key          string
 	userAgent    string
 	maxBody      int64
 	openaiCompat bool
 	transportLog *log.Logger
-	mu           sync.Mutex
-	project      string
-	identity     [32]byte
-	projectAt    time.Time
 }
 
-func newProxy(origin *url.URL, transport http.RoundTripper, source credentialSource, key, ua string, maxBody int64) *proxy {
-	p := &proxy{origin: origin, source: source, key: key, userAgent: ua, maxBody: maxBody, transportLog: newUpstreamLogger()}
+func newProxy(origin *url.URL, transport http.RoundTripper, accounts *pool, key, ua string, maxBody int64) *proxy {
+	p := &proxy{origin: origin, accounts: accounts, key: key, userAgent: ua, maxBody: maxBody, transportLog: newUpstreamLogger()}
 	p.client = &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	p.native = &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -111,17 +106,17 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.native.ServeHTTP(w, r)
 		return
 	}
-	if p.source != nil && r.URL.Path == "/v1beta/capabilities" {
+	if p.accounts != nil && r.URL.Path == "/v1beta/capabilities" {
 		p.capabilities(w, r)
 		return
 	}
-	if p.source != nil && strings.HasPrefix(r.URL.Path, "/v1beta/") {
+	if p.accounts != nil && strings.HasPrefix(r.URL.Path, "/v1beta/") {
 		if feature := unavailableAPI(r.URL.Path); feature != "" {
 			p.unavailableRoute(w, r, feature)
 			return
 		}
 	}
-	if strings.HasPrefix(r.URL.Path, "/v1/") && p.openaiCompat && p.source != nil {
+	if strings.HasPrefix(r.URL.Path, "/v1/") && p.openaiCompat && p.accounts != nil {
 		if r.URL.Path == "/v1/capabilities" {
 			p.capabilities(w, r)
 			return
@@ -140,7 +135,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if !strings.HasPrefix(r.URL.Path, "/v1beta/models") || p.source == nil {
+	if !strings.HasPrefix(r.URL.Path, "/v1beta/models") || p.accounts == nil {
 		writeError(w, 404, "unknown route")
 		return
 	}
@@ -231,15 +226,15 @@ func (p *proxy) upstream(ctx context.Context, action string, body []byte, token 
 	return p.doUpstream(r, action, len(body), model)
 }
 
-func (p *proxy) projectFor(ctx context.Context, c credential) (string, error) {
+func (p *proxy) projectFor(ctx context.Context, a *account, c credential) (string, error) {
 	if c.Project != "" {
 		return c.Project, nil
 	}
 	identity := sha256.Sum256([]byte(c.AccessToken))
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.identity == identity && p.project != "" && time.Since(p.projectAt) < 5*time.Minute {
-		return p.project, nil
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.identity == identity && a.project != "" && time.Since(a.projectAt) < 5*time.Minute {
+		return a.project, nil
 	}
 	resp, err := p.upstream(ctx, "loadCodeAssist", []byte(`{"metadata":{"ideType":"ANTIGRAVITY"}}`), c.AccessToken)
 	if err != nil {
@@ -268,17 +263,44 @@ func (p *proxy) projectFor(ctx context.Context, c credential) (string, error) {
 		// No implicit onboarding or subscription/credit mutation.
 		return "", errCredentials
 	}
-	p.identity, p.project, p.projectAt = identity, project, time.Now()
+	a.identity, a.project, a.projectAt = identity, project, time.Now()
 	return project, nil
 }
 
-func (p *proxy) credentials(ctx context.Context) (credential, string, error) {
-	c, err := p.source.Load(ctx)
+// credentials picks the account for session ("" for none) and loads its
+// credentials and project.
+func (p *proxy) credentials(ctx context.Context, session string) (*account, credential, string, error) {
+	a, err := p.accounts.pick(session)
 	if err != nil {
-		return credential{}, "", errCredentials
+		return nil, credential{}, "", errCredentials
 	}
-	project, err := p.projectFor(ctx, c)
-	return c, project, err
+	c, err := a.source.Load(ctx)
+	if err != nil {
+		return nil, credential{}, "", errCredentials
+	}
+	project, err := p.projectFor(ctx, a, c)
+	return a, c, project, err
+}
+
+// call sends a request on a's behalf and notes a 429 against a.
+func (p *proxy) call(ctx context.Context, a *account, action string, body []byte, token string, models ...string) (*http.Response, error) {
+	resp, err := p.upstream(ctx, action, body, token, models...)
+	if err == nil {
+		p.accounts.observe(a, resp)
+	}
+	return resp, err
+}
+
+// sessionOf is the session a native Gemini request routes by: its own
+// sessionId field, or the X-Agy-Session-Id header.
+func sessionOf(body []byte, header string) string {
+	var fields struct {
+		Session string `json:"sessionId"`
+	}
+	if json.Unmarshal(body, &fields) == nil && fields.Session != "" {
+		return fields.Session
+	}
+	return header
 }
 
 func buildEnvelope(body []byte, model, project, session, requestID string) ([]byte, error) {
@@ -368,7 +390,7 @@ func (p *proxy) generate(w http.ResponseWriter, r *http.Request, model, action s
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	c, project, err := p.credentials(ctx)
+	a, c, project, err := p.credentials(ctx, sessionOf(body, r.Header.Get("X-Agy-Session-Id")))
 	cancel()
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
@@ -379,7 +401,7 @@ func (p *proxy) generate(w http.ResponseWriter, r *http.Request, model, action s
 	_ = json.Unmarshal(envelope, &outer)
 	outer["project"], _ = json.Marshal(project)
 	envelope, _ = json.Marshal(outer)
-	resp, err := p.upstream(r.Context(), action, envelope, c.AccessToken, model)
+	resp, err := p.call(r.Context(), a, action, envelope, c.AccessToken, model)
 	if err != nil {
 		writeUpstreamFailure(w, err, false)
 		return
@@ -437,13 +459,13 @@ func (p *proxy) models(w http.ResponseWriter, r *http.Request, model string) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	c, project, err := p.credentials(ctx)
+	a, c, project, err := p.credentials(ctx, "")
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
 		return
 	}
 	body, _ := json.Marshal(map[string]string{"project": project})
-	resp, err := p.upstream(ctx, "fetchAvailableModels", body, c.AccessToken)
+	resp, err := p.call(ctx, a, "fetchAvailableModels", body, c.AccessToken)
 	if err != nil {
 		writeError(w, 502, "model discovery transport failed")
 		return

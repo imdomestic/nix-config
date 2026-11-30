@@ -30,8 +30,8 @@ const oauthScopes = "https://www.googleapis.com/auth/cloud-platform https://www.
 var (
 	errOAuth            = errors.New("OAuth request failed; no credentials saved")
 	errLogin            = errors.New("OAuth login cancelled, timed out, or denied; no credentials saved")
-	errCredentialFile   = errors.New("credential-file must be owned by this user, private, and non-symlink, in a private directory")
-	errCredentialExists = errors.New("credential-file already exists; use --force to explicitly replace your own credentials")
+	errCredentialFile   = errors.New("credential file must be owned by this user, private, and non-symlink, in a private directory")
+	errCredentialExists = errors.New("this account's credential file already exists; use --force to explicitly replace your own credentials")
 )
 
 // Endpoints and HTTP transport are injectable only in Go tests, never via CLI.
@@ -382,20 +382,25 @@ func (f *privateCredentialFile) write(token ownToken, force bool, expected os.Fi
 func runLogin(args []string) error {
 	flags := flag.NewFlagSet("login", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	path := flags.String("credential-file", "", "private output JSON file (required)")
+	dir := flags.String("credential-dir", "", "private directory of account files (required)")
+	name := flags.String("account", "", "account name; saved as <credential-dir>/<name>.json (required)")
 	clientFile := flags.String("oauth-client-file", "", "private runtime OAuth client configuration (required)")
 	port := flags.Int("callback-port", 51121, "SSH-forwarded loopback OAuth callback port")
 	force := flags.Bool("force", false, "explicitly replace your own existing credential file")
-	if flags.Parse(args) != nil || flags.NArg() != 0 || *path == "" || *clientFile == "" || *port < 1 || *port > 65535 {
-		return errors.New("login requires --credential-file PATH and --oauth-client-file PATH; optional --callback-port 1..65535 and --force")
+	if flags.Parse(args) != nil || flags.NArg() != 0 || *dir == "" || *name == "" || *clientFile == "" || *port < 1 || *port > 65535 {
+		return errors.New("login requires --credential-dir DIR, --account NAME and --oauth-client-file PATH; optional --callback-port 1..65535 and --force")
 	}
+	if !accountName.MatchString(*name) {
+		return errAccountName
+	}
+	path := filepath.Join(*dir, *name+".json")
 	oauth, err := loadOAuthClient(*clientFile)
 	if err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return oauth.login(ctx, *path, *port, *force, os.Stdout)
+	return oauth.login(ctx, path, *port, *force, os.Stdout)
 }
 
 func (o *oauthClient) login(ctx context.Context, path string, port int, force bool, out io.Writer) error {

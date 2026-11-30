@@ -7,7 +7,7 @@
   cfg = config.services.agy-proxy;
   login = pkgs.writeShellScript "agy-proxy-login-worker" ''
     exec ${lib.getExe cfg.package} login \
-      --credential-file ${lib.escapeShellArg cfg.credentialsFile} \
+      --credential-dir ${lib.escapeShellArg cfg.credentialsDir} \
       --oauth-client-file "$CREDENTIALS_DIRECTORY/oauth-client" "$@"
   '';
   args =
@@ -17,8 +17,8 @@
       "127.0.0.1:${toString cfg.port}"
       "--client-key-file"
       "%d/client-key"
-      "--credential-file"
-      cfg.credentialsFile
+      "--credential-dir"
+      cfg.credentialsDir
       "--upstream-header-timeout"
       "${toString cfg.upstreamHeaderTimeoutSeconds}s"
       "--oauth-client-file"
@@ -53,11 +53,11 @@ in {
       type = lib.types.str;
       description = "Private runtime JSON containing installed-app client_id and client_secret.";
     };
-    credentialsFile = lib.mkOption {
+    credentialsDir = lib.mkOption {
       type = lib.types.str;
-      default = "/var/lib/agy-proxy/oauth.json";
+      default = "/var/lib/agy-proxy/accounts";
       readOnly = true;
-      description = "Private runtime OAuth state owned and refreshed only by agy-proxy.";
+      description = "Private runtime OAuth state, one <account>.json per Google account, owned and refreshed only by agy-proxy.";
     };
     openaiCompat = lib.mkOption {
       type = lib.types.bool;
@@ -99,8 +99,14 @@ in {
       serviceConfig = {
         User = "agy-proxy";
         Group = "agy-proxy";
-        StateDirectory = "agy-proxy";
+        StateDirectory = ["agy-proxy" "agy-proxy/accounts"];
         StateDirectoryMode = "0700";
+        # The one account from before accounts were a directory becomes "main".
+        ExecStartPre = pkgs.writeShellScript "agy-proxy-adopt-single-account" ''
+          if [ -e /var/lib/agy-proxy/oauth.json ] && [ -z "$(${pkgs.coreutils}/bin/ls -A ${cfg.credentialsDir})" ]; then
+            ${pkgs.coreutils}/bin/mv -n /var/lib/agy-proxy/oauth.json ${cfg.credentialsDir}/main.json
+          fi
+        '';
         WorkingDirectory = "/var/lib/agy-proxy";
         LoadCredential = ["client-key:${cfg.clientKeyFile}" "oauth-client:${cfg.oauthClientFile}"];
         ExecStart = lib.escapeShellArgs args;

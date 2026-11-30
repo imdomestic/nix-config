@@ -28,7 +28,7 @@ func TestChatLiveThroughGemini(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot read private proxy key")
 	}
-	p := newProxy(origin, chatLiveTransport{base: strings.TrimRight(base, "/"), key: strings.TrimSpace(string(key))}, fixedCredentials{credential{AccessToken: "local-test-placeholder-never-forwarded", Project: "local-test-placeholder"}}, testKey, defaultUserAgent, 64<<20)
+	p := newProxy(origin, chatLiveTransport{base: strings.TrimRight(base, "/"), key: strings.TrimSpace(string(key))}, singleAccount("test", fixedCredentials{credential{AccessToken: "local-test-placeholder-never-forwarded", Project: "local-test-placeholder"}}), testKey, defaultUserAgent, 64<<20)
 	p.openaiCompat = true
 	call := func(body map[string]any) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", "/v1/chat/completions", bytes.NewReader(chatRaw(body)))

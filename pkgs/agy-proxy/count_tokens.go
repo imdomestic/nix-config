@@ -70,12 +70,17 @@ func (p *proxy) countTokens(w http.ResponseWriter, r *http.Request, model string
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
-	credential, err := p.source.Load(ctx)
+	account, err := p.accounts.pick(r.Header.Get("X-Agy-Session-Id"))
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
 		return
 	}
-	response, err := p.upstream(ctx, "countTokens", body, credential.AccessToken, model)
+	credential, err := account.source.Load(ctx)
+	if err != nil {
+		writeError(w, 503, errCredentials.Error())
+		return
+	}
+	response, err := p.call(ctx, account, "countTokens", body, credential.AccessToken, model)
 	if err != nil {
 		writeUpstreamFailure(w, err, false)
 		return

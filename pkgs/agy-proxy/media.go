@@ -87,12 +87,12 @@ func (p *proxy) mediaRoute(w http.ResponseWriter, r *http.Request) {
 		chatError(w, 400, "invalid session or request header", "invalid_request_error")
 		return
 	}
-	if p.source == nil {
+	if p.accounts == nil {
 		chatError(w, 503, errCredentials.Error(), "server_error")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	c, project, err := p.credentials(ctx)
+	a, c, project, err := p.credentials(ctx, session)
 	cancel()
 	if err != nil || c.AccessToken == "" {
 		chatError(w, 503, errCredentials.Error(), "server_error")
@@ -101,7 +101,7 @@ func (p *proxy) mediaRoute(w http.ResponseWriter, r *http.Request) {
 	var outer map[string]json.RawMessage
 	_ = json.Unmarshal(envelope, &outer)
 	outer["project"] = chatRaw(project)
-	response, err := p.upstream(r.Context(), "generateContent", chatRaw(outer), c.AccessToken, input.model)
+	response, err := p.call(r.Context(), a, "generateContent", chatRaw(outer), c.AccessToken, input.model)
 	if err != nil {
 		writeUpstreamFailure(w, err, true)
 		return
