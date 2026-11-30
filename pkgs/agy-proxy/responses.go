@@ -65,7 +65,7 @@ func (p *proxy) responsesRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	account, credential, project, err := p.credentials(ctx, session)
+	account, credential, project, err := p.credentials(ctx, session, input.Model)
 	cancel()
 	if err != nil {
 		responsesError(w, 503, errCredentials.Error(), "server_error")

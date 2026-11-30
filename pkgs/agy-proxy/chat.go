@@ -74,7 +74,7 @@ func (p *proxy) chatRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	account, credential, project, err := p.credentials(ctx, session)
+	account, credential, project, err := p.credentials(ctx, session, input.Model)
 	cancel()
 	if err != nil {
 		chatError(w, 503, errCredentials.Error(), "server_error")
@@ -154,7 +154,7 @@ func chatUpstreamError(w http.ResponseWriter, response *http.Response) {
 func (p *proxy) chatModels(w http.ResponseWriter, r *http.Request, model string) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	account, credential, project, err := p.credentials(ctx, "")
+	account, credential, project, err := p.credentials(ctx, "", "")
 	if err != nil {
 		chatError(w, 503, errCredentials.Error(), "server_error")
 		return

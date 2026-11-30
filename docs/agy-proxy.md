@@ -144,14 +144,20 @@ functionCall part 上的 thoughtSignature 也放在 `extra_content.google.though
 Google 账号，名字是 1–32 个 `a-z0-9-`。每次分配都重新读目录，加账号（登录）或删文件不用重启。目录必须
 私有（0700、服务用户所有），否则一个账号也没有，请求得到 503。
 
+- **按模型分**：各账号的模型目录（`fetchAvailableModels`）可能不同（例如一个账号只有 Hydrogen，没有
+  Neon / Argon / Carbon），每小时取一次，取不到时一分钟后再试。请求只分给目录里有这个模型的账号；
+  目录不知道的账号也算有。只有一个账号时不取目录。
 - **按 session 粘住**：会话 ID（`X-Session-Id` / `X-Agy-Session-Id`，原生请求也可以是 body 的 `sessionId`）
   第一次出现时按 SHA-256 散列落到一个账号，之后 30 分钟内都留在那里。Gemini 的签名和 Responses 的
   replay blob 换账号后不保证能用，隐式缓存也是每个账号自己的。
-- **429 之后新会话绕开**：某账号回了 429，按 Retry-After（没有就 5 分钟，最多 1 小时）冷却；冷却中
-  新会话落到下一个没冷却的账号，已经粘住的会话不动，那次 429 照样返回给客户端，不换账号重发。
-  全部在冷却就还用散列到的那个。日志：`<5>agy-proxy account_rate_limited account=… cooldown=…`。
-- **没有 session 的请求**（含模型列表）轮流用各账号。
-- 各账号的 project 分别发现；模型目录可能不同，列表来自轮到的那个账号。
+- **429 之后绕开**：某账号对某个模型回了 429，就对这个模型冷却：按 Retry-After，没有就读消息里的
+  “Resets in 77h22m7s”，都没有就 5 分钟，最多 8 天。冷却中新会话落到下一个没冷却的账号；那次 429
+  照样返回给客户端，不换账号重发。已经粘住的会话在短冷却（不超过 30 分钟）里不动；冷却更长（额度
+  用完）或账号不再有这个模型时，它的下一个请求换到别的账号，宁可冒签名失效的险，也不在一个用完
+  额度的账号上卡几天。全部在冷却就还用散列到的那个。日志：
+  `<5>agy-proxy account_rate_limited account=… model=… cooldown=…`。
+- **没有 session 的请求**（含模型列表）轮流用各账号，所以模型列表来自轮到的那个账号。
+- 各账号的 project 分别发现。
 
 ## gizmo 的凭据与登录 {#gizmo-login}
 

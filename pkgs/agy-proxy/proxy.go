@@ -267,10 +267,10 @@ func (p *proxy) projectFor(ctx context.Context, a *account, c credential) (strin
 	return project, nil
 }
 
-// credentials picks the account for session ("" for none) and loads its
-// credentials and project.
-func (p *proxy) credentials(ctx context.Context, session string) (*account, credential, string, error) {
-	a, err := p.accounts.pick(session)
+// credentials picks the account for session and model ("" for none) and loads
+// its credentials and project.
+func (p *proxy) credentials(ctx context.Context, session, model string) (*account, credential, string, error) {
+	a, err := p.pick(ctx, session, model)
 	if err != nil {
 		return nil, credential{}, "", errCredentials
 	}
@@ -282,11 +282,83 @@ func (p *proxy) credentials(ctx context.Context, session string) (*account, cred
 	return a, c, project, err
 }
 
-// call sends a request on a's behalf and notes a 429 against a.
+// pick is the account for session and model ("" for none). With more than one
+// account, those whose model catalog lacks model are passed over.
+func (p *proxy) pick(ctx context.Context, session, model string) (*account, error) {
+	var lacking map[string]bool
+	if accounts := p.accounts.list(); model != "" && len(accounts) > 1 {
+		lacking = map[string]bool{}
+		for _, a := range accounts {
+			if serves, known := p.serves(ctx, a, model); known && !serves {
+				lacking[a.name] = true
+			}
+		}
+	}
+	return p.accounts.pick(session, model, lacking)
+}
+
+// serves says whether a's model catalog has model, and whether that is known:
+// the catalog is fetched at most hourly, and after a failure not again for a
+// minute.
+func (p *proxy) serves(ctx context.Context, a *account, model string) (serves, known bool) {
+	a.mu.Lock()
+	catalog, at := a.catalog, a.catalogAt
+	a.mu.Unlock()
+	if catalog != nil && time.Since(at) < catalogTTL {
+		return catalog[model], true
+	}
+	if catalog == nil && time.Since(at) < catalogRetry {
+		return false, false
+	}
+	catalog = p.fetchCatalog(ctx, a)
+	a.mu.Lock()
+	a.catalog, a.catalogAt = catalog, time.Now()
+	a.mu.Unlock()
+	return catalog[model], catalog != nil
+}
+
+func (p *proxy) fetchCatalog(ctx context.Context, a *account) map[string]bool {
+	c, err := a.source.Load(ctx)
+	if err != nil {
+		return nil
+	}
+	project, err := p.projectFor(ctx, a, c)
+	if err != nil {
+		return nil
+	}
+	body, _ := json.Marshal(map[string]string{"project": project})
+	resp, err := p.upstream(ctx, "fetchAvailableModels", body, c.AccessToken)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var data struct {
+		Models map[string]json.RawMessage `json:"models"`
+	}
+	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, p.maxBody)).Decode(&data) != nil || data.Models == nil {
+		return nil
+	}
+	catalog := make(map[string]bool, len(data.Models))
+	for id := range data.Models {
+		catalog[id] = true
+	}
+	return catalog
+}
+
+// call sends a request on a's behalf and notes a 429 against a and the model.
 func (p *proxy) call(ctx context.Context, a *account, action string, body []byte, token string, models ...string) (*http.Response, error) {
 	resp, err := p.upstream(ctx, action, body, token, models...)
-	if err == nil {
-		p.accounts.observe(a, resp)
+	if err == nil && resp.StatusCode == http.StatusTooManyRequests {
+		start, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		resp.Body = struct {
+			io.Reader
+			io.Closer
+		}{io.MultiReader(bytes.NewReader(start), resp.Body), resp.Body}
+		model := ""
+		if len(models) > 0 {
+			model = models[0]
+		}
+		p.accounts.observe(a, model, resp, start)
 	}
 	return resp, err
 }
@@ -390,7 +462,7 @@ func (p *proxy) generate(w http.ResponseWriter, r *http.Request, model, action s
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	a, c, project, err := p.credentials(ctx, sessionOf(body, r.Header.Get("X-Agy-Session-Id")))
+	a, c, project, err := p.credentials(ctx, sessionOf(body, r.Header.Get("X-Agy-Session-Id")), model)
 	cancel()
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
@@ -459,7 +531,7 @@ func (p *proxy) models(w http.ResponseWriter, r *http.Request, model string) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	a, c, project, err := p.credentials(ctx, "")
+	a, c, project, err := p.credentials(ctx, "", "")
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
 		return

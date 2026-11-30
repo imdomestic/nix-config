@@ -70,7 +70,7 @@ func (p *proxy) countTokens(w http.ResponseWriter, r *http.Request, model string
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
-	account, err := p.accounts.pick(r.Header.Get("X-Agy-Session-Id"))
+	account, err := p.pick(ctx, r.Header.Get("X-Agy-Session-Id"), model)
 	if err != nil {
 		writeError(w, 503, errCredentials.Error())
 		return

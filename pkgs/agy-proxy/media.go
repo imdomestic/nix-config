@@ -92,7 +92,7 @@ func (p *proxy) mediaRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	a, c, project, err := p.credentials(ctx, session)
+	a, c, project, err := p.credentials(ctx, session, input.model)
 	cancel()
 	if err != nil || c.AccessToken == "" {
 		chatError(w, 503, errCredentials.Error(), "server_error")
