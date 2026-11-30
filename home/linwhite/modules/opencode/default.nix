@@ -8,6 +8,7 @@
   system = pkgs.stdenv.hostPlatform.system;
   latexPlugin = pkgs.callPackage ../../../../pkgs/opencode-latex {};
   cliproxy = import ../../../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
+  agyGemini = import ../../../../lib/agy-gemini.nix;
   shellStrategy = pkgs.fetchFromGitHub {
     owner = "JRedeker";
     repo = "opencode-shell-strategy";
@@ -147,6 +148,7 @@ in {
   sops.secrets."cliproxy/api_key" = {
     sopsFile = ../../../../secrets/clients/cliproxy.yaml;
   };
+  sops.secrets."agy-proxy/api_key".sopsFile = ../../../../secrets/clients/agy-proxy.yaml;
 
   programs.opencode = {
     enable = true;
@@ -167,23 +169,33 @@ in {
           baseURL = cliproxy.baseUrl;
           apiKey = "{file:${config.sops.secrets."cliproxy/api_key".path}}";
         };
+        models = lib.genAttrs cliproxy.gpt.ids (model: {
+          name = model;
+          reasoning = true;
+          tool_call = true;
+          limit = {inherit (cliproxy.gpt) context input output;};
+          modalities = {
+            input = ["text" "image"];
+            output = ["text"];
+          };
+        });
+      };
+      # 原生 Gemini 入口：thought signature 随 parts 往返；OpenAI 兼容入口要客户端回传
+      # extra_content，opencode 不回传，带工具的第二轮会 400（docs/agy-proxy.md）。
+      provider.agy = {
+        npm = "@ai-sdk/google";
+        name = "agy (${config.my.fleet.placements.agy-proxy.host})";
+        options = {
+          baseURL = "https://${config.my.fleet.placements.agy-proxy.tsName}/agy/v1beta";
+          apiKey = "{file:${config.sops.secrets."agy-proxy/api_key".path}}";
+        };
         models =
-          lib.genAttrs cliproxy.gpt.ids (model: {
-            name = model;
-            reasoning = true;
-            tool_call = true;
-            limit = {inherit (cliproxy.gpt) context input output;};
-            modalities = {
-              input = ["text" "image"];
-              output = ["text"];
-            };
-          })
-          // lib.mapAttrs (_: model: {
+          lib.mapAttrs (_: model: {
             inherit (model) name;
             reasoning = true;
             tool_call = true;
             limit = {
-              inherit (cliproxy.gemini) context;
+              inherit (agyGemini) context;
               inherit (model) output;
             };
             modalities = {
@@ -191,7 +203,7 @@ in {
               output = ["text"];
             };
           })
-          cliproxy.gemini.models;
+          agyGemini.models;
       };
       provider.ninfer = {
         npm = "@ai-sdk/openai-compatible";

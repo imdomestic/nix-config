@@ -31,6 +31,11 @@
     context = 131072;
     maxTokens = 4096;
   };
+  agy = {
+    url = "${modelProxy}/agy/v1";
+    context = 131072;
+    maxTokens = 4096;
+  };
   localBonsai = {
     url = "${modelProxy}/bonsai/v1";
     inherit (bonsai) context;
@@ -94,11 +99,17 @@
           name = "Qwen3.8 27B Swift · taipan";
           model = "qwen3.8-27b";
         })
+      (agy
+        // {
+          id = "fleet-agy";
+          name = "agy · Gemini 3.8 Flash";
+          model = "gemini-3.8-flash-high";
+        })
       (cloud
         // {
           id = "fleet-cliproxy";
           name = "CLIProxy · 全部模型";
-          model = "gemini-3.8-flash-high";
+          model = "gpt-6.1-sol";
         })
       (cloud
         // {
@@ -114,13 +125,6 @@
           id = "fleet-claude";
           name = "CLIProxy · Claude Opus 4.6 Thinking";
           model = "claude-opus-4-6-thinking";
-        })
-      (cloud
-        // {
-          id = "fleet-deepseek";
-          name = "CLIProxy · DeepSeek V4.1 Flash";
-          model = "opencode/deepseek-v4.1-flash";
-          reasoningEffort = "low";
         })
       {
         id = "fleet-small-qwen";
@@ -164,7 +168,18 @@ in {
       sopsFile = ../../../secrets/clients/cliproxy.yaml;
       restartUnits = ["nginx.service"];
     };
+    "agy-proxy/api_key" = {
+      sopsFile = ../../../secrets/clients/agy-proxy.yaml;
+      restartUnits = ["nginx.service"];
+    };
     "bonsai/api_key".restartUnits = ["nginx.service"];
+  };
+  sops.templates."sillytavern-agy-header" = {
+    owner = config.services.nginx.user;
+    restartUnits = ["nginx.service"];
+    content = ''
+      proxy_set_header Authorization "Bearer ${config.sops.placeholder."agy-proxy/api_key"}";
+    '';
   };
   # Bind real credentials to upstreams, not mutable browser profiles; see docs/services/sillytavern.md.
   sops.templates."sillytavern-cliproxy-header" = {
@@ -299,6 +314,19 @@ in {
             proxyPass = "${cliproxy.baseUrl}/";
             extraConfig = ''
               include ${config.sops.templates."sillytavern-cliproxy-header".path};
+              proxy_buffering off;
+              proxy_request_buffering off;
+              proxy_read_timeout 3600s;
+              proxy_send_timeout 3600s;
+              gzip off;
+            '';
+          };
+          # Gemini, on agy-proxy's Chat entry (docs/agy-proxy.md).
+          "^~ /agy/v1/" = {
+            proxyPass = "https://${placements.agy-proxy.tsName}/agy/v1/";
+            extraConfig = ''
+              include ${config.sops.templates."sillytavern-agy-header".path};
+              proxy_ssl_server_name on;
               proxy_buffering off;
               proxy_request_buffering off;
               proxy_read_timeout 3600s;

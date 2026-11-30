@@ -47,7 +47,7 @@ def main():
             (root / "AGENTS.md").write_text("PROJECT_RULE_SENTINEL: Preserve this entire project instruction.\n")
             (root / "settings.json").write_text(json.dumps({"retry": {"enabled": False, "provider": {"maxRetries": 0}}}))
             extension = root / "probe.ts"
-            arguments = "[], [" + json.dumps(MODEL) + "]" if LINWHITE else "[" + json.dumps(MODEL) + "]"
+            arguments = "[" + json.dumps(MODEL) + "]"
             extension.write_text("import install from " + json.dumps(str(MODULE)) + ";\nexport default function(pi) { install(pi, " + arguments + "); pi.on('before_agent_start', e => { e.systemPromptOptions.sections.fixture = 'CUSTOM_SECTION_SENTINEL'; }); }\n")
             cases = [
                 ("agy", "google-generative-ai", None, COMPACT),

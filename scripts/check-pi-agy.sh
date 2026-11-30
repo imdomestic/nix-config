@@ -37,7 +37,7 @@ for level in ["low", "medium", "high", "xhigh"]:
 assert not any("gemini" in model["id"].lower() for model in providers["cliproxy"]["models"])
 assert any(model["id"] == "gpt-6.1-sol" for model in providers["cliproxy"]["models"])
 assert any(model["id"].startswith("rewind/") for model in providers["cliproxy"]["models"])
-assert any(model["id"].startswith("opencode/") for model in providers["cliproxy"]["models"])
+assert not any(model["id"].startswith("opencode/") for model in providers["cliproxy"]["models"])
 print("Pi agy + agy-completions: 8 models each, native/Chat routing, exact provider/id names, preset effort maps; no CLIProxy Gemini")
 PY
 python3 -B scripts/test-migrate-pi-agy.py

@@ -44,7 +44,8 @@ HTTP 流量在 Tailnet 的 WireGuard 隧道内传输；没有启用 Funnel、公
 | Bonsai Hikari / Bonsai 2 | seraph 本机的两个 27B 模型，174080 上下文；互斥加载 |
 | Blitz FP4 / Prose F451 / Sage 12B | seraph 本机的 3 个多模态 GGUF 模型（65536 / 49152 / 49152 上下文），与 Bonsai 互斥加载 |
 | Qwen3.8 Swift / Aligned | taipan 的两个 27B 模型，262144 上下文；主机需启动到 NixOS |
-| CLIProxy · 全部模型 | 动态读取 CLIProxy 的 `/v1/models`，过滤 Rewind；默认 Gemini 3.8 Flash High |
+| agy · Gemini 3.8 Flash | agy-proxy 的 Chat 入口，本机模型代理 `/agy/v1/` 加 key；可选其他 Gemini |
+| CLIProxy · 全部模型 | 动态读取 CLIProxy 的 `/v1/models`，过滤 Rewind；默认 GPT 6.1 Sol，没有 Gemini |
 | CLIProxy · GPT / Claude / DeepSeek | 同一网关的常用模型快捷连接；仍可在模型下拉框选择其他模型 |
 | Qwen3.5 4B | h610 的 llama.cpp，当前运行窗口为 32768 |
 | Ollama · Qwen3 8B / Gemma 4 E4B | tank 的两个小模型，使用保守的 4096 客户端窗口 |

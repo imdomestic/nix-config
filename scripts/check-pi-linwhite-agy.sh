@@ -24,13 +24,11 @@ for level in ('low', 'medium', 'high', 'xhigh'):
     model = models['gemini-4-hydrogen-' + level]
     assert {k: v for k, v in model['thinkingLevelMap'].items() if v is not None} == {level: level}
     assert model.get('api', agy['api']) == ('agy-google-xhigh' if level == 'xhigh' else 'google-generative-ai')
-cliproxy = {m['id'] for m in providers['cliproxy']['models']}
-assert cliproxy >= {'gemini-3-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-high'}
-assert not any(id.startswith('gemini-4-hydrogen-') for id in cliproxy)
+assert not any('gemini' in m['id'] for m in providers['cliproxy']['models'])
 assert 'agy-completions' not in providers
 with open(sys.argv[2], 'w') as f:
     json.dump(list(models), f)
-print('linwhite agy: 8 native models; CLIProxy Flash retained and retired Hydrogen removed')
+print('linwhite agy: 8 native models; no Gemini on CLIProxy')
 PY
 PI_CODING_AGENT_DIR="$agent" PI_TEST_AGY_MODELS="$agent/agy-ids.json" \
   pi --offline --no-extensions --no-mcp --no-skills --no-prompt-templates \

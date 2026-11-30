@@ -23,14 +23,15 @@ for family in ['argon', 'carbon']:
         assert not model.get('video', False)
     assert f'gemini-4-{family}-xhigh' not in provider['models']
 for level in ['low', 'medium', 'high', 'xhigh']:
-    assert f'gemini-4-hydrogen-{level}' in provider['models']
-assert llm['default']['model'] == 'cliproxy/gemini-3.8-flash-high'
-assert llm['dreamer']['model'] == 'cliproxy/gemini-3.8-flash-high'
-assert llm['caption']['model'] == 'cliproxy-responses/gpt-5.6-luna'
-assert llm['job']['model'] == 'cliproxy-responses/gpt-6.1-sol'
+    assert provider['models'][f'gemini-4-hydrogen-{level}']['video']
+assert provider['models']['gemini-3.8-flash-high']['video']
+assert llm['default']['model'] == 'agy-completions/gemini-3.8-flash-high'
+# Gemini is agy-proxy's alone (docs/agy-proxy.md).
+assert not any('gemini' in model for name, entry in llm['providers'].items() if name != 'agy-completions'
+               for model in entry['models'])
 assert not any(model.startswith(('vertex/', 'vertex-c820/'))
                for entry in llm['providers'].values() for model in entry['models'])
 assert not any('vertex/' in json.dumps(llm[role]) or 'vertex-c820/' in json.dumps(llm[role])
-               for role in ['default', 'intent', 'dreamer', 'caption', 'job'])
-print('Max agy-completions: 14 models, all 6 Argon/Carbon presets, no fake XHigh or Vertex routes; defaults preserved')
+               for role in ['default', 'intent', 'caption', 'job'])
+print('Max agy-completions: 14 models, all 6 Argon/Carbon presets, no fake XHigh or Vertex routes; Gemini only through agy-proxy')
 PY

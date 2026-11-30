@@ -155,29 +155,7 @@ in {
               // {id = "${prefix}/${lib.removePrefix "rewind/" model.id}";}
               // lib.optionalAttrs (model ? name) {name = lib.replaceStrings ["Rewind "] ["Rewind${lib.removePrefix "rewind" prefix} "] model.name;})
             rewindModels)
-          ["rewind2" "rewind3" "rewind4"]
-          ++ lib.mapAttrsToList (id: model: {
-            id = "opencode/${id}";
-            inherit (model) name;
-            api = "openai-completions";
-            reasoning = true;
-            thinkingLevelMap = lib.genAttrs ["off" "minimal" "low" "medium" "high" "xhigh" "max"] (level:
-              if lib.elem level (model.efforts or ["high"])
-              then level
-              else null);
-            input = ["text" "image"];
-            contextWindow = model.context;
-            maxTokens = model.output;
-            cost = pricing."opencode/${id}";
-            compat = {
-              supportsReasoningEffort = model ? efforts;
-              thinkingFormat = "openai";
-              requiresReasoningContentOnAssistantMessages = true;
-              sendSessionAffinityHeaders = true;
-              sessionAffinityFormat = "openrouter";
-            };
-          })
-          cliproxy.opencode.models;
+          ["rewind2" "rewind3" "rewind4"];
       };
     };
   };

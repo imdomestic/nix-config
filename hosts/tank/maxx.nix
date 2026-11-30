@@ -10,6 +10,8 @@
   ...
 }: let
   cliproxy = import ../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
+  agyGemini = import ../../lib/agy-gemini.nix;
+  hydrogen = import ../../lib/antigravity-hydrogen.nix;
   agyPlacement = config.my.fleet.placements.agy-proxy;
   # owners: `qq:<user_openid>` per line, from the private chat's endpoint.
   # github-token: maxxagent's classic token, public_repo only;
@@ -41,13 +43,8 @@
     gpt-5-6-luna = price 0.2 0.02 1.2;
     # DeepSeek's peak rate; off-peak is half.
     deepseek-flash = price 0.3 0.006 1.2;
-    mimo-flash = price 0.14 0.0028 0.28;
     # On our own GPUs: no per-token price.
     local = price 0 0 0;
-  };
-  opencodePrices = {
-    "deepseek-v4.1-flash" = prices.deepseek-flash;
-    "mimo-v2.6-flash" = prices.mimo-flash;
   };
   googleHydrogen = {
     context_window = 262144;
@@ -164,7 +161,7 @@ in {
       owners_file = secret "owners";
       llm = {
         default = {
-          model = "cliproxy/gemini-3.8-flash-high";
+          model = "agy-completions/gemini-3.8-flash-high";
           effort = "high";
         };
         # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
@@ -191,6 +188,9 @@ in {
         # takes every model to see them. A window nobody wrote down is the
         # Haskell max's default, 131072.
         providers = {
+          # Gemini, on the Antigravity subscription through agy-proxy's Chat
+          # entry. Flash and Hydrogen watched a clip's picture and sound there
+          # (2026-11-30).
           agy-completions = {
             base_url = "https://${agyPlacement.tsName}/agy/v1";
             protocol = "chat";
@@ -199,8 +199,9 @@ in {
             stream_idle_timeout_secs = 240;
             models =
               lib.mapAttrs (id: model: {
-                context_window = cliproxy.gemini.context;
+                context_window = agyGemini.context;
                 max_output = model.output;
+                video = id == "gemini-3.8-flash-high";
                 price =
                   {
                     "gemini-3-flash" = prices.gemini-3-flash;
@@ -212,8 +213,8 @@ in {
                     id
                   };
               })
-              cliproxy.gemini.models
-              // lib.genAttrs cliproxy.antigravityHydrogen.ids (_: googleHydrogen // {video = false;})
+              agyGemini.models
+              // lib.genAttrs hydrogen.ids (_: googleHydrogen)
               // lib.genAttrs (lib.concatMap
                 (family: map (level: "gemini-4-${family}-${level}") ["low" "medium" "high"])
                 ["argon" "carbon"]) (_: {
@@ -221,33 +222,6 @@ in {
                 max_output = 65536;
                 price = prices.gemini-4;
               });
-          };
-          cliproxy = {
-            base_url = cliproxy.baseUrl;
-            protocol = "chat";
-            api_key_file = secret "cliproxy-api-key";
-            # Argon thinks without a word for up to ~110 s on calls that
-            # then answer; at maxx's default 120 s, 27 calls in two days were
-            # cut off and started over (2026-10-31). Flash's longest is ~60 s.
-            stream_idle_timeout_secs = 240;
-            models =
-              {
-                # These Gemini endpoints passed max.video's clip test (2026-11-03).
-                "gemini-3.8-flash-high" = {
-                  context_window = cliproxy.gemini.context;
-                  max_output = cliproxy.gemini.models."gemini-3.8-flash-high".output;
-                  video = true;
-                  price = prices.gemini-flash;
-                };
-              }
-              // lib.genAttrs cliproxy.antigravityHydrogen.ids (_: googleHydrogen)
-              // lib.mapAttrs' (id: model:
-                lib.nameValuePair "opencode/${id}" ({
-                    context_window = model.context;
-                    max_output = model.output;
-                  }
-                  // lib.optionalAttrs (opencodePrices ? ${id}) {price = opencodePrices.${id};}))
-              cliproxy.opencode.models;
           };
           # The same cliproxy and key; GPT's reasoning only round-trips
           # through Responses.

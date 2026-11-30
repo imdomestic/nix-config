@@ -33,12 +33,13 @@ Lumiverse 容器没有挂载 ST 目录。保留现有 ST，先在 Lumiverse 的�
 
 ## 模型与使用
 
-已创建 7 个原生连接：Bonsai Hikari、Bonsai 2、CLIProxy、Qwen3.8 Swift、
-Qwen3.8 Aligned、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari。
+原生连接：seraph 本机的 Bonsai Hikari、Bonsai 2、Blitz FP4、Prose F451、Sage 12B，agy、CLIProxy、
+taipan Qwen3.8 Swift、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari。
 
 - 在侧栏 **Connect / Connections** 管理连接与模型。
-- CLIProxy 连接默认 Gemini 3.8 Flash High，可读取上游模型目录并选 GPT、Claude、
-  Gemini、DeepSeek / MiMo 等；不是仅能用默认模型。
+- agy 连接默认 Gemini 3.8 Flash High，经本机模型代理到 agy-proxy，可选其他 Gemini。
+- CLIProxy 连接默认 GPT 6.1 Sol，可读取上游模型目录并选 GPT、Claude、DeepSeek / MiMo 等；
+  Gemini 不在 CLIProxy 上。
 - Ollama 默认 `qwen3:8b`，同一连接也能选 `gemma4:e4b-it-q4_K_M`。
 - 首页 **Temporary chat → No preset** 可以直接测试模型；手机上临时聊天按钮
   只显示图标。手机默认 Enter 换行，发送请点发送按钮。

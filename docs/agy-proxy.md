@@ -228,7 +228,7 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
   `X-Agy-Session-Id`。**Pi 1.5.2 的 Chat provider 不保留 `extra_content`，带工具的第二轮会 400**，
   所以 `agy-completions/*` 只是声明，默认别切过去。`scripts/check-pi-agy.sh`、`check-pi-compact-prompt.py`
   离线检查最终 payload。
-- **Pi（linwhite）**：`home/linwhite/modules/pi/agy.nix` 只有原生 `agy/*`。Pi 1.5.2 的 Google 适配器只接受
+- **Pi（linwhite）**：`home/linwhite/modules/pi/agy.nix` 只有原生 `agy/*`，CLIProxy 那边不再有 Gemini。Pi 1.5.2 的 Google 适配器只接受
   minimal / low / medium / high，所以 Hydrogen XHigh 经 `agy-google-xhigh` 适配器发送真实 `XHIGH`；
   扩展没加载时明确失败，不降成 High。回归：`bash scripts/check-pi-linwhite-agy.sh`。
 - **Pi（fendada）**：`home/fendada/modules/pi/` 只有原生 `agy/*`，不带扩展，所以没有 Hydrogen XHigh、
@@ -236,11 +236,18 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
 - **fx（Hank）**：`home/hank/modules/fx/` 的 `agy` 连接（`openai-chat-completions`，型号同 Pi 的
   `agy-models.nix`）。fx 0.0.18 只有 OpenAI / Anthropic 协议，Chat 也不回传 `extra_content`，2026-11-26
   实测带工具的第二轮 400，所以默认用 cliproxy 的 GPT，`agy` 只适合不调工具的单轮。
+- **opencode（linwhite）**：`home/linwhite/modules/opencode/` 的 `agy` provider 用 `@ai-sdk/google` 接原生
+  `/agy/v1beta`，型号是 `lib/agy-gemini.nix` 的 Flash 系列；Chat 入口它不回传 `extra_content`。
+- **gaoji（tank）**：`lib/gaoji-model-profiles.nix` 的 Gemini profile 全走 Chat 入口（`AGY_API_KEY`），
+  默认、路由和看图的 profile 都是 Flash。
+- **SillyTavern / Lumiverse**：本机模型代理的 `/agy/v1/` 代为加上 client key（宿主机因此读
+  `secrets/clients/agy-proxy.yaml`），连接 `agy · Gemini` 默认 `gemini-3.8-flash-high`。
 - **Max（maxx，tank）**：provider `agy-completions`，`protocol = "chat"`，key 在
   `/run/secrets/maxx/agy-completions-api-key`，retries=0（避免把 429 自动重放）。Max 的 Chat 解析会保留
   message / tool_call 上的未知字段，所以签名回放可用；Max 没有 Gemini 原生协议。
-  型号在 `hosts/tank/maxx.nix`：Hydrogen 四档加 Argon / Carbon 的 low / medium / high
-  （这两个系列没有 XHigh，不建假别名）。回归：`bash scripts/check-max-agy.sh`。
+  型号在 `hosts/tank/maxx.nix`：Flash 系列（默认 `gemini-3.8-flash-high`）、Hydrogen 四档加 Argon / Carbon 的
+  low / medium / high（这两个系列没有 XHigh，不建假别名）。Flash 和 Hydrogen 标了 `video = true`：Chat 入口的
+  `video_url` data URL 在这两个上看得到画面和声音。回归：`bash scripts/check-max-agy.sh`。
 
 改客户端声明要激活对应 home（或让 Max 重载配置）并重开 / reload Pi；系统 switch 不会生效。
 

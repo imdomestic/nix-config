@@ -51,7 +51,7 @@ GPT-5.6 及之后模型的缓存写入是输入单价的 1.25 倍；GPT-5.5 没�
 Gemini 首次输入同样通过输入 token 计价；缓存存储的按小时费用不属于
 Pi 的 token 费用字段。未额外估算搜索、工具、区域溢价或 Fast/Ultrafast 等费用。
 
-CLIProxy 的 `gemini-3-flash` 按公开的 `gemini-3-flash-preview` 估价，
+`gemini-3-flash` 按公开的 `gemini-3-flash-preview` 估价，
 `gemini-3.8-flash-high` 按 `gemini-3.8-flash` 估价；这是对应公开型号的估算，
 并非 Antigravity 订阅的计费规则。Rewind 插件的七个具名 GPT 别名
 （`docs/rewind.md`）按去掉 `rewind/` 前缀后的同名公开型号估价；
@@ -69,20 +69,3 @@ NInfer 的三个 Qwen 3.8 27B 变体为自托管推理，保持零 API token 费
 不把硬件或电费换算为单价。Pi 会话文件已经记录的旧费用不会因修改
 模型单价自动重算；重新加载模型后，后续响应按新单价计算。
 
-## OpenCode Go（2026-11-03 核对）
-
-以下两个模型经 CLIProxy 的 `opencode/` 前缀访问，Pi 使用 Chat Completions，
-保留推理内容和工具调用；仅声明文本和图片输入。
-
-| Pi 模型 ID | 输入 | 缓存读取 | 缓存写入 | 输出 |
-| --- | ---: | ---: | ---: | ---: |
-| opencode/deepseek-v4.1-flash | 0.15 | 0.003 | 0 | 0.60 |
-| opencode/mimo-v2.6-flash | 0.14 | 0.0028 | 0 | 0.28 |
-
-来源：[OpenCode Go 官方文档](https://opencode.ai/docs/go/)。这些是 Go 的
-额度计价，不是订阅之外必然产生的账单；是否额度外扣费取决于 Console 的
-Extra Usage 设置。
-
-DeepSeek 使用非高峰单价估算；周一至周五 UTC 01:00–04:00、06:00–10:00
-的实际输入、缓存读取和输出单价均乘 2。Pi 的静态 `cost` 配置不能按时间段
-切换，因此高峰期会低估一半。工作区隐私设置需允许 Global 区域。

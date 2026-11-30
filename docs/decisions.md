@@ -11,6 +11,20 @@
 
 ---
 
+## 2026-11-30 · CLIProxy 上没有 Gemini 和 OpenCode Go {#cliproxy-no-gemini-opencode}
+
+**Gemini 只走 agy-proxy。** CLIProxy 上唯一的 Antigravity 账号挪进了 agy-proxy 的账号目录（同一个
+OAuth client，refresh token 直接复用，没有重新登录），Max、gaoji、linwhite 的 pi / opencode、
+SillyTavern / Lumiverse 都改接 agy-proxy（`docs/agy-proxy.md#accounts` 和“客户端”一节）。两条路走同
+一个账号的额度，留着 CLIProxy 那条只会让客户端各走各的、agy-proxy 看不到全部 429。CLIProxy 的
+Hydrogen 目录删了，cliproxy 启动前把 `auths/antigravity-*.json` 挪进 `retired-antigravity/`。
+
+**OpenCode Go 订阅已经没有了**，所以 CLIProxy 的 `opencode-go` 兼容入口、`cliproxy/opencode_api_key`、
+各账号 pi / fx / Max / SillyTavern 里的 `opencode/*` 模型和价格一起删掉。要恢复就从 git 历史里找回来，
+并重新放一个 key 进 `secrets/hosts/gizmo.yaml`。
+
+---
+
 ## 2026-11-28 · taipan 的 Qwen 只留 Swift，去掉 aligned 和 fast {#taipan-qwen-swift-only}
 
 按用户要求，taipan 的 NInfer 只对外提供 `qwen3.8-27b`（Swift-1.5 ablation，

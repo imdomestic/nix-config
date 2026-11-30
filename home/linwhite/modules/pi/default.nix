@@ -47,18 +47,6 @@
       then null
       else "max";
   };
-  geminiLevels = id: {
-    off = null;
-    minimal =
-      if lib.hasInfix "-pro" id
-      then null
-      else "minimal";
-    low = "low";
-    medium = "medium";
-    high = "high";
-    xhigh = null;
-    max = null;
-  };
 in {
   imports = [
     ../sops
@@ -117,7 +105,6 @@ in {
     export default function (pi) {
       bootstrap(pi, { cc, better, subagents }, ${builtins.toJSON {
       showTokenRate = false;
-      antigravityModels = lib.attrNames cliproxy.gemini.models;
       agyModels = map (model: model.id) config.my.pi.providers.agy.models;
       balance = {
         url = "http://${balancePlacement.tsName}:${toString balancePlacement.port}/rewind/balance";
@@ -204,41 +191,7 @@ in {
                 // {id = "${prefix}/${lib.removePrefix "rewind/" model.id}";}
                 // lib.optionalAttrs (model ? name) {name = lib.replaceStrings ["Rewind "] ["Rewind${lib.removePrefix "rewind" prefix} "] model.name;})
               rewindModels)
-            ["rewind2" "rewind3" "rewind4"]
-            ++ lib.mapAttrsToList (id: model: {
-              inherit id;
-              inherit (model) name;
-              reasoning = true;
-              thinkingLevelMap = geminiLevels id;
-              input = ["text" "image"];
-              contextWindow = cliproxy.gemini.context;
-              maxTokens = model.output;
-              cost = pricing.${id};
-            })
-            cliproxy.gemini.models
-            ++ lib.mapAttrsToList (id: model: {
-              id = "opencode/${id}";
-              inherit (model) name;
-              api = "openai-completions";
-              reasoning = true;
-              thinkingLevelMap = lib.genAttrs ["off" "minimal" "low" "medium" "high" "xhigh" "max"] (level:
-                if lib.elem level (model.efforts or ["high"])
-                then level
-                else null);
-              input = ["text" "image"];
-              contextWindow = model.context;
-              maxTokens = model.output;
-              cost = pricing."opencode/${id}";
-              compat = {
-                supportsReasoningEffort = model ? efforts;
-                thinkingFormat = "openai";
-                requiresReasoningContentOnAssistantMessages = true;
-                # CLIProxy expands this session into Go's x-opencode-session.
-                sendSessionAffinityHeaders = true;
-                sessionAffinityFormat = "openrouter";
-              };
-            })
-            cliproxy.opencode.models;
+            ["rewind2" "rewind3" "rewind4"];
         };
       }
       // (config.my.pi.providers or {});

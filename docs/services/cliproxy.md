@@ -77,13 +77,11 @@ extended-context。原生目录里的 ultra（自动任务委派）不标成 max
 但公开 API 只声明 text / image，客户端也只声明这两种。`bash scripts/check-pi-codex62.sh`
 检查 Pi 的模型定义和完整目录的分组、上下文、输出、档位与价格。
 
-### Hydrogen 的四个预设
+### Gemini 不在这里
 
-`lib/antigravity-hydrogen.nix` 是服务端、Pi 和 Max 共用的型号数据：
-`gemini-4-hydrogen-{low,medium,high,xhigh}` 是四个真实 Google ID，不用 `oauth-model-alias`
-把它们映射到 XHigh；每个只声明与预设对应的 thinking level，不猜数字 budget
-（依据和之前的误判：`docs/incidents.md#antigravity-hydrogen-effort`）。账号能不能用某个
-预设仍由 Google 的账号目录决定。切换预设是 `/model` 选不同 ID，不是 `/effort`。
+Gemini（Antigravity 订阅）全部走 agy-proxy（`docs/agy-proxy.md`），型号数据在 `lib/agy-gemini.nix` 和
+`lib/antigravity-hydrogen.nix`。gizmo 的 cliproxy 启动前把 `auths/` 里的 `antigravity-*.json` 挪进
+`retired-antigravity/`，和 Vertex 一样，恢复旧的运行时文件也不会让路由回来。
 
 ### 生效
 

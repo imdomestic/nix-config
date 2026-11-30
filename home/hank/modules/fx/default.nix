@@ -88,29 +88,6 @@ in {
                 ["rewind2" "rewind3" "rewind4"]))
             rewindModels;
         };
-        # OpenCode Go 经 CLIProxy 走 Chat Completions;fx 一个连接只有一种协议。
-        cliproxy-chat = {
-          protocol = "openai-chat-completions";
-          base_url = cliproxyHttps;
-          auth = {
-            type = "bearer";
-            env = "FX_CLIPROXY_API_KEY";
-          };
-          reviewer_model = "opencode/deepseek-v4.1-flash";
-          title_model = "opencode/deepseek-v4.1-flash";
-          model_metadata = lib.mapAttrs' (id: model:
-            lib.nameValuePair "opencode/${id}" {
-              context_window = model.context;
-              max_output_tokens = model.output;
-              supports_vision = lib.elem "image" model.modalities;
-              # 不收 reasoning_effort 的模型只有固定的 high 一档。
-              reasoning_efforts =
-                if model ? efforts
-                then lib.genAttrs model.efforts (level: {reasoning_effort = level;})
-                else {high = {};};
-            })
-          cliproxy.opencode.models;
-        };
         # 网关不验 key。模板只认 low / medium / xhigh(high 当 xhigh)。
         # fx 要求 max_output_tokens 小于 context_window。
         ninfer = {
