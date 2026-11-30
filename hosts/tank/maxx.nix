@@ -41,6 +41,12 @@
     gpt-5-6-sol = price 4 0.4 20;
     gpt-5-6-terra = price 2 0.2 12;
     gpt-5-6-luna = price 0.2 0.02 1.2;
+    # Anthropic's, checked 2026-11-30; Haiku's for prompts up to 100K.
+    # Writing to the cache costs 1.25 times the input (twice for an hour),
+    # which maxx counts as input.
+    claude-opus-5-5 = price 4 0.2 20;
+    claude-sonnet-5-5 = price 2 0.1 10;
+    claude-haiku-5-5 = price 0.1 0.01 0.5;
     # DeepSeek's peak rate; off-peak is half.
     deepseek-flash = price 0.3 0.006 1.2;
     # On our own GPUs: no per-token price.
@@ -114,6 +120,13 @@ in {
       "maxx/exa-api-key" = {
         sopsFile = ../../secrets/hosts/tank-max.yaml;
         key = "search-exa-api-key";
+        owner = "maxx";
+        restartUnits = ["maxx.service"];
+      };
+      # Anthropic's API, its own key.
+      "maxx/anthropic-api-key" = {
+        sopsFile = ../../secrets/hosts/tank-max.yaml;
+        key = "anthropic-api-key";
         owner = "maxx";
         restartUnits = ["maxx.service"];
       };
@@ -267,6 +280,26 @@ in {
                 price = prices.gpt-6-astra;
               };
             };
+          };
+          # Claude, on Anthropic's own API. What turns share is cached for
+          # an hour: a group's next turn starts after the last one's idle
+          # window, and of 1162 turns in the week to 2026-11-30 only 11
+          # started within five minutes of the one before.
+          anthropic = {
+            base_url = "https://api.anthropic.com/v1";
+            protocol = "messages";
+            api_key_file = secret "anthropic-api-key";
+            cache_ttl = "1h";
+            models =
+              lib.mapAttrs (_: price: {
+                context_window = 1000000;
+                max_output = 128000;
+                inherit price;
+              }) {
+                "claude-opus-5-5" = prices.claude-opus-5-5;
+                "claude-sonnet-5-5" = prices.claude-sonnet-5-5;
+                "claude-haiku-5-5" = prices.claude-haiku-5-5;
+              };
           };
           taipan = {
             base_url = "http://taipan.inner.imdomestic.com:8000/v1";
