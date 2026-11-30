@@ -51,6 +51,7 @@
   '';
 in {
   imports = [
+    ../hank/modules/rex/tailnet-relay.nix
     ./modules/opencode/local-bonsai.nix
     ./modules/pi/local-bonsai.nix
   ];
