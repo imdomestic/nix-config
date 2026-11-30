@@ -13,11 +13,13 @@
   agyGemini = import ../../lib/agy-gemini.nix;
   hydrogen = import ../../lib/antigravity-hydrogen.nix;
   agyPlacement = config.my.fleet.placements.agy-proxy;
-  # owners: `qq:<user_openid>` per line, from the private chat's endpoint.
+  # owners: `qq:<user_openid>` per line, from the private chat's endpoint,
+  # and `discord:<user_id>`.
+  # discord-token: the bot maxx's token, from the Developer Portal.
   # github-token: maxxagent's classic token, public_repo only;
   # github-git-auth: base64 of x-access-token:<the same token>, the basic
   # auth git's HTTPS takes. Change both together.
-  secretNames = ["qq-app-id" "qq-app-secret" "owners" "github-token" "github-git-auth"];
+  secretNames = ["qq-app-id" "qq-app-secret" "discord-token" "owners" "github-token" "github-git-auth"];
   secret = name: config.sops.secrets."maxx/${name}".path;
   # Makers' list prices, US$ per million tokens, for the cost /status
   # shows; the public API's even where the model is free to us. Looked up
@@ -337,6 +339,7 @@ in {
         app_id_file = secret "qq-app-id";
         app_secret_file = secret "qq-app-secret";
       };
+      platforms.discord.token_file = secret "discord-token";
       search = {
         api_key_file = secret "exa-api-key";
         # Not Exa's endpoint without a key first, which is on unless set:
