@@ -998,11 +998,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1796084386,
-        "narHash": "sha256-2e0kcvbTtQ33FuNpaly7eWAqc9cUmoq31wzH8amuwJQ=",
+        "lastModified": 1796084910,
+        "narHash": "sha256-LScK2RRFg8N77yUhr7ILO4iJHAV5l6FPoYiqJ45YqJ8=",
         "owner": "HCHogan",
         "repo": "max",
-        "rev": "1ded4f58998defec23b1d539d5e0d6496ed08f97",
+        "rev": "21b6e21f42b3fa7ed35cad6fd0401f4e788a676c",
         "type": "github"
       },
       "original": {
