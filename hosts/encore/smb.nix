@@ -1,8 +1,12 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
+  # Samsung My Files negotiates SMB 2.1; see docs/incidents.md#ruin-smb-dialect.
+  services.samba.settings.global."server min protocol" = lib.mkForce "SMB2_10";
+
   my.linwhiteSmb = {
     extraClientAddresses = ["100.64.0.20"];
     extraUsers = ["ruin"];

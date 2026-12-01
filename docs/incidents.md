@@ -4,6 +4,16 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-02 · ruin 的三星文件管理器连不上 encore SMB {#ruin-smb-dialect}
+
+One UI 8 的三星文件管理器提示地址或其他信息不正确。encore 上 ruin 的 Tailscale IP
+`100.64.0.20` 在白名单，TCP 445 可达；临时抓取的协议元数据表明客户端只提出 SMB
+2.0.2 和 2.1，服务器最低要求 SMB3，返回 `STATUS_NOT_SUPPORTED`，还没开始验证密码。
+
+误导点：64 位密码看起来太长，通用的连接错误也像地址或凭据出错。实际失败在协议协商。
+配置把 encore 的最低版本设为 SMB 2.1，保留 SMB3 和 Tailscale 白名单；seraph 不变。SMB 2.1
+没有 SMB3 的协议层加密，设备之间仍由 Tailscale 加密。见 `docs/services/linwhite-smb.md`。
+
 ## 2026-12-01 · gizmo 的日志从 11-06 起没推到 tank {#gizmo-journal-upload-stuck}
 
 给 agy-proxy 加访问日志时发现 tank 上 `/var/log/journal/remote/remote-100.64.0.16.journal` 停在 11-06

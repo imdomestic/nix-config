@@ -14,6 +14,11 @@ Android 设备 ruin 的 `100.64.0.20`，seraph 不允许 ruin。这些地址已�
 Tailscale 节点状态核实。Tailscale 提供设备认证与传输加密，SMB 再验证账户密码；
 白名单是按设备而不是按 SMB 用户绑定的。
 
+seraph 要求 SMB3；encore 最低允许 SMB 2.1，以兼容 ruin 上三星的文件管理器
+（`docs/incidents.md#ruin-smb-dialect`）。两台都不允许 SMB1；支持 SMB3 的客户端
+仍可协商 SMB3。SMB 2.1 本身没有 SMB3 的协议层加密，但这里的设备间流量仍由
+Tailscale 加密，访问仍受设备白名单和 SMB 密码限制。
+
 每台服务器的 `linwhite-smb-password.service` 首次启动时生成 linwhite 的专用密码，
 保存为 root 所有的 `/var/lib/linwhite-smb/password`。encore 的
 `ruin-smb-password.service` 为独立的 `ruin` SMB 账户生成密码，保存于
