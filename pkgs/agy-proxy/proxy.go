@@ -79,6 +79,18 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r = withRequestInfo(r)
+	if r.URL.Path == "/quota" && p.accounts != nil {
+		if r.Method != "GET" {
+			writeError(w, 404, "unknown route")
+			return
+		}
+		if p.key == "" || !p.authorized(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
+			writeError(w, 401, "invalid proxy key")
+			return
+		}
+		p.quota(w, r)
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/v1internal:") {
 		action := strings.TrimPrefix(r.URL.Path, "/v1internal:")
 		if !nativeMethods[action] || r.Method != "POST" {

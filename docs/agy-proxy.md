@@ -163,6 +163,18 @@ Google 账号，名字是 1–32 个 `a-z0-9-`。每次分配都重新读目录�
   `status=403 reason=TOS_VIOLATION`（`docs/incidents.md#agy-account-tos-ban`）。
 - 各账号的 project 分别发现。
 
+## 额度 {#quota}
+
+`GET /quota`（只在 `127.0.0.1` 上，nginx 不转发；要 proxy key）对池里每个号调一次
+`retrieveUserQuotaSummary`，就是 Antigravity 客户端显示额度用的那个调用，把 Google 的回答原样放进
+`{"accounts":[{"account":…,"summary":…}]}`；某个号失败时给 `error`。Google 按模型组（Gemini、
+Claude/GPT）给一周和 5 小时两个窗口的剩余比例和重置时间，说是“按 token 的成本比例扣”，不给 token 数。
+
+gizmo 的 `agy-quota-metrics` 每 10 分钟取一次，导出 `agy_quota_remaining_ratio{account,group,window}`、
+`agy_quota_reset_timestamp_seconds` 和 `agy_quota_up`（`hosts/gizmo/llm-usage.nix`）。h610 上的
+`AgyQuotaLow` 在一周窗口剩不到两成时告警。每次查询也会在访问日志里留一行
+`action=retrieveUserQuotaSummary`。
+
 ## 访问日志 {#access-log}
 
 每次以某个账号的名义发往上游的调用（生成、countTokens、经代理的模型列表）在 handler 关掉响应时写一行：

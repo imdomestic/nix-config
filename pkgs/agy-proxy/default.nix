@@ -4,7 +4,7 @@
 }:
 buildGoModule {
   pname = "agy-proxy";
-  version = "0.7.0";
+  version = "0.8.0";
   src = lib.cleanSource ./.;
   vendorHash = null;
   env.CGO_ENABLED = "0";

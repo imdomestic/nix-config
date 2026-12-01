@@ -69,6 +69,22 @@ in
             };
           }
           {
+            # 一周的额度只剩两成。指标来自 gizmo 的 agy-quota-metrics，Google 只给比例。
+            alert = "AgyQuotaLow";
+            expr = ''agy_quota_remaining_ratio{window="weekly"} < 0.2'';
+            "for" = "30m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "agy-proxy 的 {{ $labels.account }} 号 {{ $labels.group }} 一周额度只剩 {{ $value | humanizePercentage }}";
+              description = ''
+                agy-proxy 的 {{ $labels.account }} 号 {{ $labels.group }} 组一周额度只剩
+                {{ $value | humanizePercentage }}。用完之后走 agy-proxy 的 Gemini 请求(Max 的 turn)
+                会 429 到重置。谁在用看 `journalctl -u agy-proxy --grep upstream_call`；
+                见 docs/agy-proxy.md#quota。
+              '';
+            };
+          }
+          {
             # 推日志的主机(gizmo)每 10 分钟写一条心跳，所以一小时没新东西就是链路断了：
             # 上传卡住、tank 的接收端没在写，或者网络断了。指标来自 tank 的 journal-remote-metrics。
             alert = "JournalUploadStalled";
