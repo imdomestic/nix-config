@@ -15,9 +15,14 @@ has been disabled in this account for violation of Terms of Service”，附申�
 
 `work` 当天 10:02 才加进来。10:58 另两个账号额度用完（三个模型共用一个重置时间），此后 Max 的
 Gemini 请求都落在它上面：到 12:35 共 113 次（Flash 82、Hydrogen 31），约 615 万输入、8.9 万输出
-token，大多是 conversation 4 的 7 万多 token 长上下文。封前最后一次成功是 12:34:53 conversation 4
-的一个 Flash turn，内容是普通群聊，看不出是内容触发；更像是第三方客户端用 Antigravity OAuth、量又
-集中在一个号上。
+token，大多是 conversation 4 的 7 万多 token 长上下文。封前 Max 最后一次成功是 12:34:53
+conversation 4 的一个 Flash turn，内容是普通群聊。agy-proxy 不记访问日志，pi 的流量只能从客户端看：
+linwhite 在自己 Mac 上的 pi 同一时段用 `gemini-4-hydrogen-high` 跑一个编程任务（13 条命令、写 24 个
+文件、上下文 120.9k），收到的就是这个 403；那时另两个号已经没有额度，这个会话只能落在 kennethair
+上。pi 的扩展只换了开场的身份句，工具声明和多轮带工具的请求形状仍是 pi 的，比 Max 的群聊更像第三方
+harness，而 Antigravity 识别过 pi 的提示词（`#pi-antigravity-prompt-429`）。不过 11-30 凌晨她的 pi 在
+`main` / `avenuelgm` 上跑过约 60 次 Hydrogen High，那两个号没被停；更像是 pi 的请求特征加上量集中在
+一个号上。
 
 处理：`work.json` 挪到 `/var/lib/agy-proxy/retired/`（`docs/agy-proxy.md#accounts`），pi 和 fx 不再用
 Gemini（`docs/decisions.md#pi-no-gemini`）。代理不认这种 403，仍会把请求分给被停的账号。
