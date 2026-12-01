@@ -1,0 +1,58 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  domain = "gizmo.imdomestic.com";
+  unit = "hysteria-client.service";
+  port = 10808;
+  start = pkgs.writeShellScript "hysteria-client-start" ''
+    set -eu
+    # Resolve on each start for DDNS; accept only a global-unicast AAAA, never A.
+    addr=$(${lib.getExe' pkgs.glibc "getent"} ahostsv6 ${domain} | ${lib.getExe pkgs.gawk} '$1 ~ /^[23][[:xdigit:]]*:/ && $2 == "DGRAM" { print $1; exit }')
+    if [ -z "$addr" ]; then
+      echo 'No public IPv6 address for ${domain}' >&2
+      exit 1
+    fi
+    umask 077
+    ${lib.getExe pkgs.jq} --arg server "[$addr]:443" '.server = $server' "$CREDENTIALS_DIRECTORY/config.json" > "$RUNTIME_DIRECTORY/config.json"
+    exec ${lib.getExe pkgs.hysteria} --disable-update-check -c "$RUNTIME_DIRECTORY/config.json" client
+  '';
+in {
+  my.dae.preferredSocks = {
+    inherit port;
+    processName = "hysteria";
+  };
+
+  sops.secrets."hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+  sops.templates."hysteria-client.json" = {
+    restartUnits = [unit];
+    content = builtins.toJSON {
+      auth = config.sops.placeholder."hysteria/auth";
+      tls.sni = domain;
+      quic.sockopts.bindInterface = "ppp0";
+      socks5.listen = "127.0.0.1:${toString port}";
+    };
+  };
+
+  systemd.services.hysteria-client = {
+    description = "Hysteria2 client to gizmo over public IPv6";
+    wantedBy = ["multi-user.target"];
+    wants = ["network-online.target"];
+    after = ["network-online.target" "pppd-telecom.service" "systemd-resolved.service"];
+    startLimitIntervalSec = 0;
+    serviceConfig = {
+      DynamicUser = true;
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      RuntimeDirectory = "hysteria-client";
+      RuntimeDirectoryMode = "0700";
+      LoadCredential = ["config.json:${config.sops.templates."hysteria-client.json".path}"];
+      ExecStart = start;
+      Restart = "always";
+      RestartSec = "10s";
+    };
+  };
+}

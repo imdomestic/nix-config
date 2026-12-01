@@ -5,8 +5,8 @@
 拓扑速记：gizmo（日本，主出口）作为 bridge 主动拨向各 portal 的 `interconn2`；
 客户端连 portal 的 `client-in2`，流量经反向隧道从 gizmo 出去。2026-09-01 起 rpi4
 （悉尼）也是 bridge，只接 h610 和 tokyo，作冗余出口，见
-`docs/decisions.md#rpi4-portal-to-bridge`。**gizmo 只能经
-tailscale `100.64.0.16` 访问**，它的公网 IPv6 有防火墙，从外面连不进来。
+`docs/decisions.md#rpi4-portal-to-bridge`。gizmo 的管理面仍走 Tailscale；公网
+IPv6 另配置了 [Hysteria2 UDP 443](#gizmo-hysteria2) 入口。
 
 ---
 
@@ -330,6 +330,25 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
 严格优于「试几次就放弃然后永久断网」。
 
 ---
+
+## 9. gizmo Hysteria2 与 r6s 透明代理 {#gizmo-hysteria2}
+
+- `gizmo.imdomestic.com` 由 DDNS 更新 AAAA，服务端仅在 `br-lan` 放行公网侧
+  IPv6 UDP 443，不改 TCP 443。证书由现有 Cloudflare DNS-01 签发，客户端按域名验证。
+  两端共享的认证密钥由 `secrets/clients/hysteria-gizmo.yaml` 提供，不复用临时测试密钥。
+- r6s 移除 mihomo/TUN 和 9090 控制面，仍由 dae 做 LAN 透明代理和分流 DNS。
+  日本组优先使用回环 SOCKS5 上的 Hysteria2，旧 portal 保留作健康检查回退，也不改其他客户端的 Xray 入口。
+  Hysteria 客户端每次启动选公网 AAAA，QUIC 套接字绑定 `ppp0`，dae 对 `pname(hysteria)`
+  强制直连；不要只靠域名规则识别纯 UDP 流量。
+
+切换先做 gizmo：确认关闭临时 `temp-hysteria.service` 后 UDP 443 能被正式服务接管，
+并确认 `nixos-fw` 的 `temp-ports` 无 `udp . 443`、`/tmp/hy2` 已移除。继续前先确认
+ACME 签发成功。如启动内核变化，按仓库规则用 `boot` 加授权重启，不做在线 `switch`。
+
+r6s 切换后执行 `resolvectl flush-caches`，测路由器自身和 LAN 的 DNS、国内直连、国外代理，
+并用 `curl --proxy socks5h://127.0.0.1:10808 https://example.com/` 考察 Hysteria2 本身
+（避免把 dae 的旧节点回退误判成 Hysteria2 正常）。测速时同时在 r6s `ppp0` 与 gizmo `br-lan`
+按实际公网 AAAA 抓取双向 UDP 443，并确认 `tailscale0` 没承载这条会话。
 
 ## 改代理配置前先跑这几个
 

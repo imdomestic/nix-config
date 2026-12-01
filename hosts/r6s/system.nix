@@ -7,24 +7,14 @@
 }: {
   imports = [
     ./hardware-configuration.nix
-    # dae -> mihomo。两者不能并存:都要接管转发流量,dae 走 eBPF/tc,
-    # mihomo 走 nftables+tun。回滚就是把 dae 换回来再 switch,
-    # 或者直接 nixos-rebuild --rollback。
-    # ../../system/modules/dae
-    ../../system/modules/mihomo
+    ./hysteria.nix
+    ../../system/modules/dae
     ../../system/modules/keyd
   ];
 
-  # 用 vernesong fork 的 smart 策略组:实测这台到 gizmo 的链路里,h610 那条
-  # RTT 89ms 看着健康但吞吐只有 4.8 Mbit/s、丢包 13%,纯延迟指标分辨不出来,
-  # 约 1/5 的流量会被送进去。smart 同时看 latency 和 lossRate。
-  my.mihomo.smart = true;
-  # 这台是网关,要接管 LAN 转发流量。
-  my.mihomo.router = true;
-  # metacubexd: http://r6s.inner.imdomestic.com:9090/ui; guarded independently of the general firewall.
-  my.mihomo.controllerAddress = "0.0.0.0:9090";
-  # mihomo provides DNS during bootstrap, so its controller must not wait for MagicDNS.
-  my.tailscale.guardedTCPServices.mihomo = [9090];
+  my.dae.foreignDnsOverTcp = true;
+  my.dae.bootstrapDomains = ["api.cloudflare.com" "controlplane.tailscale.com"];
+  services.dae.openFirewall.enable = false;
   my.tailscale.exitNode = true;
 
   boot.loader.systemd-boot.enable = true;
@@ -86,14 +76,12 @@
     };
     firewall = {
       enable = true;
-      # LAN 整段信任:mihomo 的 auto-redirect 把局域网设备的连接 DNAT 到本机,
+      # LAN 整段信任:dae 将局域网设备的连接交给本机透明代理,
       # 目标端口不固定(end0 / enP4p65s0 是 br-lan 的成员口)。公网走 ppp0。
       trustedInterfaces = ["br-lan"];
       # xray portal 的两个入站。
       allowedTCPPorts = [2444 54322];
       interfaces."ppp0".allowedUDPPorts = [546];
-      # mihomo 面板(controllerAddress 是 0.0.0.0:9090)只给 tailnet。
-      interfaces.tailscale0.allowedTCPPorts = [9090];
       checkReversePath = false;
     };
   };

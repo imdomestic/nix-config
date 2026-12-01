@@ -1,6 +1,6 @@
 # r6s 恢复手册
 
-r6s 是**这个家唯一的出口**(PPPoE 拨号 + mihomo 透明代理 + LAN 网关,
+r6s 是**这个家唯一的出口**(PPPoE 拨号 + 透明代理 + LAN 网关,
 `192.168.22.1`)。它挂了全家没网,而且它是无头的 —— 出问题时你多半连不上它,
 也看不见引导菜单。
 
@@ -12,7 +12,7 @@ r6s 是**这个家唯一的出口**(PPPoE 拨号 + mihomo 透明代理 + LAN 网
 |---|---|
 | 全家没网,r6s ping 不通 | 拔电重插,等 2 分钟。最多重复 3 次 —— boot counting 会自动回退 |
 | 拔了 3 次还是不行 | 接 HDMI + USB 键盘,开机后一直按 ↓ 停住倒计时,选 `NixOS 救援 - eMMC 上的 ext4 根` |
-| 连得上但没网 | 先看 `systemctl is-active mihomo systemd-networkd`,再看 `ip -br addr show ppp0` |
+| 连得上但没网 | 先看 `systemctl is-active dae hysteria-client systemd-networkd`（旧代看 `mihomo`）,再看 `ip -br addr show ppp0` |
 | 看不到引导菜单 | 串口:ttyS2,**波特率 1500000**,8N1 |
 
 ## 硬件与存储布局

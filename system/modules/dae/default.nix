@@ -106,6 +106,23 @@ in {
     description = "Geosite categories that always use the Japanese im group.";
   };
 
+  options.my.dae.preferredSocks = lib.mkOption {
+    type = lib.types.nullOr (lib.types.submodule {
+      options = {
+        port = lib.mkOption {
+          type = lib.types.port;
+          description = "Loopback SOCKS5 port.";
+        };
+        processName = lib.mkOption {
+          type = lib.types.strMatching "[a-zA-Z0-9_-]{1,15}";
+          description = "Linux process name of the SOCKS5 provider, exempt from transparent proxying.";
+        };
+      };
+    });
+    default = null;
+    description = "Prefer a local SOCKS5 outbound in the Japanese group while retaining the existing portals as fallback.";
+  };
+
   config = {
     # 上游单元用的是 `Restart=on-abnormal`,盖不住"普通非零退出"。dae 的 VLESS
     # `reqHeaderFromPool` 越界 panic 正好以退出码 2 结束,于是进程死了没人拉起,
@@ -161,7 +178,7 @@ in {
             # gizmo 出去(日本)。au-* —— 同样两台 portal 的 client-au(54324),
             # 经反向隧道从 rpi4 出去(悉尼)。
             # 内容来自 sops(dae/nodes),不进 nix store。
-        ${config.sops.placeholder."dae/nodes"}
+        ${config.sops.placeholder."dae/nodes"}${lib.optionalString (cfg.preferredSocks != null) "\n    local-socks: 'socks5://127.0.0.1:${toString cfg.preferredSocks.port}'"}
         }
 
         dns {
@@ -227,7 +244,7 @@ in {
 
         group {
             im {
-                filter: name(keyword: 'imdomestic')
+                filter: name(keyword: 'imdomestic')${lib.optionalString (cfg.preferredSocks != null) "\n        filter: name(local-socks) [add_latency: -1s]"}
                 policy: min_moving_avg
                 ${lib.optionalString cfg.foreignDnsOverTcp "udp_check_dns: 'dns.google:53,8.8.8.8'"}
             }
@@ -260,7 +277,7 @@ in {
             # xray 自己往外拨的只有 REALITY 的 dest(www.aliyun.com)。它落进末尾的
             # `fallback: im` 就会经本机 portal 再进 xray,每进一次又拨一次 dest:
             # docs/incidents.md#reality-dest-loop。
-            pname(xray) -> must_direct
+            pname(xray) -> must_direct${lib.optionalString (cfg.preferredSocks != null) "\n    pname(${cfg.preferredSocks.processName}) -> must_direct"}
             ${lib.optionalString (cfg.bootstrapDomains != []) "domain(${bootstrapMatchers}) -> must_direct"}
 
             # 去自建基础设施的连接一律直连。没有这条的话，routing 末尾的
