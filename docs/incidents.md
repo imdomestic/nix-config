@@ -167,6 +167,8 @@ portal 上 xray 的路由都是把所有入站丢进反向隧道，`freedom` 出
   只加这一条规则，就是分支 `pin/h610-xray-direct`（`9002f455`），在 tank 上构建、拷过去再
   `switch`。和原来的系统相比只有 `dae.dae` 和 sops 的 manifest 不同，激活时只重启了
   `dae.service`。**h610 现在跑的是这个分支而不是 main**，下次把 main 部署到 h610 之后删掉它。
+  12-02 这个分支上又加了 main 的 `alerts.nix`（`1d5fabbd`），同样在 tank 上构建，只重启了 prometheus。
+  tank 拉不到这个仓库：把源码 `nix copy` 过去再 `path:` 构建，拷给 h610 要 `--no-check-sigs`。
 - h310 也用这个模块，没有部署；它下次从 main 部署时带上这条规则。
 
 修完之后量到的：
