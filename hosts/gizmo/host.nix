@@ -13,7 +13,7 @@
     };
     maxTier = "interactive";
     buildOn = "r6s";
-    modules = [./cliproxy-https.nix ./agy-proxy.nix];
+    modules = [./cliproxy-https.nix ./agy-proxy.nix ./llm-usage.nix];
 
     users = {
       nix = {};

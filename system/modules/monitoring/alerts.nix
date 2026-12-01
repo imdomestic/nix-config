@@ -52,6 +52,23 @@ in
         name = "fleet-services";
         rules = [
           {
+            # 只看比 5 小时长的窗口：5 小时的用满了等一会儿就回来，一周的用满了就是几天没 GPT。
+            # 指标来自 gizmo 的 codex-quota-metrics。
+            alert = "CodexQuotaHigh";
+            expr = ''codex_quota_used_ratio{window!="5h"} > 0.8'';
+            "for" = "30m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "Codex 号 {{ $labels.account }} 的 {{ $labels.window }} 额度用了 {{ $value | humanizePercentage }}";
+              description = ''
+                {{ $labels.account }}({{ $labels.plan }})的 {{ $labels.window }} 窗口用掉了
+                {{ $value | humanizePercentage }}。用满之后走 CLIProxy 的 GPT 请求(Max 的后台 agent、
+                caption、pi)都会失败。谁在用看 cliproxy_tokens_total 的 client；
+                见 docs/services/cliproxy.md#usage。
+              '';
+            };
+          }
+          {
             # 推日志的主机(gizmo)每 10 分钟写一条心跳，所以一小时没新东西就是链路断了：
             # 上传卡住、tank 的接收端没在写，或者网络断了。指标来自 tank 的 journal-remote-metrics。
             alert = "JournalUploadStalled";

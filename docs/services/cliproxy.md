@@ -88,3 +88,22 @@ Gemini（Antigravity 订阅）全部走 agy-proxy（`docs/agy-proxy.md`），型
 只改文件不生效：gizmo 要部署系统来加载新目录，Pi 要激活 home，Max 要重载配置。
 不需要重新编译 CLIProxy。上线后检查公开 `/v1/models` 里有新 ID，再对每个 ID 发一个短请求，
 确认 `response.model` 是对应的原始 ID 而不是被路由到旧型号。
+
+## 用量 {#usage}
+
+CLIProxy 自己不留请求日志。用量从两处来，都在 gizmo 上导出给 node_exporter
+（`hosts/gizmo/llm-usage.nix`）：
+
+- **每个请求的 token：** 开了 `usage-statistics-enabled` 之后，CLIProxy 把每个请求的用量放进一个队列，
+  管理接口 `GET /v0/management/usage-queue` 取一条少一条，最多留一小时。`cliproxy-usage-metrics`
+  每分钟取空一次，累加进 `/var/lib/cliproxy-usage/state.json`，导出
+  `cliproxy_tokens_total{account,model,client,kind}`（kind 是 input、cached、output、reasoning；
+  OpenAI 的 input 含 cached）和 `cliproxy_requests_total{account,model,client,failed}`。
+  `account` 是 auths/ 里的文件名，`client` 是调用方的 tailnet 地址。只留这几项，不留内容、key 或 UA。
+- **Codex 号的额度：** `codex-quota-metrics` 每 10 分钟用每个 Codex 凭据自己的 token 问一次
+  `chatgpt.com/backend-api/wham/usage`（Codex CLI 显示额度用的同一个接口），导出
+  `codex_quota_used_ratio{account,plan,window}`、`codex_quota_reset_timestamp_seconds` 和
+  `codex_quota_up`（token 被吊销时是 0）。ChatGPT 只给百分比，不给 token 数。
+
+一个号一周到底有多少 token，拿两者对照：一周窗口里的 `increase(cliproxy_tokens_total{account=…}[…])`
+除以 `codex_quota_used_ratio` 的变化。h610 上的 `CodexQuotaHigh` 在比 5 小时长的窗口用过 80% 时告警。
