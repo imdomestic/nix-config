@@ -52,6 +52,56 @@ in
         name = "fleet-services";
         rules = [
           {
+            # 只看比 5 小时长的窗口：5 小时的用满了等一会儿就回来，一周的用满了就是几天没 GPT。
+            # 指标来自 gizmo 的 codex-quota-metrics。
+            alert = "CodexQuotaHigh";
+            expr = ''codex_quota_used_ratio{window!="5h"} > 0.8'';
+            "for" = "30m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "Codex 号 {{ $labels.account }} 的 {{ $labels.window }} 额度用了 {{ $value | humanizePercentage }}";
+              description = ''
+                {{ $labels.account }}({{ $labels.plan }})的 {{ $labels.window }} 窗口用掉了
+                {{ $value | humanizePercentage }}。用满之后走 CLIProxy 的 GPT 请求(Max 的后台 agent、
+                caption、pi)都会失败。谁在用看 cliproxy_tokens_total 的 client；
+                见 docs/services/cliproxy.md#usage。
+              '';
+            };
+          }
+          {
+            # 一周的额度只剩两成。指标来自 gizmo 的 agy-quota-metrics，Google 只给比例。
+            alert = "AgyQuotaLow";
+            expr = ''agy_quota_remaining_ratio{window="weekly"} < 0.2'';
+            "for" = "30m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "agy-proxy 的 {{ $labels.account }} 号 {{ $labels.group }} 一周额度只剩 {{ $value | humanizePercentage }}";
+              description = ''
+                agy-proxy 的 {{ $labels.account }} 号 {{ $labels.group }} 组一周额度只剩
+                {{ $value | humanizePercentage }}。用完之后走 agy-proxy 的 Gemini 请求(Max 的 turn)
+                会 429 到重置。谁在用看 `journalctl -u agy-proxy --grep upstream_call`；
+                见 docs/agy-proxy.md#quota。
+              '';
+            };
+          }
+          {
+            # 推日志的主机(gizmo)每 10 分钟写一条心跳，所以一小时没新东西就是链路断了：
+            # 上传卡住、tank 的接收端没在写，或者网络断了。指标来自 tank 的 journal-remote-metrics。
+            alert = "JournalUploadStalled";
+            expr = ''time() - journal_remote_last_write_timestamp_seconds > 3600'';
+            "for" = "15m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "{{ $labels.source }} 的日志一小时没推到 {{ $labels.instance }} 了";
+              description = ''
+                {{ $labels.instance }} 上 /var/log/journal/remote 里 {{ $labels.source }} 的文件
+                一小时没有新写入，而对端每 10 分钟有一条心跳。看对端的
+                systemd-journal-upload(状态文件、发出的字节数)和这边的 systemd-journal-remote；
+                见 docs/incidents.md#gizmo-journal-upload-stuck。
+              '';
+            };
+          }
+          {
             # 这条就是"服务运行状态"的落点 —— 靠 node_exporter 的 systemd
             # collector,不需要另做健康检查。
             alert = "SystemdUnitFailed";
