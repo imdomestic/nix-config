@@ -10,7 +10,7 @@
   start = pkgs.writeShellScript "hysteria-client-start" ''
     set -eu
     # Resolve on each start for DDNS; accept only a global-unicast AAAA, never A.
-    addr=$(${lib.getExe' pkgs.glibc "getent"} ahostsv6 ${domain} | ${lib.getExe pkgs.gawk} '$1 ~ /^[23][[:xdigit:]]*:/ && $2 == "DGRAM" { print $1; exit }')
+    addr=$(${pkgs.getent}/bin/getent ahostsv6 ${domain} | ${lib.getExe pkgs.gawk} '$1 ~ /^[23][[:xdigit:]]*:/ && $2 == "DGRAM" { print $1; exit }')
     if [ -z "$addr" ]; then
       echo 'No public IPv6 address for ${domain}' >&2
       exit 1
