@@ -1639,11 +1639,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796133475,
-        "narHash": "sha256-KJ1KIhKLoY4atof3ZD91Rvr94l+tE99NgLXFabDtcho=",
+        "lastModified": 1796157321,
+        "narHash": "sha256-Nh4iVXXktV+yE6vu3oP1a4cI2UMngEdHCIQvKYlllVo=",
         "owner": "zty20040403",
         "repo": "gaojibot",
-        "rev": "6fe619475b1265d0dbf392cddd5444a058e0ed0c",
+        "rev": "be2e87f1a0c331523a5f71a51222464b8b08e504",
         "type": "github"
       },
       "original": {
