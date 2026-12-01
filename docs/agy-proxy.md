@@ -159,9 +159,29 @@ Google 账号，名字是 1–32 个 `a-z0-9-`。每次分配都重新读目录�
 - **没有 session 的请求**（含模型列表）轮流用各账号，所以模型列表来自轮到的那个账号。
 - **被停用的账号**：Google 因 `TOS_VIOLATION` 停用一个账号后，它对所有模型回 403 `PERMISSION_DENIED`。
   代理不认这个 403，照样把请求分过去，所以要把它的文件挪出账号目录，放到旁边的
-  `/var/lib/agy-proxy/retired/`（同样私有）；申诉回来再挪回去。哪个号被停了，日志里看不出来，要拿各账号
-  单独试（`docs/incidents.md#agy-account-tos-ban`）。
+  `/var/lib/agy-proxy/retired/`（同样私有）；申诉回来再挪回去。被停的号在[访问日志](#access-log)里是
+  `status=403 reason=TOS_VIOLATION`（`docs/incidents.md#agy-account-tos-ban`）。
 - 各账号的 project 分别发现。
+
+## 访问日志 {#access-log}
+
+每次以某个账号的名义发往上游的调用（生成、countTokens、经代理的模型列表）在 handler 关掉响应时写一行：
+
+```
+<5>agy-proxy upstream_call id=r-… route=/v1/chat/completions client=100.64.0.3 session=1a2b3c4d account=main
+  action=streamGenerateContent model=gemini-3.8-flash-tiered status=200 prompt=72498 cached=69267 output=1419
+  thoughts=812 request_bytes=… response_bytes=… ms=… ua="…"
+```
+
+- `client` 是 nginx 给的 `X-Real-IP`（只在对端是 loopback 时采信），也就是 tailnet 上的来源主机；`ua` 是
+  客户端自己的 User-Agent。两者合起来分得出 Max、gaoji、SillyTavern、pi 等，因为它们共用一个 proxy key。
+- `session` 是会话 ID 的 SHA-256 前 4 字节，只用来把同一会话的行连起来，不记 ID 本身。
+- token 数取自上游最后一个 `usageMetadata`（流的最后一个事件，或 JSON 响应）；没有就不写。非 200 加上
+  Google 的 `reason`（如 `TOS_VIOLATION`、`QUOTA_EXHAUSTED`），没有 reason 就写 `status`。
+- 不记 prompt、输出、proxy key、OAuth token。原生 `/v1internal:*` 用客户端自己的 Google token，不经账号
+  池，不在这里。
+- 成功的行是 notice（`<5>`），失败和传输错误是 warning（`<4>`）：gizmo 的 journal 只存 notice 以上，这样
+  本地就留得住（`SystemMaxUse=100M`，一行约 400 字节）。查：`journalctl -u agy-proxy --grep upstream_call`。
 
 ## gizmo 的凭据与登录 {#gizmo-login}
 

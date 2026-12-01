@@ -117,7 +117,7 @@ func run() error {
 	if accounts != nil {
 		mode += " + authenticated Gemini API"
 	}
-	log.Printf("agy-proxy listening on %s (%s); no request/token logging", listener.Addr(), mode)
+	log.Printf("agy-proxy listening on %s (%s); one line per upstream call, no prompts or tokens", listener.Addr(), mode)
 	if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return errors.New("HTTP server failed")
 	}

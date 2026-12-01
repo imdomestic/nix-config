@@ -40,10 +40,11 @@ type proxy struct {
 	maxBody      int64
 	openaiCompat bool
 	transportLog *log.Logger
+	accessLog    *log.Logger
 }
 
 func newProxy(origin *url.URL, transport http.RoundTripper, accounts *pool, key, ua string, maxBody int64) *proxy {
-	p := &proxy{origin: origin, accounts: accounts, key: key, userAgent: ua, maxBody: maxBody, transportLog: newUpstreamLogger()}
+	p := &proxy{origin: origin, accounts: accounts, key: key, userAgent: ua, maxBody: maxBody, transportLog: newUpstreamLogger(), accessLog: newUpstreamLogger()}
 	p.client = &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	p.native = &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -77,6 +78,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "{\"status\":\"ok\"}\n")
 		return
 	}
+	r = withRequestInfo(r)
 	if strings.HasPrefix(r.URL.Path, "/v1internal:") {
 		action := strings.TrimPrefix(r.URL.Path, "/v1internal:")
 		if !nativeMethods[action] || r.Method != "POST" {
@@ -294,6 +296,7 @@ func (p *proxy) pick(ctx context.Context, session, model string) (*account, erro
 			}
 		}
 	}
+	noteSession(ctx, session)
 	return p.accounts.pick(session, model, lacking)
 }
 
@@ -345,19 +348,31 @@ func (p *proxy) fetchCatalog(ctx context.Context, a *account) map[string]bool {
 	return catalog
 }
 
-// call sends a request on a's behalf and notes a 429 against a and the model.
+// call sends a request on a's behalf, notes a 429 against a and the model, and
+// logs the call when the handler closes the response (access_log.go).
 func (p *proxy) call(ctx context.Context, a *account, action string, body []byte, token string, models ...string) (*http.Response, error) {
+	started := time.Now()
+	model := ""
+	if len(models) > 0 {
+		model = models[0]
+	}
 	resp, err := p.upstream(ctx, action, body, token, models...)
-	if err == nil && resp.StatusCode == http.StatusTooManyRequests {
+	if err != nil {
+		p.logCall(ctx, a, action, model, len(body), 0, nil, 0, started, err)
+		return resp, err
+	}
+	defer func() {
+		status := resp.StatusCode
+		resp.Body = &callTap{body: resp.Body, done: func(tail []byte, n int64) {
+			p.logCall(ctx, a, action, model, len(body), status, tail, n, started, nil)
+		}}
+	}()
+	if resp.StatusCode == http.StatusTooManyRequests {
 		start, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 		resp.Body = struct {
 			io.Reader
 			io.Closer
 		}{io.MultiReader(bytes.NewReader(start), resp.Body), resp.Body}
-		model := ""
-		if len(models) > 0 {
-			model = models[0]
-		}
 		p.accounts.observe(a, model, resp, start)
 	}
 	return resp, err
