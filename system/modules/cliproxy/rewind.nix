@@ -5,12 +5,17 @@
   ...
 }: let
   cfg = config.services.cliproxy.rewind;
+  # Each credential's balance is served at /<prefix>/balance.
   balanceConfig = (pkgs.formats.json {}).generate "rewind-balance.json" {
     listen_address = cfg.balance.bindAddress;
     port = cfg.balance.port;
     client_key_file = cfg.balance.clientKeyFile;
-    api_key_file = cfg.apiKeyFile;
-    device_file = "/var/lib/cli-proxy-api/rewind/device.json";
+    credentials =
+      lib.mapAttrs (_: credential: {
+        api_key_file = credential.apiKeyFile;
+        device_file = credential.deviceFile;
+      })
+      credentials;
   };
   credentials =
     {

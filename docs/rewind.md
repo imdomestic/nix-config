@@ -93,8 +93,7 @@ the same encrypted host file and install `auths/<prefix>.json`. By default
 each reuses the gateway's persistent device
 identity, but each API key file has its own in-memory session and renewal lock.
 An optional `deviceFile` can select a separate persistent identity. The balance
-listener remains tied to the original `rewind/` credential: it does not report
-the other credentials' quotas. Client-side model catalogs are not changed by
+listener serves each credential's quota at its own path (below). Client-side model catalogs are not changed by
 adding a server credential; explicit `<prefix>/<alias>` requests use the
 existing Responses URL.
 
@@ -114,15 +113,18 @@ the other model providers.
 
 ## Balance in Pi
 
-Hank's Pi statusline shows remaining Rewind balance instead of estimated session
-cost. Only `cliproxy` models with the `rewind/` prefix query it; other models,
-unlimited balances, and failed queries omit the field. A confirmed zero remains
+Hank's and linwhite's Pi statusline shows the remaining balance of the selected
+model's Rewind credential instead of estimated session cost: a `cliproxy` model
+under `rewind/` reads `/rewind/balance`, one under `rewind2/` reads
+`/rewind2/balance`, and so on. Other models, unlimited balances, and failed
+queries omit the field. A confirmed zero remains
 `bal $0.00`, not an omitted or fabricated value.
 
 The plugin also listens on the tailnet-only `rewind-balance` placement (currently
-gizmo:8318), in the same `cliproxy.service` process. `GET /rewind/balance` accepts
-the existing **client** API key, never the management key. It permits no other
-path, query string, request body, or upstream URL. The generated configuration
+gizmo:8318), in the same `cliproxy.service` process. `GET /<prefix>/balance`, one
+path per configured credential (`rewind`, `rewind2`, …), accepts the existing
+**client** API key, never the management key. It permits no other path, query
+string, request body, or upstream URL. The generated configuration
 contains only credential file paths; the Rewind key and device private key stay
 on gizmo.
 
@@ -132,9 +134,12 @@ token and a GET-specific DPoP proof. This is not the website's ordinary
 `/v1/usage` endpoint; the investigation is in
 `docs/incidents.md#rewind-app-balance`.
 
-The relay validates the upstream quota envelope, returns only schema, currency,
-`available_usd`, `exhausted`, and `as_of`, and caches successful responses for
-60 seconds. Pi refreshes while a Rewind model is selected and after tasks;
+The relay validates the upstream quota envelope and returns only schema,
+currency, `available_usd`, `exhausted`, `as_of`, `reserved_usd` (spend held by
+requests still running) and `limits`: up to seven windows, each with `kind`,
+`limit_usd`, `used_usd`, `reserved_usd`, `remaining_usd` and `resets_at`. Every
+key so far has one `key_total` window with no reset: a fixed amount, not a
+period quota. Each credential's response is cached separately for 60 seconds. Pi refreshes while a Rewind model is selected and after tasks;
 switching models or closing the session cancels the pending UI request. Neither
 network failures nor historical usage are converted to a zero balance.
 

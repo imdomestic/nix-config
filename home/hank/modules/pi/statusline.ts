@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { promisify } from "node:util";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { formatBalance, readBalance, type BalanceConfig, type BalanceReader } from "./balance.ts";
+import { formatBalance, readBalance, type BalanceReader, type BalanceSource } from "./balance.ts";
 
 // Claude-style grouping, with Pi's theme and context estimate; docs/decisions.md#pi-input-status-colors.
 const clean = (text: string) => text.replace(/[\x00-\x1f\x7f]/g, " ");
@@ -79,15 +79,16 @@ export async function readGitStatus(cwd: string, signal?: AbortSignal): Promise<
 
 export type StatuslineOptions = {
   showTokenRate?: boolean;
-  balance?: BalanceConfig;
+  balance?: BalanceSource;
   now?: () => number;
   readGitStatus?: typeof readGitStatus;
   readBalance?: BalanceReader;
   scheduleBalanceRefresh?: (callback: () => void) => () => void;
 };
 
-const balanceModel = (model: { provider?: string; id?: string } | undefined) =>
-  model?.provider === "cliproxy" && model.id?.startsWith("rewind/") === true;
+// rewind/, rewind2/, … are separate credentials, each with its own balance.
+const balancePrefix = (model: { provider?: string; id?: string } | undefined) =>
+  model?.provider === "cliproxy" ? /^(rewind\d*)\//.exec(model.id ?? "")?.[1] : undefined;
 const balanceIdentity = (model: { provider?: string; id?: string } | undefined) => `${model?.provider ?? ""}\0${model?.id ?? ""}`;
 
 export default function (pi: ExtensionAPI, options: StatuslineOptions = {}) {
@@ -224,7 +225,8 @@ export default function (pi: ExtensionAPI, options: StatuslineOptions = {}) {
       let selectedModel: { provider?: string; id?: string } | undefined = ctx.model;
 
       const startBalanceRequest = () => {
-        if (!balanceConfig || balanceDisposed || !balanceModel(selectedModel)) return;
+        const prefix = balancePrefix(selectedModel);
+        if (!balanceConfig || balanceDisposed || !prefix) return;
         if (balanceRequest?.generation === balanceGeneration) {
           balanceDirty = true;
           return;
@@ -235,7 +237,8 @@ export default function (pi: ExtensionAPI, options: StatuslineOptions = {}) {
         const controller = new AbortController();
         const request = { generation, identity, controller };
         balanceRequest = request;
-        void readAccountBalance(balanceConfig, controller.signal).catch(() => undefined).then((snapshot) => {
+        const source = { url: `${balanceConfig.baseUrl}/${prefix}/balance`, apiKeyFile: balanceConfig.apiKeyFile };
+        void readAccountBalance(source, controller.signal).catch(() => undefined).then((snapshot) => {
           if (balanceDisposed || balanceGeneration !== generation || balanceIdentity(selectedModel) !== identity
             || balanceRequest !== request || balanceDirty) return;
           const next = snapshot ? formatBalance(snapshot.availableUsd) : undefined;
@@ -261,7 +264,7 @@ export default function (pi: ExtensionAPI, options: StatuslineOptions = {}) {
           balance = undefined;
           requestRender();
         }
-        if (!balanceConfig || !balanceModel(model) || balanceDisposed) return;
+        if (!balanceConfig || !balancePrefix(model) || balanceDisposed) return;
         clearBalanceTimer = scheduleBalanceRefresh(startBalanceRequest);
         startBalanceRequest();
       };

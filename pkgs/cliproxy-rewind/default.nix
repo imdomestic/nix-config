@@ -5,7 +5,7 @@
 }:
 buildGoModule {
   pname = "cliproxy-rewind";
-  version = "0.2.1";
+  version = "0.3.0";
   src = lib.cleanSource ./.;
   vendorHash = null;
   env.CGO_ENABLED = "1";

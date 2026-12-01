@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 export type BalanceConfig = { url: string; apiKeyFile: string };
+/** The relay's base URL; each Rewind credential's balance is at `<baseUrl>/<prefix>/balance`. */
+export type BalanceSource = { baseUrl: string; apiKeyFile: string };
 export type BalanceSnapshot = {
   schema: "rewind.balance.v1";
   currency: "USD";

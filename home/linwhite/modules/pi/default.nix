@@ -98,7 +98,7 @@ in {
       bootstrap(pi, { cc, better, subagents }, ${builtins.toJSON {
       showTokenRate = false;
       balance = {
-        url = "http://${balancePlacement.tsName}:${toString balancePlacement.port}/rewind/balance";
+        baseUrl = "http://${balancePlacement.tsName}:${toString balancePlacement.port}";
         apiKeyFile = config.sops.secrets."cliproxy/api_key".path;
       };
     }});

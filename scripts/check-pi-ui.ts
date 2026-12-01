@@ -204,6 +204,8 @@ async function checkBalanceReader(): Promise<void> {
   assert.equal(formatBalance("999999999999.99999999"), "$1000000000000.00");
   assert(parseBalanceResponse(balancePayload("12.34")));
   assert(parseBalanceResponse({ ...balancePayload("1"), as_of: "2026-11-08T20:34:56+08:00" }));
+  assert(parseBalanceResponse({ ...balancePayload("1"), reserved_usd: "0.5", limits: [{ kind: "key_total", limit_usd: "50", used_usd: "48.5", reserved_usd: "0.5", remaining_usd: "1", resets_at: null }] }),
+    "The relay's limit details must not make the balance unreadable");
   for (const payload of [
     null, [], {},
     { ...balancePayload("1"), schema: "other" },
@@ -261,6 +263,7 @@ async function checkBalanceStatusline(theme: any): Promise<void> {
   let factory: any;
   let renders = 0;
   let reads = 0;
+  const urls: string[] = [];
   const api: any = { on(event: string, handler: any) { handlers[event] = handler; }, getThinkingLevel: () => "off" };
   const rewind = { provider: "cliproxy", id: "rewind/claude", contextWindow: 128_000 };
   const ctx: any = {
@@ -269,10 +272,11 @@ async function checkBalanceStatusline(theme: any): Promise<void> {
     ui: { setFooter(next: any) { factory = next; } },
   };
   installStatusline(api, {
-    balance: { url: "http://gizmo:8318/rewind/balance", apiKeyFile: "/run/secret/client-key" },
+    balance: { baseUrl: "http://gizmo:8318", apiKeyFile: "/run/secret/client-key" },
     readGitStatus: async () => undefined,
-    readBalance: (_config, signal) => {
+    readBalance: (config, signal) => {
       reads++;
+      urls.push(config.url);
       return new Promise((resolve) => probes.push({ signal, resolve }));
     },
     scheduleBalanceRefresh: (callback) => {
@@ -295,6 +299,7 @@ async function checkBalanceStatusline(theme: any): Promise<void> {
   });
   const text = () => stripTerminalSequences(footer.render(300)[0]);
   assert.equal(reads, 1, "Mounting an applicable model must read once");
+  assert.equal(urls[0], "http://gizmo:8318/rewind/balance");
   for (let i = 0; i < 100; i++) footer.render(i % 2 ? 1 : 42);
   assert.equal(reads, 1, "Rendering and narrow widths must not read balance");
   probes[0].resolve(parseBalanceResponse(balancePayload("12.34")));
@@ -328,34 +333,40 @@ async function checkBalanceStatusline(theme: any): Promise<void> {
   assert(stale.signal?.aborted, "Model switches must abort pending reads");
   assert(!text().includes("bal "), "A model switch must clear balance immediately");
   assert.equal(reads, 5, "Non-Rewind CLIProxy models must not read balance");
-  for (const prefix of ["rewind2", "rewind3", "rewind4"]) {
+  for (const [index, prefix] of ["rewind2", "rewind3", "rewind4"].entries()) {
     ctx.model = { provider: "cliproxy", id: `${prefix}/gpt-6-astra` };
     handlers.model_select({ model: ctx.model }, ctx);
-    handlers.agent_end({}, ctx);
-    assert.equal(reads, 5, `${prefix} must not read the original credential's balance`);
-    assert(!text().includes("bal "), `${prefix} must not display the original credential's balance`);
+    assert.equal(reads, 6 + index, `${prefix} must read its own balance`);
+    assert.equal(urls.at(-1), `http://gizmo:8318/${prefix}/balance`);
+    assert(!text().includes("bal "), `${prefix} must not display another credential's balance`);
   }
+  probes[7].resolve(parseBalanceResponse(balancePayload("3.24")));
+  await settleGit();
+  assert(text().endsWith("bal $3.24"), text());
+  ctx.model = { provider: "cliproxy", id: "rewindx/gpt-6-astra" };
+  handlers.model_select({ model: ctx.model }, ctx);
+  assert.equal(reads, 8, "Only rewind/ and rewind<n>/ are Rewind credentials");
   ctx.model = { provider: "ninfer", id: "rewind/claude" };
   handlers.model_select({ model: ctx.model }, ctx);
-  assert.equal(reads, 5, "Non-CLIProxy providers must not read balance");
+  assert.equal(reads, 8, "Non-CLIProxy providers must not read balance");
   ctx.model = rewind;
   handlers.model_select({ model: rewind }, ctx);
-  assert.equal(reads, 6);
+  assert.equal(reads, 9);
   stale.resolve(parseBalanceResponse(balancePayload("88")));
-  probes[5].resolve(parseBalanceResponse(balancePayload("0.00000001")));
+  probes[8].resolve(parseBalanceResponse(balancePayload("0.00000001")));
   await settleGit();
   assert(text().endsWith("bal <$0.01"), "A->B->A stale responses must not overwrite the current generation");
 
   timers.at(-1)?.callback();
-  probes[6].resolve(undefined);
+  probes[9].resolve(undefined);
   await settleGit();
   assert(!text().includes("bal "), "Errors must omit balance rather than preserve/fake a value");
   timers.at(-1)?.callback();
-  probes[7].resolve(parseBalanceResponse(balancePayload(null)));
+  probes[10].resolve(parseBalanceResponse(balancePayload(null)));
   await settleGit();
   assert(!text().includes("bal "), "An unbounded account balance must be omitted");
   timers.at(-1)?.callback();
-  const shutdown = probes[8];
+  const shutdown = probes[11];
   const beforeShutdown = renders;
   handlers.session_shutdown({}, ctx);
   assert(shutdown.signal?.aborted, "Shutdown must abort the balance request");

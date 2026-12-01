@@ -22,27 +22,57 @@ import (
 )
 
 const balanceConfigEnv = "CLIPROXY_REWIND_BALANCE_CONFIG"
+
+// balancePath is the original rewind/ credential's; each credential is served at /<prefix>/balance.
 const balancePath = "/rewind/balance"
 const balanceUsagePath = "/api/v1/rewind/usage"
 
 var balanceAmountPattern = regexp.MustCompile(`^\d{1,12}(?:\.\d{1,8})?$`)
+var balancePrefixPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
+var balanceLimitKindPattern = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
+
+const maxBalanceLimits = 7
+
 var tailscaleIPv4 = netip.MustParsePrefix("100.64.0.0/10")
 var tailscaleIPv6 = netip.MustParsePrefix("fd7a:115c:a1e0::/48")
 
+// balanceConfig is one credential's: the listener's address and client key, and its own Rewind key and device.
 type balanceConfig struct {
+	ListenAddress string
+	Port          int
+	ClientKeyFile string
+	APIKeyFile    string
+	DeviceFile    string
+}
+
+// balanceFile is the listener's configuration file: one credential per model prefix.
+type balanceFile struct {
 	ListenAddress string `json:"listen_address"`
 	Port          int    `json:"port"`
 	ClientKeyFile string `json:"client_key_file"`
-	APIKeyFile    string `json:"api_key_file"`
-	DeviceFile    string `json:"device_file"`
+	Credentials   map[string]struct {
+		APIKeyFile string `json:"api_key_file"`
+		DeviceFile string `json:"device_file"`
+	} `json:"credentials"`
+}
+
+type balanceLimit struct {
+	Kind         string  `json:"kind"`
+	LimitUSD     *string `json:"limit_usd"`
+	UsedUSD      *string `json:"used_usd"`
+	ReservedUSD  *string `json:"reserved_usd"`
+	RemainingUSD *string `json:"remaining_usd"`
+	ResetsAt     *string `json:"resets_at"`
 }
 
 type balanceResponse struct {
-	Schema       string  `json:"schema"`
-	Currency     string  `json:"currency"`
-	AvailableUSD *string `json:"available_usd"`
-	Exhausted    bool    `json:"exhausted"`
-	AsOf         string  `json:"as_of"`
+	Schema       string         `json:"schema"`
+	Currency     string         `json:"currency"`
+	AvailableUSD *string        `json:"available_usd"`
+	Exhausted    bool           `json:"exhausted"`
+	AsOf         string         `json:"as_of"`
+	ReservedUSD  *string        `json:"reserved_usd,omitempty"`
+	Limits       []balanceLimit `json:"limits,omitempty"`
 }
 
 type balanceFetch struct {
@@ -60,6 +90,7 @@ type balanceService struct {
 	workers sync.WaitGroup
 	closed  bool
 
+	path   string
 	config balanceConfig
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -76,8 +107,12 @@ type balanceService struct {
 }
 
 func newBalanceService(config balanceConfig) *balanceService {
+	return newBalanceServiceAt(balancePath, config)
+}
+
+func newBalanceServiceAt(path string, config balanceConfig) *balanceService {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &balanceService{config: config, ctx: ctx, cancel: cancel, now: time.Now, fetch: fetchBalance}
+	return &balanceService{path: path, config: config, ctx: ctx, cancel: cancel, now: time.Now, fetch: fetchBalance}
 }
 
 func (s *balanceService) reconfigure(config balanceConfig) {
@@ -112,7 +147,7 @@ func (s *balanceService) stop() {
 func (s *balanceService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	if r.URL.Path != balancePath || r.URL.RawPath != "" || r.RequestURI != balancePath {
+	if r.URL.Path != s.path || r.URL.RawPath != "" || r.RequestURI != s.path {
 		writeBalanceError(w, http.StatusNotFound)
 		return
 	}
@@ -145,6 +180,66 @@ func (s *balanceService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
+}
+
+// balanceRouter serves each credential's balance at /<prefix>/balance.
+type balanceRouter struct {
+	mu       sync.Mutex
+	services map[string]*balanceService
+}
+
+func newBalanceRouter(configs map[string]balanceConfig) *balanceRouter {
+	r := &balanceRouter{}
+	r.reconfigure(configs)
+	return r
+}
+
+func (r *balanceRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	r.mu.Lock()
+	service := r.services[req.URL.Path]
+	r.mu.Unlock()
+	if service == nil {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
+		writeBalanceError(w, http.StatusNotFound)
+		return
+	}
+	service.ServeHTTP(w, req)
+}
+
+func (r *balanceRouter) reconfigure(configs map[string]balanceConfig) {
+	r.mu.Lock()
+	next := make(map[string]*balanceService, len(configs))
+	for prefix, config := range configs {
+		path := "/" + prefix + "/balance"
+		if service := r.services[path]; service != nil {
+			service.reconfigure(config)
+			next[path] = service
+		} else {
+			next[path] = newBalanceServiceAt(path, config)
+		}
+	}
+	var removed []*balanceService
+	for path, service := range r.services {
+		if next[path] == nil {
+			removed = append(removed, service)
+		}
+	}
+	r.services = next
+	r.mu.Unlock()
+	for _, service := range removed {
+		service.stop()
+	}
+}
+
+func (r *balanceRouter) stop() {
+	r.mu.Lock()
+	services := r.services
+	r.services = nil
+	r.mu.Unlock()
+	for _, service := range services {
+		service.stop()
+	}
 }
 
 func writeBalanceError(w http.ResponseWriter, status int) {
@@ -333,6 +428,8 @@ func normalizeBalance(raw []byte) ([]byte, error) {
 		AvailableUSD json.RawMessage `json:"available_usd"`
 		Exhausted    *bool           `json:"exhausted"`
 		AsOf         string          `json:"as_of"`
+		ReservedUSD  *string         `json:"reserved_usd"`
+		Limits       []balanceLimit  `json:"limits"`
 	}
 	if json.Unmarshal(raw, &upstream) != nil || upstream.Schema != "rewind.quota.v1" || upstream.Currency != "USD" || upstream.Exhausted == nil {
 		return nil, errors.New("invalid quota schema")
@@ -356,7 +453,28 @@ func normalizeBalance(raw []byte) ([]byte, error) {
 	if *upstream.Exhausted != exhausted {
 		return nil, errors.New("inconsistent quota exhaustion")
 	}
-	return json.Marshal(balanceResponse{Schema: "rewind.balance.v1", Currency: "USD", AvailableUSD: available, Exhausted: exhausted, AsOf: upstream.AsOf})
+	if upstream.ReservedUSD != nil && !balanceAmountPattern.MatchString(*upstream.ReservedUSD) {
+		return nil, errors.New("invalid reserved amount")
+	}
+	if len(upstream.Limits) > maxBalanceLimits {
+		return nil, errors.New("too many quota limits")
+	}
+	for _, limit := range upstream.Limits {
+		if !balanceLimitKindPattern.MatchString(limit.Kind) {
+			return nil, errors.New("invalid quota limit kind")
+		}
+		for _, amount := range []*string{limit.LimitUSD, limit.UsedUSD, limit.ReservedUSD, limit.RemainingUSD} {
+			if amount != nil && !balanceAmountPattern.MatchString(*amount) {
+				return nil, errors.New("invalid quota limit amount")
+			}
+		}
+		if limit.ResetsAt != nil {
+			if _, err := time.Parse(time.RFC3339, *limit.ResetsAt); err != nil {
+				return nil, errors.New("invalid quota limit reset")
+			}
+		}
+	}
+	return json.Marshal(balanceResponse{Schema: "rewind.balance.v1", Currency: "USD", AvailableUSD: available, Exhausted: exhausted, AsOf: upstream.AsOf, ReservedUSD: upstream.ReservedUSD, Limits: upstream.Limits})
 }
 
 func decimalIsZero(value string) bool {
@@ -369,9 +487,8 @@ func decimalIsZero(value string) bool {
 }
 
 type balanceListener struct {
-	config      balanceConfig
 	endpoint    string
-	service     *balanceService
+	router      *balanceRouter
 	server      *http.Server
 	listener    net.Listener
 	done        chan struct{}
@@ -388,7 +505,7 @@ func (l *balanceListener) connectionState(_ net.Conn, state http.ConnState) {
 }
 
 func (l *balanceListener) stop(timeout time.Duration) {
-	l.service.stop()
+	l.router.stop()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	_ = l.server.Shutdown(ctx)
@@ -418,14 +535,14 @@ func configureBalance() *problem {
 		}
 		return nil
 	}
-	config, endpoint, err := loadBalanceConfig(path)
+	configs, endpoint, err := loadBalanceConfig(path)
 	if err != nil {
 		return fail(400, "rewind_balance_config", "Invalid Rewind balance configuration")
 	}
 
 	balanceRuntimeMu.Lock()
 	if currentBalanceListener != nil && currentBalanceListener.endpoint == endpoint {
-		currentBalanceListener.service.reconfigure(config)
+		currentBalanceListener.router.reconfigure(configs)
 		balanceRuntimeMu.Unlock()
 		return nil
 	}
@@ -435,9 +552,9 @@ func configureBalance() *problem {
 	if err != nil {
 		return fail(503, "rewind_balance_listener", "Cannot start Rewind balance listener")
 	}
-	service := newBalanceService(config)
-	server := &http.Server{Handler: service, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
-	started := &balanceListener{config: config, endpoint: endpoint, service: service, server: server, listener: listener, done: make(chan struct{})}
+	router := newBalanceRouter(configs)
+	server := &http.Server{Handler: router, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
+	started := &balanceListener{endpoint: endpoint, router: router, server: server, listener: listener, done: make(chan struct{})}
 	server.ConnState = started.connectionState
 	go func() {
 		defer close(started.done)
@@ -466,28 +583,35 @@ func stopBalanceListener() {
 	}
 }
 
-func loadBalanceConfig(path string) (balanceConfig, string, error) {
-	var config balanceConfig
+func loadBalanceConfig(path string) (map[string]balanceConfig, string, error) {
 	if !filepath.IsAbs(path) {
-		return config, "", errors.New("configuration path must be absolute")
+		return nil, "", errors.New("configuration path must be absolute")
 	}
 	raw, err := readBoundedFile(path, 64<<10)
 	if err != nil {
-		return config, "", err
+		return nil, "", err
 	}
+	var file balanceFile
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&config) != nil || decoder.Decode(&struct{}{}) != io.EOF {
-		return config, "", errors.New("invalid configuration JSON")
+	if decoder.Decode(&file) != nil || decoder.Decode(&struct{}{}) != io.EOF {
+		return nil, "", errors.New("invalid configuration JSON")
 	}
-	if config.ListenAddress == "" || config.Port < 1 || config.Port > 65535 || !filepath.IsAbs(config.ClientKeyFile) || !filepath.IsAbs(config.APIKeyFile) || !filepath.IsAbs(config.DeviceFile) {
-		return config, "", errors.New("invalid configuration fields")
+	if file.ListenAddress == "" || file.Port < 1 || file.Port > 65535 || !filepath.IsAbs(file.ClientKeyFile) || len(file.Credentials) == 0 {
+		return nil, "", errors.New("invalid configuration fields")
 	}
-	address, err := safeListenAddress(config.ListenAddress)
+	configs := make(map[string]balanceConfig, len(file.Credentials))
+	for prefix, credential := range file.Credentials {
+		if !balancePrefixPattern.MatchString(prefix) || !filepath.IsAbs(credential.APIKeyFile) || !filepath.IsAbs(credential.DeviceFile) {
+			return nil, "", errors.New("invalid credential")
+		}
+		configs[prefix] = balanceConfig{ListenAddress: file.ListenAddress, Port: file.Port, ClientKeyFile: file.ClientKeyFile, APIKeyFile: credential.APIKeyFile, DeviceFile: credential.DeviceFile}
+	}
+	address, err := safeListenAddress(file.ListenAddress)
 	if err != nil {
-		return config, "", err
+		return nil, "", err
 	}
-	return config, net.JoinHostPort(address, strconv.Itoa(config.Port)), nil
+	return configs, net.JoinHostPort(address, strconv.Itoa(file.Port)), nil
 }
 
 func safeListenAddress(host string) (string, error) {

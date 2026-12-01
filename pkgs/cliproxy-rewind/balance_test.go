@@ -379,12 +379,13 @@ func TestBalanceRegistrationStartsNoUpstreamAndStops(t *testing.T) {
 	_ = listener.Close()
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "balance.json")
-	raw, _ := json.Marshal(balanceConfig{
-		ListenAddress: "127.0.0.1",
-		Port:          port,
-		ClientKeyFile: filepath.Join(dir, "missing-client-key"),
-		APIKeyFile:    filepath.Join(dir, "missing-api-key"),
-		DeviceFile:    filepath.Join(dir, "missing-device.json"),
+	raw, _ := json.Marshal(map[string]any{
+		"listen_address":  "127.0.0.1",
+		"port":            port,
+		"client_key_file": filepath.Join(dir, "missing-client-key"),
+		"credentials": map[string]any{
+			"rewind": map[string]string{"api_key_file": filepath.Join(dir, "missing-api-key"), "device_file": filepath.Join(dir, "missing-device.json")},
+		},
 	})
 	if err := os.WriteFile(configPath, raw, 0600); err != nil {
 		t.Fatal(err)
@@ -434,9 +435,9 @@ func TestBalanceStopClosesPartialHeaderConnections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := newBalanceService(testBalanceFiles(t))
-	server := &http.Server{Handler: service, ReadHeaderTimeout: 5 * time.Second}
-	runtime := &balanceListener{service: service, server: server, listener: listener, done: make(chan struct{})}
+	router := newBalanceRouter(map[string]balanceConfig{"rewind": testBalanceFiles(t)})
+	server := &http.Server{Handler: router, ReadHeaderTimeout: 5 * time.Second}
+	runtime := &balanceListener{router: router, server: server, listener: listener, done: make(chan struct{})}
 	accepted := make(chan struct{})
 	server.ConnState = func(connection net.Conn, state http.ConnState) {
 		runtime.connectionState(connection, state)
@@ -475,6 +476,86 @@ func TestBalanceConfigRejectsPublicAndWildcardAddresses(t *testing.T) {
 	for _, address := range []string{"127.0.0.1", "::1", "100.64.0.1", "fd7a:115c:a1e0::1"} {
 		if _, err := safeListenAddress(address); err != nil {
 			t.Fatalf("safe address rejected: %s: %v", address, err)
+		}
+	}
+}
+
+func TestBalanceLimitsAreKeptAndChecked(t *testing.T) {
+	valid := []byte(`{"schema":"rewind.quota.v1","currency":"USD","as_of":"2026-12-01T05:20:11Z","available_usd":"3.24407445","exhausted":false,"reserved_usd":"6.85656200","resource_credit_usd":"0","limits":[{"kind":"key_total","limit_usd":"50.00000000","used_usd":"39.89936355","reserved_usd":"6.85656200","remaining_usd":"3.24407445","resets_at":null,"owner":"private"}]}`)
+	normalized, err := normalizeBalance(valid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"schema":"rewind.balance.v1","currency":"USD","available_usd":"3.24407445","exhausted":false,"as_of":"2026-12-01T05:20:11Z","reserved_usd":"6.85656200","limits":[{"kind":"key_total","limit_usd":"50.00000000","used_usd":"39.89936355","reserved_usd":"6.85656200","remaining_usd":"3.24407445","resets_at":null}]}`
+	if string(normalized) != want {
+		t.Fatalf("normalized = %s", normalized)
+	}
+	for _, limit := range []string{
+		`{"kind":"Key Total","limit_usd":"1"}`,
+		`{"kind":"key_total","used_usd":"-1"}`,
+		`{"kind":"key_total","resets_at":"tomorrow"}`,
+	} {
+		raw := `{"schema":"rewind.quota.v1","currency":"USD","available_usd":"1","exhausted":false,"as_of":"2026-12-01T05:20:11Z","limits":[` + limit + `]}`
+		if output, err := normalizeBalance([]byte(raw)); err == nil {
+			t.Fatalf("accepted %s as %s", limit, output)
+		}
+	}
+}
+
+func TestBalanceEachPrefixHasItsOwnPath(t *testing.T) {
+	first, second := testBalanceFiles(t), testBalanceFiles(t)
+	second.ClientKeyFile = first.ClientKeyFile
+	router := newBalanceRouter(map[string]balanceConfig{"rewind": first, "rewind2": second})
+	defer router.stop()
+	router.mu.Lock()
+	for path, service := range router.services {
+		amount := map[string]string{"/rewind/balance": "1.5", "/rewind2/balance": "2.5"}[path]
+		service.fetch = func(context.Context, balanceConfig) ([]byte, *problem) { return validBalanceJSON(amount), nil }
+	}
+	router.mu.Unlock()
+	for path, amount := range map[string]string{"/rewind/balance": "1.5", "/rewind2/balance": "2.5"} {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, balanceRequest(http.MethodGet, path, "client-secret", nil))
+		if response.Code != http.StatusOK || response.Body.String() != string(validBalanceJSON(amount)) {
+			t.Fatalf("%s: %d %s", path, response.Code, response.Body.String())
+		}
+	}
+	for _, path := range []string{"/rewind3/balance", "/rewind2/balance/", "/balance"} {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, balanceRequest(http.MethodGet, path, "client-secret", nil))
+		if response.Code != http.StatusNotFound {
+			t.Fatalf("%s returned %d", path, response.Code)
+		}
+	}
+	router.reconfigure(map[string]balanceConfig{"rewind": first})
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, balanceRequest(http.MethodGet, "/rewind2/balance", "client-secret", nil))
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("a removed prefix returned %d", response.Code)
+	}
+}
+
+func TestBalanceConfigFileNamesEachCredential(t *testing.T) {
+	dir := t.TempDir()
+	write := func(body string) string {
+		path := filepath.Join(dir, "balance.json")
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	configs, endpoint, err := loadBalanceConfig(write(`{"listen_address":"127.0.0.1","port":8318,"client_key_file":"/c","credentials":{"rewind":{"api_key_file":"/a","device_file":"/d"},"rewind2":{"api_key_file":"/b","device_file":"/d"}}}`))
+	if err != nil || endpoint != "127.0.0.1:8318" || len(configs) != 2 || configs["rewind2"].APIKeyFile != "/b" || configs["rewind2"].ClientKeyFile != "/c" {
+		t.Fatalf("configs = %+v, endpoint = %s, err = %v", configs, endpoint, err)
+	}
+	for _, body := range []string{
+		`{"listen_address":"127.0.0.1","port":8318,"client_key_file":"/c","credentials":{}}`,
+		`{"listen_address":"127.0.0.1","port":8318,"client_key_file":"/c","credentials":{"../x":{"api_key_file":"/a","device_file":"/d"}}}`,
+		`{"listen_address":"127.0.0.1","port":8318,"client_key_file":"/c","credentials":{"rewind":{"api_key_file":"a","device_file":"/d"}}}`,
+		`{"listen_address":"127.0.0.1","port":8318,"client_key_file":"/c","api_key_file":"/a","credentials":{"rewind":{"api_key_file":"/a","device_file":"/d"}}}`,
+	} {
+		if _, _, err := loadBalanceConfig(write(body)); err == nil {
+			t.Fatalf("accepted %s", body)
 		}
 	}
 }
