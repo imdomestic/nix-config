@@ -7,7 +7,7 @@ export default function (pi: ExtensionAPI): void {
   pi.on("session_start", (_event, ctx) => {
     try {
       const ids: string[] = JSON.parse(readFileSync(process.env.PI_TEST_AGY_MODELS!, "utf8"));
-      assert(ids.includes("gemini-3.8-flash-high") && ids.includes("gemini-4-hydrogen-high"));
+      assert(ids.includes("gemini-3.8-flash-tiered") && ids.includes("gemini-4-hydrogen-high"));
       const handlers: Record<string, any> = {};
       install({ on(name: string, handler: any) { handlers[name] = handler; } } as any, ids);
       const identity = "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.";

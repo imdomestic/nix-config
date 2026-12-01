@@ -4,6 +4,22 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-01 · `gemini-3.8-flash-high` 间歇 404：Google 换成了 tiered {#agy-flash-tiered}
+
+Max 的默认模型 `agy-completions/gemini-3.8-flash-high` 上午开始一半左右的请求得到 404
+“Requested entity was not found”，conversation 4 连着五个 turn 失败。三个账号都一样，带不带 tools
+都一样；同时 Hydrogen 24 次全是 200。一个账号的 `fetchAvailableModels` 里已经没有
+`gemini-3.8-flash-{low,medium,high}`，只有 `gemini-3.8-flash-tiered`，另两个账号新旧都列、旧的照样
+时有时无：Google 在灰度把三个固定预设并成一个 ID，思考档位按请求给。tiered 只收 LOW / MEDIUM /
+HIGH，MINIMAL 和 XHIGH 回 400。所有客户端换成 tiered（Max、SillyTavern、Lumiverse、pi 用它加
+effort；gaoji 的 profile 名不变，只换发给上游的 ID），Max 里存了 Flash 的 conversation 一起改，
+effort xhigh 的降成 high。
+
+先误判的是签名：当天上午刚加了 `work` 账号、main 重新登录，散列从 mod 2 变成 mod 3，看起来像会话
+换了账号、带着别的账号签的 thought signature 被拒。逐账号、带不带 tools 各发四次才看出 404 只跟
+型号有关。agy-proxy 按目录分账号（`docs/agy-proxy.md#accounts`）挡不住这种情况：目录一小时一取，
+而且列着的型号也会 404。
+
 ## 2026-11-28 · taipan 的 NInfer 升到 40dec5ff：视觉预算和投机长度策略 {#taipan-ninfer-40dec5ff}
 
 taipan 先同步到 main（内核 7.3.5、NVIDIA 620.73.04，`--boot` 后重启），旧镜像在新驱动上

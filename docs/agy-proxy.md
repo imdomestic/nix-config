@@ -241,11 +241,11 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
 - **gaoji（tank）**：`lib/gaoji-model-profiles.nix` 的 Gemini profile 全走 Chat 入口（`AGY_API_KEY`），
   默认、路由和看图的 profile 都是 Flash。
 - **SillyTavern / Lumiverse**：本机模型代理的 `/agy/v1/` 代为加上 client key（宿主机因此读
-  `secrets/clients/agy-proxy.yaml`），连接 `agy · Gemini` 默认 `gemini-3.8-flash-high`。
+  `secrets/clients/agy-proxy.yaml`），连接 `agy · Gemini` 默认 `gemini-3.8-flash-tiered`。
 - **Max（maxx，tank）**：provider `agy-completions`，`protocol = "chat"`，key 在
   `/run/secrets/maxx/agy-completions-api-key`，retries=0（避免把 429 自动重放）。Max 的 Chat 解析会保留
   message / tool_call 上的未知字段，所以签名回放可用；Max 没有 Gemini 原生协议。
-  型号在 `hosts/tank/maxx.nix`：Flash 系列（默认 `gemini-3.8-flash-high`）、Hydrogen 四档加 Argon / Carbon 的
+  型号在 `hosts/tank/maxx.nix`：Flash 系列（默认 `gemini-3.8-flash-tiered`，effort high）、Hydrogen 四档加 Argon / Carbon 的
   low / medium / high（这两个系列没有 XHigh，不建假别名）。Flash 和 Hydrogen 标了 `video = true`：Chat 入口的
   `video_url` data URL 在这两个上看得到画面和声音。回归：`bash scripts/check-max-agy.sh`。
 

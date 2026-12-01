@@ -188,7 +188,7 @@ export default function (pi: ExtensionAPI) {
         const promptSuffix = "\n\n<rules>Keep rules.</rules>\n<project_context>Keep AGENTS.md.</project_context>";
         const modelPrompt = (): any => ({ systemPrompt: identity + promptSuffix, systemPromptOptions: { sections: { rules: "Keep rules." }, contextFiles: [{ path: "/tmp/AGENTS.md", content: "Keep project text." }] } });
         const promptHandlers = handlers.get("before_agent_start") ?? [];
-        for (const provider of ["agy", "agy-completions"]) for (const id of ["gemini-3.8-flash-high", "gemini-4-hydrogen-high"]) {
+        for (const provider of ["agy", "agy-completions"]) for (const id of ["gemini-3.8-flash-tiered", "gemini-4-hydrogen-high"]) {
           const input = modelPrompt();
           const rewrites = await Promise.all(promptHandlers.map(handler => handler(input, { ...ctx, model: { provider, id }, mode: "print" })));
           assert(!rewrites.some(result => result?.systemPrompt), "Do not force the complete rendered system prompt");

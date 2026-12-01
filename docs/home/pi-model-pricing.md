@@ -17,7 +17,7 @@ CLIProxy 的订阅额度和实际账单与这个估算金额并不等价。
 | gpt-5.6-luna | 0.20 | 0.02 | 0.25 | 1.20 |
 | gpt-5.5 | 5.00 | 0.50 | 0 | 30.00 |
 | gemini-3-flash | 0.50 | 0.05 | 0 | 3.00 |
-| gemini-3.8-flash-high | 0.75 | 0.075 | 0 | 3.75 |
+| gemini-3.8-flash-tiered | 0.75 | 0.075 | 0 | 3.75 |
 | gemini-3.1-flash-lite | 0.25 | 0.025 | 0 | 1.50 |
 | gemini-3.5-flash-lite | 0.30 | 0.03 | 0 | 2.50 |
 | gemini-4-hydrogen-low | 1.50 | 0.075 | 0 | 7.50 |
@@ -52,7 +52,7 @@ Gemini 首次输入同样通过输入 token 计价；缓存存储的按小时费
 Pi 的 token 费用字段。未额外估算搜索、工具、区域溢价或 Fast/Ultrafast 等费用。
 
 `gemini-3-flash` 按公开的 `gemini-3-flash-preview` 估价，
-`gemini-3.8-flash-high` 按 `gemini-3.8-flash` 估价；这是对应公开型号的估算，
+`gemini-3.8-flash-tiered` 按 `gemini-3.8-flash` 估价；这是对应公开型号的估算，
 并非 Antigravity 订阅的计费规则。Rewind 插件的七个具名 GPT 别名
 （`docs/rewind.md`）按去掉 `rewind/` 前缀后的同名公开型号估价；
 别名实际解析到哪个模型由 Rewind 决定，2026-10-29 tank 日志里

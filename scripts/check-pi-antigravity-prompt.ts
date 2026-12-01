@@ -8,7 +8,7 @@ export default function (pi: ExtensionAPI): void {
   pi.on("session_start", (_event, ctx) => {
     try {
       const models: string[] = JSON.parse(readFileSync(process.env.PI_TEST_ANTIGRAVITY_MODELS!, "utf8"));
-      assert(models.includes("gemini-3.8-flash-high"));
+      assert(models.includes("gemini-3.8-flash-tiered"));
       for (const level of ["low", "medium", "high", "xhigh"]) assert(models.includes(`gemini-4-hydrogen-${level}`));
       const handlers: Record<string, any> = {};
       installAntigravityPrompt({ on(name: string, handler: any) { handlers[name] = handler; } } as any, models);
@@ -42,7 +42,7 @@ export default function (pi: ExtensionAPI): void {
       }
       for (const [provider, id] of [
         ["cliproxy", "gpt-6.1-sol"], ["cliproxy", "rewind/gpt-6-astra"], ["cliproxy", "rewind2/gpt-6-astra"],
-        ["cliproxy", "gemini-4-hydrogen-high"], ["cliproxy", "gemini-3.8-flash-high"],
+        ["cliproxy", "gemini-4-hydrogen-high"], ["cliproxy", "gemini-3.8-flash-tiered"],
         ["cliproxy", "other/gemini-4-hydrogen-high"], ["agy", "gemini-unlisted"],
         ["google", models[0]], ["ninfer", "qwen3.8-27b"],
       ]) {

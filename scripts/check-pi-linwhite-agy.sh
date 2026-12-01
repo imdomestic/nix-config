@@ -15,7 +15,7 @@ assert agy['baseUrl'] == 'https://gizmo.inner.imdomestic.com/agy/v1beta'
 assert agy['apiKey'].startswith('!') and 'agy-proxy/api_key' in agy['apiKey']
 models = {m['id']: m for m in agy['models']}
 assert len(models) == 8
-assert set(models) == {'gemini-3-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-high'} | {'gemini-4-hydrogen-' + x for x in ('low', 'medium', 'high', 'xhigh')}
+assert set(models) == {'gemini-3-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-tiered'} | {'gemini-4-hydrogen-' + x for x in ('low', 'medium', 'high', 'xhigh')}
 for id, model in models.items():
     assert model['name'] == 'agy/' + id
     assert model['contextWindow'] == 1048576 and model['input'] == ['text', 'image']

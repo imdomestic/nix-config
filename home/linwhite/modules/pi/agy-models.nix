@@ -16,6 +16,8 @@
     xhigh = null;
     max = null;
   };
+  # Flash 3.8 takes low / medium / high only.
+  tieredLevels = flashLevels // {minimal = null;};
   model = id: output: thinkingLevelMap: {
     inherit id thinkingLevelMap;
     name = "agy/${id}";
@@ -30,7 +32,7 @@ in
     (model "gemini-3-flash" 65536 flashLevels)
     (model "gemini-3.1-flash-lite" 65535 flashLevels)
     (model "gemini-3.5-flash-lite" 65535 flashLevels)
-    (model "gemini-3.8-flash-high" 65536 (fixedLevel "high"))
+    (model "gemini-3.8-flash-tiered" 65536 tieredLevels)
   ]
   # Distinct presets, not effort aliases; docs/incidents.md#antigravity-hydrogen-effort.
   ++ map (preset:

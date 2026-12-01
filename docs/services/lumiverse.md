@@ -37,7 +37,7 @@ Lumiverse 容器没有挂载 ST 目录。保留现有 ST，先在 Lumiverse 的�
 taipan Qwen3.8 Swift、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari。
 
 - 在侧栏 **Connect / Connections** 管理连接与模型。
-- agy 连接默认 Gemini 3.8 Flash High，经本机模型代理到 agy-proxy，可选其他 Gemini。引导只在
+- agy 连接默认 Gemini 3.8 Flash（`gemini-3.8-flash-tiered`），经本机模型代理到 agy-proxy，可选其他 Gemini。引导只在
   第一次运行，2026-11-30 之前建好的账号没有这个连接：在 Connections 里新建 custom 连接，
   base URL `http://127.0.0.1:8002/agy/v1`，key 留空（代理会加上）。
 - CLIProxy 连接默认 GPT 6.1 Sol，可读取上游模型目录并选 GPT、Claude、DeepSeek / MiMo 等；

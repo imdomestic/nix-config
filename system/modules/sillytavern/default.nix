@@ -103,7 +103,7 @@
         // {
           id = "fleet-agy";
           name = "agy · Gemini 3.8 Flash";
-          model = "gemini-3.8-flash-high";
+          model = "gemini-3.8-flash-tiered";
         })
       (cloud
         // {

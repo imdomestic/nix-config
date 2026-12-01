@@ -40,7 +40,7 @@
       (connection "blitz-fp4" "Blitz FP4 · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "blitz-fp4")
       (connection "prose-f451" "Prose F451 · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "prose-f451")
       (connection "sage-12b" "Sage 12B · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "sage-12b")
-      (connection "agy" "agy · Gemini" "http://127.0.0.1:8002/agy/v1" "gemini-3.8-flash-high")
+      (connection "agy" "agy · Gemini" "http://127.0.0.1:8002/agy/v1" "gemini-3.8-flash-tiered")
       (connection "cliproxy" "CLIProxy · 对话模型" "http://127.0.0.1:8002/cliproxy/v1" "gpt-6.1-sol")
       (connection "qwen-swift" "Qwen3.8 27B Swift · taipan" (endpoint placements.qwen-ninfer) "qwen3.8-27b")
       (connection "small-qwen" "Qwen3.5 4B · h610" (endpoint placements.small-qwen) "qwen3.5-4b-q4_k_m")

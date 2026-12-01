@@ -11,7 +11,7 @@ from pathlib import Path
 
 IDENTITY = "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
 COMPACT = "you are a coding assistant"
-MODEL = "gemini-3.8-flash-high"
+MODEL = "gemini-3.8-flash-tiered"
 LINWHITE = sys.argv[1:] == ["--linwhite"]
 if sys.argv[1:] not in ([], ["--linwhite"]):
     raise SystemExit("usage: check-pi-compact-prompt.py [--linwhite]")

@@ -171,8 +171,10 @@ in {
       "gpt-5.6-luna" = gpt "gpt-5.6-luna" ["luna56"];
       "codex-auto-review" = proxy "codex-auto-review" ["review"];
       # Think before answering, as Max's default does; deeper thinking needs a longer timeout.
+      # The profile keeps its name, which gaoji's runtime /model choices hold;
+      # Google's ID is now the tiered one, its level the reasoning_effort.
       "gemini-3.8-flash-high" =
-        (gemini "gemini-3.8-flash-high" ["gemini"])
+        (gemini "gemini-3.8-flash-tiered" ["gemini"])
         // {
           reasoning_effort = "high";
           timeout_seconds = 180;

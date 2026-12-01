@@ -176,7 +176,7 @@ in {
       owners_file = secret "owners";
       llm = {
         default = {
-          model = "agy-completions/gemini-3.8-flash-high";
+          model = "agy-completions/gemini-3.8-flash-tiered";
           effort = "high";
         };
         # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
@@ -216,13 +216,13 @@ in {
               lib.mapAttrs (id: model: {
                 context_window = agyGemini.context;
                 max_output = model.output;
-                video = id == "gemini-3.8-flash-high";
+                video = id == "gemini-3.8-flash-tiered";
                 price =
                   {
                     "gemini-3-flash" = prices.gemini-3-flash;
                     "gemini-3.1-flash-lite" = prices.gemini-3-1-flash-lite;
                     "gemini-3.5-flash-lite" = prices.gemini-3-5-flash-lite;
-                    "gemini-3.8-flash-high" = prices.gemini-flash;
+                    "gemini-3.8-flash-tiered" = prices.gemini-flash;
                   }
                   .${
                     id

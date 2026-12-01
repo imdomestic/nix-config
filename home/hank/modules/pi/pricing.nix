@@ -91,7 +91,7 @@ in {
     output = 3;
     cacheRead = 0.05;
   };
-  "gemini-3.8-flash-high" = gemini {
+  "gemini-3.8-flash-tiered" = gemini {
     input = 0.75;
     output = 3.75;
     cacheRead = 0.075;

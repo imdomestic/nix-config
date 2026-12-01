@@ -7,8 +7,10 @@
       name = "Gemini 3 Flash";
       output = 65536;
     };
-    "gemini-3.8-flash-high" = {
-      name = "Gemini 3.8 Flash (High)";
+    # One ID, the thinking level per request: low, medium or high
+    # (MINIMAL and XHIGH are refused). It replaced flash-low/-medium/-high.
+    "gemini-3.8-flash-tiered" = {
+      name = "Gemini 3.8 Flash";
       output = 65536;
     };
     "gemini-3.1-flash-lite" = {

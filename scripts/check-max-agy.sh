@@ -24,8 +24,8 @@ for family in ['argon', 'carbon']:
     assert f'gemini-4-{family}-xhigh' not in provider['models']
 for level in ['low', 'medium', 'high', 'xhigh']:
     assert provider['models'][f'gemini-4-hydrogen-{level}']['video']
-assert provider['models']['gemini-3.8-flash-high']['video']
-assert llm['default']['model'] == 'agy-completions/gemini-3.8-flash-high'
+assert provider['models']['gemini-3.8-flash-tiered']['video']
+assert llm['default']['model'] == 'agy-completions/gemini-3.8-flash-tiered'
 # Gemini is agy-proxy's alone (docs/agy-proxy.md).
 assert not any('gemini' in model for name, entry in llm['providers'].items() if name != 'agy-completions'
                for model in entry['models'])
