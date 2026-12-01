@@ -51,7 +51,7 @@
     // lib.optionalAttrs chatAlias {name = "Rewind GPT Chat Latest · 费用未估算";};
   rewindModels = lib.mapAttrsToList (id: gpt (cliproxy.rewind.modelLimits.${id} or cliproxy.rewind) id) cliproxy.rewind.models;
 in {
-  imports = [../sops ./options.nix ./agy.nix];
+  imports = [../sops ./options.nix];
 
   home.packages = [
     (pkgs.symlinkJoin {

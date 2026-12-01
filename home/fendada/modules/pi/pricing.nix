@@ -18,12 +18,6 @@ let
       }
     ];
   };
-  gemini = rates: rates // {cacheWrite = 0;};
-  hydrogen = gemini {
-    input = 1.5;
-    output = 7.5;
-    cacheRead = 0.075;
-  };
 in {
   "gpt-6.2-sol" = gpt {
     input = 2;
@@ -86,28 +80,4 @@ in {
     cacheRead = 0.5;
     cacheWrite = 0;
   };
-  "gemini-3-flash" = gemini {
-    input = 0.5;
-    output = 3;
-    cacheRead = 0.05;
-  };
-  "gemini-3.8-flash-tiered" = gemini {
-    input = 0.75;
-    output = 3.75;
-    cacheRead = 0.075;
-  };
-  "gemini-3.1-flash-lite" = gemini {
-    input = 0.25;
-    output = 1.5;
-    cacheRead = 0.025;
-  };
-  "gemini-3.5-flash-lite" = gemini {
-    input = 0.3;
-    output = 2.5;
-    cacheRead = 0.03;
-  };
-  "gemini-4-hydrogen-low" = hydrogen;
-  "gemini-4-hydrogen-medium" = hydrogen;
-  "gemini-4-hydrogen-high" = hydrogen;
-  "gemini-4-hydrogen-xhigh" = hydrogen;
 }

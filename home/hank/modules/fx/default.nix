@@ -1,8 +1,7 @@
-# fx(vercel-labs/fx)的模型对齐 pi(../pi):同一份 cliproxy / agy 模型表。
+# fx(vercel-labs/fx)的模型对齐 pi(../pi):同一份 cliproxy 模型表。
 # fx 的 base_url 只收 https(http 只给 localhost),所以 cliproxy 走 gizmo 的
-# HTTPS 入口,NInfer 走 taipan 的(hosts/taipan/ninfer-https.nix);agy 只有 OpenAI
-# 兼容入口能用,而 fx 不回传 extra_content,带工具的第二轮会 400(docs/agy-proxy.md),
-# 所以默认用 GPT。
+# HTTPS 入口,NInfer 走 taipan 的(hosts/taipan/ninfer-https.nix)。
+# 没有 Gemini:docs/decisions.md#pi-no-gemini。
 {
   config,
   inputs,
@@ -13,9 +12,7 @@
   cliproxy = import ../../../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
   codex62 = import ../../../../lib/codex-6.2.nix;
   gptLevels = import ../pi/gpt-levels.nix {inherit lib;};
-  agyModels = import ../pi/agy-models.nix {inherit lib;};
   cliproxyHttps = "https://${config.my.fleet.placements.cliproxy.tsName}/v1";
-  agyHttps = "https://${config.my.fleet.placements.agy-proxy.tsName}/agy/v1";
   ninferHttps = "https://${config.my.fleet.placements.qwen-ninfer.tsName}/v1";
 
   fx = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.fx;
@@ -24,10 +21,6 @@
     if [ -z "''${FX_CLIPROXY_API_KEY:-}" ] && [ -r ${lib.escapeShellArg config.sops.secrets."cliproxy/api_key".path} ]; then
       FX_CLIPROXY_API_KEY=$(< ${lib.escapeShellArg config.sops.secrets."cliproxy/api_key".path})
       export FX_CLIPROXY_API_KEY
-    fi
-    if [ -z "''${FX_AGY_API_KEY:-}" ] && [ -r ${lib.escapeShellArg config.sops.secrets."agy-proxy/api_key".path} ]; then
-      FX_AGY_API_KEY=$(< ${lib.escapeShellArg config.sops.secrets."agy-proxy/api_key".path})
-      export FX_AGY_API_KEY
     fi
     exec ${lib.getExe fx} "$@"
   '';
@@ -59,7 +52,6 @@ in {
   imports = [../sops];
 
   sops.secrets."cliproxy/api_key".sopsFile = ../../../../secrets/clients/cliproxy.yaml;
-  sops.secrets."agy-proxy/api_key".sopsFile = ../../../../secrets/clients/agy-proxy.yaml;
 
   home.packages = [fxWrapped];
 
@@ -106,24 +98,6 @@ in {
               high.reasoning_effort = "xhigh";
             };
           };
-        };
-        agy = {
-          protocol = "openai-chat-completions";
-          base_url = agyHttps;
-          auth = {
-            type = "bearer";
-            env = "FX_AGY_API_KEY";
-          };
-          reviewer_model = "gemini-3.1-flash-lite";
-          title_model = "gemini-3.1-flash-lite";
-          model_metadata = lib.listToAttrs (map (model:
-            lib.nameValuePair model.id {
-              context_window = model.contextWindow;
-              max_output_tokens = model.maxTokens;
-              supports_vision = true;
-              reasoning_efforts = efforts "reasoning_effort" model.thinkingLevelMap;
-            })
-          agyModels);
         };
       };
     })} \

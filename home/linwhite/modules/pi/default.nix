@@ -14,7 +14,7 @@
   subagentsSettings = import ./subagents-settings.nix;
   extensionSource = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [./bootstrap.ts ./antigravity-prompt.ts ./agy-xhigh.ts ./prompt-prefix.ts ./render.ts ./statusline.ts ./balance.ts ./subagents.ts];
+    fileset = lib.fileset.unions [./bootstrap.ts ./prompt-prefix.ts ./render.ts ./statusline.ts ./balance.ts ./subagents.ts];
   };
   free = {
     input = 0;
@@ -51,7 +51,6 @@ in {
   imports = [
     ../sops
     ./options.nix
-    ./agy.nix
   ];
 
   sops.secrets."cliproxy/api_key".sopsFile = ../../../../secrets/clients/cliproxy.yaml;
@@ -65,13 +64,6 @@ in {
       terminal.images = "kitty";
       compaction.enabled = true;
     })}
-    run ${pkgs.python3}/bin/python ${../../../../scripts/migrate-pi-agy.py} \
-      ${lib.escapeShellArg "${config.home.homeDirectory}/.pi/agent/settings.json"} \
-      ${lib.escapeShellArg (builtins.toJSON (map (model: {
-      inherit (model) id;
-      levels = lib.attrNames (lib.filterAttrs (_: value: value != null) model.thinkingLevelMap);
-    }) (lib.filter (model: lib.hasPrefix "gemini-4-hydrogen-" model.id) config.my.pi.providers.agy.models)))} \
-      gemini-4-hydrogen-
     run ${pkgs.python3}/bin/python ${../../../../scripts/merge-json-settings.py} \
       ${lib.escapeShellArg "${config.home.homeDirectory}/.pi/agent/mcp.json"} \
       ${lib.escapeShellArg (builtins.toJSON {
@@ -105,7 +97,6 @@ in {
     export default function (pi) {
       bootstrap(pi, { cc, better, subagents }, ${builtins.toJSON {
       showTokenRate = false;
-      agyModels = map (model: model.id) config.my.pi.providers.agy.models;
       balance = {
         url = "http://${balancePlacement.tsName}:${toString balancePlacement.port}/rewind/balance";
         apiKeyFile = config.sops.secrets."cliproxy/api_key".path;

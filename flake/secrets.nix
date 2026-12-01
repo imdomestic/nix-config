@@ -49,9 +49,9 @@
       (rule "secrets/hosts/tank-max\\.yaml$" (readersOf "tank"))
       # Tokyo's linwhite home also uses the Bonsai gateway.
       (rule "secrets/clients/bonsai\\.yaml$" (readersOf config.placements.bonsai-ninfer.host ++ [(on "linwhite" "tokyo")]))
-      # The Gemini gateway's client key: Hank, linwhite, fendada, Max and gaoji on tank,
-      # SillyTavern / Lumiverse's model proxy; never distribute Google OAuth state.
-      (rule "secrets/clients/agy-proxy\\.yaml$" (keysOf "hank" ++ keysOf "linwhite" ++ keysOf "fendada" ++ map host (lib.unique [config.placements.agy-proxy.host "tank" config.placements.sillytavern.host])))
+      # The Gemini gateway's client key: Hank (who keeps it), linwhite's opencode, Max and
+      # gaoji on tank, SillyTavern / Lumiverse's model proxy; never distribute Google OAuth state.
+      (rule "secrets/clients/agy-proxy\\.yaml$" (keysOf "hank" ++ keysOf "linwhite" ++ map host (lib.unique [config.placements.agy-proxy.host "tank" config.placements.sillytavern.host])))
       # 系统客户端还有 SillyTavern；浏览器拿不到原始 key。
       (rule "secrets/clients/cliproxy\\.yaml$" (everyone ++ map host (lib.unique [config.placements.cliproxy.host config.placements.sillytavern.host])))
       # tank 集群的 cluster-admin token,只给 hank 自己的机器(home/hank/modules/kube)。

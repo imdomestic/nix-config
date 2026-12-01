@@ -11,6 +11,19 @@
 
 ---
 
+## 2026-12-01 · pi 和 fx 里没有 Gemini {#pi-no-gemini}
+
+**hank、linwhite、fendada 的 pi 和 hank 的 fx 都不接 agy-proxy。** agy-proxy 的一个账号
+（kennethair）因 `TOS_VIOLATION` 被 Google 停用（`docs/incidents.md#agy-account-tos-ban`），剩下的账号
+额度要留给 Max、gaoji、SillyTavern / Lumiverse 和 linwhite 的 opencode。pi 和 fx 有 CLIProxy 的
+GPT 可用，所以 `agy` / `agy-completions` 两个 provider、型号表、Gemini 价格、pi 的紧凑提示词和
+Hydrogen XHigh 扩展、把 CLIProxy 的 Gemini 选择迁到 agy 的激活脚本，以及它们的检查都删了；
+fendada 也不再读 `secrets/clients/agy-proxy.yaml`。已经存在 `~/.pi/agent/settings.json` 里的
+`agy/*` 默认模型或 `enabledModels` 不会被改写，pi 会提示找不到模型，换一个就行。要恢复就从
+git 历史里找回来。
+
+---
+
 ## 2026-11-30 · CLIProxy 上没有 Gemini 和 OpenCode Go {#cliproxy-no-gemini-opencode}
 
 **Gemini 只走 agy-proxy。** CLIProxy 上唯一的 Antigravity 账号挪进了 agy-proxy 的账号目录（同一个

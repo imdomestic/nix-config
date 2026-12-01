@@ -157,6 +157,10 @@ Google 账号，名字是 1–32 个 `a-z0-9-`。每次分配都重新读目录�
   额度的账号上卡几天。全部在冷却就还用散列到的那个。日志：
   `<5>agy-proxy account_rate_limited account=… model=… cooldown=…`。
 - **没有 session 的请求**（含模型列表）轮流用各账号，所以模型列表来自轮到的那个账号。
+- **被停用的账号**：Google 因 `TOS_VIOLATION` 停用一个账号后，它对所有模型回 403 `PERMISSION_DENIED`。
+  代理不认这个 403，照样把请求分过去，所以要把它的文件挪出账号目录，放到旁边的
+  `/var/lib/agy-proxy/retired/`（同样私有）；申诉回来再挪回去。哪个号被停了，日志里看不出来，要拿各账号
+  单独试（`docs/incidents.md#agy-account-tos-ban`）。
 - 各账号的 project 分别发现。
 
 ## gizmo 的凭据与登录 {#gizmo-login}
@@ -221,21 +225,7 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
 
 ## 客户端
 
-- **Pi（Hank）**：`home/hank/modules/pi/agy.nix` 声明原生 `agy/*`（`google-generative-ai`）和
-  `agy-completions/*`（`openai-completions`），型号表在 `agy-models.nix`；默认开场用
-  `systemPromptOptions.customPrompt` 设为一句 `you are a coding assistant`，项目上下文、AGENTS.md、
-  skills 和实际工具声明不变；显式 `--system-prompt`、SYSTEM.md 优先。两个 provider 都发稳定的
-  `X-Agy-Session-Id`。**Pi 1.5.2 的 Chat provider 不保留 `extra_content`，带工具的第二轮会 400**，
-  所以 `agy-completions/*` 只是声明，默认别切过去。`scripts/check-pi-agy.sh`、`check-pi-compact-prompt.py`
-  离线检查最终 payload。
-- **Pi（linwhite）**：`home/linwhite/modules/pi/agy.nix` 只有原生 `agy/*`，CLIProxy 那边不再有 Gemini。Pi 1.5.2 的 Google 适配器只接受
-  minimal / low / medium / high，所以 Hydrogen XHigh 经 `agy-google-xhigh` 适配器发送真实 `XHIGH`；
-  扩展没加载时明确失败，不降成 High。回归：`bash scripts/check-pi-linwhite-agy.sh`。
-- **Pi（fendada）**：`home/fendada/modules/pi/` 只有原生 `agy/*`，不带扩展，所以没有 Hydrogen XHigh、
-  也不发 `X-Agy-Session-Id`（`docs/home/fendada-pi.md`）。
-- **fx（Hank）**：`home/hank/modules/fx/` 的 `agy` 连接（`openai-chat-completions`，型号同 Pi 的
-  `agy-models.nix`）。fx 0.0.18 只有 OpenAI / Anthropic 协议，Chat 也不回传 `extra_content`，2026-11-26
-  实测带工具的第二轮 400，所以默认用 cliproxy 的 GPT，`agy` 只适合不调工具的单轮。
+- **pi、fx**：不接 agy-proxy，没有 Gemini（`docs/decisions.md#pi-no-gemini`）。
 - **opencode（linwhite）**：`home/linwhite/modules/opencode/` 的 `agy` provider 用 `@ai-sdk/google` 接原生
   `/agy/v1beta`，型号是 `lib/agy-gemini.nix` 的 Flash 系列；Chat 入口它不回传 `extra_content`。
 - **gaoji（tank）**：`lib/gaoji-model-profiles.nix` 的 Gemini profile 全走 Chat 入口（`AGY_API_KEY`），
@@ -249,11 +239,7 @@ CLOUD_CODE_URL=http://127.0.0.1:8319 agy        # 另一个终端：原生 agy �
   low / medium / high（这两个系列没有 XHigh，不建假别名）。Flash 和 Hydrogen 标了 `video = true`：Chat 入口的
   `video_url` data URL 在这两个上看得到画面和声音。回归：`bash scripts/check-max-agy.sh`。
 
-改客户端声明要激活对应 home（或让 Max 重载配置）并重开 / reload Pi；系统 switch 不会生效。
-
-Pi 默认提示词与 Antigravity 泛化 429 的排查在 `docs/incidents.md#pi-antigravity-prompt-429`、
-`#pi-agy-native-prompt-429` 和 `#pi-cliproxy-flash-compact-prompt`；网关不替换身份段、不加隐形字符、
-不造签名，不能承诺消除 429。
+改客户端声明要激活对应 home（或让 Max 重载配置）并重开客户端；系统 switch 不会生效。
 
 ## 原生协议画像
 

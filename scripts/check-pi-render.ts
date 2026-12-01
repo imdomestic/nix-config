@@ -184,26 +184,6 @@ export default function (pi: ExtensionAPI) {
         };
 
         installPi(api);
-        const identity = "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.";
-        const promptSuffix = "\n\n<rules>Keep rules.</rules>\n<project_context>Keep AGENTS.md.</project_context>";
-        const modelPrompt = (): any => ({ systemPrompt: identity + promptSuffix, systemPromptOptions: { sections: { rules: "Keep rules." }, contextFiles: [{ path: "/tmp/AGENTS.md", content: "Keep project text." }] } });
-        const promptHandlers = handlers.get("before_agent_start") ?? [];
-        for (const provider of ["agy", "agy-completions"]) for (const id of ["gemini-3.8-flash-tiered", "gemini-4-hydrogen-high"]) {
-          const input = modelPrompt();
-          const rewrites = await Promise.all(promptHandlers.map(handler => handler(input, { ...ctx, model: { provider, id }, mode: "print" })));
-          assert(!rewrites.some(result => result?.systemPrompt), "Do not force the complete rendered system prompt");
-          assert.equal(input.systemPromptOptions.customPrompt, "you are a coding assistant", "The Nix bootstrap must configure the exact compact default");
-          assert.equal(input.systemPrompt, identity + promptSuffix);
-          assert.deepEqual(input.systemPromptOptions.contextFiles, [{ path: "/tmp/AGENTS.md", content: "Keep project text." }]);
-        }
-        for (const id of ["gpt-6.1-sol", "gemini-4-hydrogen-high"]) {
-          const input = modelPrompt();
-          const results = await Promise.all(promptHandlers.map(handler => handler(input, { ...ctx, model: { provider: "cliproxy", id }, mode: "print" })));
-          assert(!results.some(result => result?.systemPrompt) && input.systemPromptOptions.customPrompt === undefined, "Other providers and retired Gemini entries must stay unchanged");
-        }
-        const agyHeaders: Record<string, string> = {};
-        for (const handler of handlers.get("before_provider_headers") ?? []) await handler({ headers: agyHeaders }, { ...ctx, model: { provider: "agy", id: "gemini-4-hydrogen-high" } });
-        assert.equal(agyHeaders["X-Agy-Session-Id"], ctx.sessionManager.getSessionId(), "AGY must receive Pi's stable session ID");
         assert(commands.has("agents"));
         assert(tools.has("SubagentWorkflow"));
         const agentTool = tools.get("Agent");

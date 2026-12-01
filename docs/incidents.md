@@ -4,6 +4,24 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-01 · agy-proxy 的 kennethair 被 Google 停用 {#agy-account-tos-ban}
+
+12:35 起 Max 的 Gemini 请求全部得到 403 `PERMISSION_DENIED`，reason `TOS_VIOLATION`：“This service
+has been disabled in this account for violation of Terms of Service”，附申诉链接。agy-proxy 只记
+429 和传输错误，看不出是哪个账号；在 gizmo 上给每个账号单独起一个临时代理（复制一份凭据到私有临时
+目录，另开端口）各发一个请求，只有 `work`（kennethair）是 403，另两个是 429 额度用完（重置在
+12-03 15:02 / 15:17）。账号是谁拿 access token 问 `oauth2.googleapis.com/tokeninfo`，凭据文件里
+没有邮箱。
+
+`work` 当天 10:02 才加进来。10:58 另两个账号额度用完（三个模型共用一个重置时间），此后 Max 的
+Gemini 请求都落在它上面：到 12:35 共 113 次（Flash 82、Hydrogen 31），约 615 万输入、8.9 万输出
+token，大多是 conversation 4 的 7 万多 token 长上下文。封前最后一次成功是 12:34:53 conversation 4
+的一个 Flash turn，内容是普通群聊，看不出是内容触发；更像是第三方客户端用 Antigravity OAuth、量又
+集中在一个号上。
+
+处理：`work.json` 挪到 `/var/lib/agy-proxy/retired/`（`docs/agy-proxy.md#accounts`），pi 和 fx 不再用
+Gemini（`docs/decisions.md#pi-no-gemini`）。代理不认这种 403，仍会把请求分给被停的账号。
+
 ## 2026-12-01 · `gemini-3.8-flash-high` 间歇 404：Google 换成了 tiered {#agy-flash-tiered}
 
 Max 的默认模型 `agy-completions/gemini-3.8-flash-high` 上午开始一半左右的请求得到 404
