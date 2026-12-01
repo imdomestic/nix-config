@@ -8,6 +8,7 @@
 in {
   imports = [
     ./modules/fzf.nix
+    ./modules/nixvim
   ];
 
   config = lib.mkMerge [
@@ -43,7 +44,6 @@ in {
       };
 
       xdg.configFile = {
-        "nvim/init.lua".source = dotfiles + "/nvim-init.lua";
         "wezterm/wezterm.lua".source = dotfiles + "/wezterm.lua";
         "starship.toml".source = dotfiles + "/starship.toml";
         "aerospace/aerospace.toml".source = dotfiles + "/aerospace.toml";
@@ -55,7 +55,6 @@ in {
       home.packages = with pkgs; [
         direnv
         eza
-        neovim
         starship
         zsh-autosuggestions
         zsh-syntax-highlighting
