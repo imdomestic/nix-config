@@ -745,5 +745,41 @@
     settings.Remote.SplitMode = "host";
   };
 
+  # 每个来源(SplitMode=host 下就是对端地址)最后一次写进来的时间，给 JournalUploadStalled 用。
+  systemd.services.journal-remote-metrics = {
+    path = [pkgs.coreutils pkgs.gawk];
+    script = ''
+      dir=${lib.escapeShellArg config.my.telemetry.textfileDir}
+      tmp="$(mktemp "$dir/.journal_remote.XXXXXX")"
+      trap 'rm -f "$tmp"' EXIT
+      {
+        echo '# HELP journal_remote_last_write_timestamp_seconds Newest write to the journal files of each source on this receiver.'
+        echo '# TYPE journal_remote_last_write_timestamp_seconds gauge'
+        for f in /var/log/journal/remote/remote-*.journal*; do
+          [ -e "$f" ] && stat -c '%Y %n' "$f"
+        done | awk '{ n = $2; sub(/.*\/remote-/, "", n); sub(/@.*/, "", n); sub(/\.journal~?$/, "", n);
+                      if ($1 > last[n]) last[n] = $1 }
+                    END { for (n in last) printf "journal_remote_last_write_timestamp_seconds{source=\"%s\"} %d\n", n, last[n] }'
+      } > "$tmp"
+      chmod 0644 "$tmp"
+      mv "$tmp" "$dir/journal_remote.prom"
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      ReadWritePaths = [config.my.telemetry.textfileDir];
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
+  systemd.timers.journal-remote-metrics = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2m";
+      OnUnitActiveSec = "5m";
+    };
+  };
+
   system.stateVersion = "24.11";
 }

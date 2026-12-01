@@ -81,9 +81,8 @@ in {
     };
   };
 
-  # 保护 eMMC 颗粒 + 本地重启诊断：
-  # 日常流水账全量通过 systemd-journal-upload 实时推送到 tank (14T 存储)；
-  # 本地 eMMC 仅持久化 notice/warning/err 关键事件，且 5 分钟批量落盘一次，两端互为备份且零刷盘磨损。
+  # 保护 eMMC 颗粒 + 本地重启诊断：本地 eMMC 只持久化 notice/warning/err，5 分钟批量落盘一次，
+  # 再经 systemd-journal-upload 推到 tank。上传读的是落盘的 journal，所以 info 及以下哪儿都不留。
   services.journald.extraConfig = ''
     Storage=persistent
     MaxLevelStore=notice
@@ -101,6 +100,36 @@ in {
   systemd.services.systemd-journal-upload = {
     after = ["tailscaled.service"];
     wants = ["tailscaled.service"];
+    # 非正常关机会丢掉最后几分钟没落盘(SyncIntervalSec)却已经上传的条目，序号随之倒回去；
+    # 状态文件里的游标在 journal 里就找不到了，上传会一直等序号追上来，什么都不发。
+    # 启动前查一下，找不到就删掉状态从头传(tank 上多几条重复)。docs/incidents.md#gizmo-journal-upload-stuck
+    serviceConfig.ExecStartPre = "+${pkgs.writeShellScript "journal-upload-check-cursor" ''
+      state=/var/lib/systemd/journal-upload/state
+      [ -e "$state" ] || exit 0
+      cursor=$(${pkgs.gnused}/bin/sed -n 's/^LAST_CURSOR=//p' "$state")
+      if [ -z "$cursor" ] || [ -z "$(${pkgs.systemd}/bin/journalctl -c "$cursor" -q -o cat --no-pager 2>/dev/null | ${pkgs.coreutils}/bin/head -c 1)" ]; then
+        echo "<4>journal-upload: cursor $cursor is not in the journal; uploading from the start"
+        ${pkgs.coreutils}/bin/rm -f "$state"
+      fi
+    ''}";
+  };
+
+  # 心跳：本地只存 notice 以上，一天才两百来条，有的小时一条都没有。每 10 分钟写一条 notice，
+  # tank 上 JournalUploadStalled 才分得清"安静"和"断了"。
+  systemd.services.journal-heartbeat = {
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.coreutils}/bin/echo journal heartbeat";
+      SyslogLevel = "notice";
+      DynamicUser = true;
+    };
+  };
+  systemd.timers.journal-heartbeat = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2m";
+      OnUnitActiveSec = "10m";
+    };
   };
 
   # 启用 systemd-pstore 自动归档内核崩溃堆栈

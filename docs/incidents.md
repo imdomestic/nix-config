@@ -4,6 +4,25 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-01 · gizmo 的日志从 11-06 起没推到 tank {#gizmo-journal-upload-stuck}
+
+给 agy-proxy 加访问日志时发现 tank 上 `/var/log/journal/remote/remote-100.64.0.16.journal` 停在 11-06
+17:17、96 MiB。两端都“正常”：gizmo 的 `systemd-journal-upload` 是 active，tank 的 19532 在听、tailnet
+放行、从 gizmo 能连上（406）。但上传进程一天多发出 0 字节。
+
+上传的状态文件 `/var/lib/systemd/journal-upload/state` 也停在 11-06 17:17，里面的游标序号 `i=18f386f`
+比 gizmo 现在最新的 `i=18f0067` 还大，同一个 seqnum ID。上传只发游标之后的条目，所以一直在等序号追上来；
+`journalctl -c <游标>` 什么都返回不了。gizmo 的 journald 是 `SyncIntervalSec=5m`：非正常关机会丢掉最后
+几分钟已经上传、却没落盘的条目，重启后序号从盘上的最后一条接着编，就倒回去了（gizmo 没有 RTC，boot 列表
+的时间也不可信）。
+
+**误导点：** gizmo 的注释说“日常流水账全量推送到 tank”，但上传读的是落盘的 journal，而本地
+`MaxLevelStore=notice`，所以 info 及以下从来没离开过内存，tank 上本来也只有 notice 以上。
+
+处理：上传服务启动前检查状态文件里的游标还在不在 journal 里，不在就删掉状态从头传
+（`hosts/gizmo/system.nix`）。gizmo 每 10 分钟写一条 notice 心跳；tank 的 `journal-remote-metrics`
+导出每个来源最后写入的时间，h610 上的 `JournalUploadStalled` 在一小时没有新写入时告警。
+
 ## 2026-12-01 · agy-proxy 的 kennethair 被 Google 停用 {#agy-account-tos-ban}
 
 12:35 起 Max 的 Gemini 请求全部得到 403 `PERMISSION_DENIED`，reason `TOS_VIOLATION`：“This service

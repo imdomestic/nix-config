@@ -52,6 +52,23 @@ in
         name = "fleet-services";
         rules = [
           {
+            # 推日志的主机(gizmo)每 10 分钟写一条心跳，所以一小时没新东西就是链路断了：
+            # 上传卡住、tank 的接收端没在写，或者网络断了。指标来自 tank 的 journal-remote-metrics。
+            alert = "JournalUploadStalled";
+            expr = ''time() - journal_remote_last_write_timestamp_seconds > 3600'';
+            "for" = "15m";
+            labels.severity = "warning";
+            annotations = {
+              summary = "{{ $labels.source }} 的日志一小时没推到 {{ $labels.instance }} 了";
+              description = ''
+                {{ $labels.instance }} 上 /var/log/journal/remote 里 {{ $labels.source }} 的文件
+                一小时没有新写入，而对端每 10 分钟有一条心跳。看对端的
+                systemd-journal-upload(状态文件、发出的字节数)和这边的 systemd-journal-remote；
+                见 docs/incidents.md#gizmo-journal-upload-stuck。
+              '';
+            };
+          }
+          {
             # 这条就是"服务运行状态"的落点 —— 靠 node_exporter 的 systemd
             # collector,不需要另做健康检查。
             alert = "SystemdUnitFailed";
