@@ -13,7 +13,8 @@ switch host:
   nixos-rebuild --sudo switch --flake .#"{{host}}"
 
 darwin host:
-  darwin-rebuild switch --flake .#"{{host}}"
+  nix build --no-link .#darwinConfigurations."{{host}}".system
+  sudo darwin-rebuild switch --flake .#"{{host}}"
 
 debug host:
   nixos-rebuild --sudo switch --flake .#"{{host}}" --show-trace --verbose

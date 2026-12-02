@@ -49,6 +49,11 @@
     ];
   };
 
+  security.pam.services.sudo_local = {
+    touchIdAuth = true;
+    reattach = true; # 在 tmux/screen 里也能用 Touch ID
+  };
+
   # Nix here is Determinate's, so nix-darwin must not manage it. Without the
   # module below that left nix.conf and the flake registry unmanaged entirely:
   # `nix.enable = false` drops every `nix.settings` definition on the floor and
