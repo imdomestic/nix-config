@@ -992,11 +992,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1796183829,
-        "narHash": "sha256-Ic2Trs7yqyqHDTM0WJHNaozV0RCK8yuH+EU560qI9sM=",
+        "lastModified": 1796195281,
+        "narHash": "sha256-8WKgl5/Q7ilLwHm3GEVTHdKYqxE2Pxn0ihkBLxJcn0I=",
         "owner": "HCHogan",
         "repo": "max",
-        "rev": "704ef4bcac6213ed24b6c93cbc4aa4c3199fdeb5",
+        "rev": "5f0cffb68beceecf831f67df89473af625960441",
         "type": "github"
       },
       "original": {
