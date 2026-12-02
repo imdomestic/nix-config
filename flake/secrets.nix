@@ -56,7 +56,7 @@
       (rule "secrets/clients/cliproxy\\.yaml$" (everyone ++ map host (lib.unique [config.placements.cliproxy.host config.placements.sillytavern.host])))
       # tank 集群的 cluster-admin token,只给 hank 自己的机器(home/hank/modules/kube)。
       (rule "secrets/clients/kube-tank\\.yaml$" (keysOf "hank"))
-      (rule "secrets/clients/hysteria-gizmo\\.yaml$" (admins ++ map host ["gizmo" "r6s"]))
+      (rule "secrets/clients/hysteria-gizmo\\.yaml$" (admins ++ map host ["gizmo" "r6s" "h610"]))
     ]
     ++ map (n: rule "secrets/hosts/${lib.escapeRegex n}\\.yaml$" (readersOf n)) keyed
     ++ [

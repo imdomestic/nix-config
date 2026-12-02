@@ -25,14 +25,20 @@ with lib; let
   s = config.sops.placeholder;
   sec = node: field: s."imdomestic/${node.secret}/${field}";
 
-  tags = map (n: "imdomestic-${n.name}") nodes;
+  # HY2 belongs only to subscriptions; im-nodes.nix remains the shared VLESS table.
+  hysteria = {
+    name = "imdomestic-gizmo-hy2";
+    host = "gizmo.imdomestic.com";
+    port = 443;
+  };
+  tags = map (n: "imdomestic-${n.name}") nodes ++ [hysteria.name];
 
   # **每个出口一个自动测速组,两个出口之间只手动切。** 自动组只比延迟,而这
   # 两条线延迟和吞吐是反的:悉尼延迟更低,吞吐却只有日本的 1/3 到 1/7(同一台
   # h610 实测,见 docs/decisions.md#au-exit-separate-auto-group)。所以组内择优
   # 交给客户端,跨出口的取舍留给人。
   tagsOf = exit: map (n: "imdomestic-${n.name}") (filter (n: n.exit == exit) nodes);
-  jpTags = tagsOf "jp";
+  jpTags = tagsOf "jp" ++ [hysteria.name];
   auTags = tagsOf "au";
 
   # 缩进一整块文本。空行保持空,免得留下一串只有空格的行。
@@ -83,8 +89,60 @@ with lib; let
   '';
 
   # clash 的 proxies 是 2 空格缩进的列表,egern 的顶格。
-  clashProxies = concatMapStringsSep "\n" (n: indent "  " (clashProxy n)) nodes;
-  egernProxies = concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes;
+  clashProxies =
+    concatMapStringsSep "\n" (n: indent "  " (clashProxy n)) nodes
+    + "\n"
+    + indent "  " ''
+      - name: ${hysteria.name}
+        type: hysteria2
+        ip-version: ipv6
+        server: ${hysteria.host}
+        port: ${toString hysteria.port}
+        password: "${s."hysteria/auth"}"
+        sni: ${hysteria.host}
+        skip-cert-verify: false
+        alpn:
+          - h3
+    '';
+  egernProxies =
+    concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
+    + "\n"
+    + ''
+      - hysteria2:
+          name: ${hysteria.name}
+          server: ${hysteria.host}
+          port: ${toString hysteria.port}
+          auth: "${s."hysteria/auth"}"
+          sni: ${hysteria.host}
+          skip_tls_verify: false
+          ip_version: v6_only
+    '';
+
+  egernRuleBase = "https://raw.githubusercontent.com/Repcz/Tool/X/Egern/Rules";
+  egernDirectIps =
+    concatMapStringsSep "\n" (cidr: ''
+      - ip_cidr:
+          match: ${cidr}
+          policy: DIRECT
+          no_resolve: true
+    '') [
+      "10.0.0.0/8"
+      "172.16.0.0/12"
+      "192.168.0.0/16"
+      "127.0.0.0/8"
+      "169.254.0.0/16"
+      "100.64.0.0/10"
+      "224.0.0.0/4"
+      "223.5.5.5/32"
+      "223.6.6.6/32"
+      "119.29.29.29/32"
+    ];
+  egernDirectIp6s = concatMapStringsSep "\n" (cidr: ''
+    - ip_cidr6:
+        match: "${cidr}"
+        policy: DIRECT
+        no_resolve: true
+  '') ["::1/128" "fc00::/7" "fe80::/10" "ff00::/8"];
 
   clashTags = concatMapStringsSep "\n" (t: "      - ${t}") tags;
   egernTags = concatMapStringsSep "\n" (t: "    - ${t}") tags;
@@ -237,9 +295,46 @@ with lib; let
     # fake-ip 在 Egern 里常开且没有开关,排除列表是这个顶层键(不在 dns: 下面)。
     # 下面 imdomestic.com 走 DIRECT,必须拿到真实 IP,否则连的是 fake-ip 假地址。
     real_ip_domains:
+      - imdomestic.com
       - "*.imdomestic.com"
 
-    dns: {}
+    hijack_dns:
+      - '*'
+    dns:
+      bootstrap:
+        - 223.5.5.5
+        - 119.29.29.29
+      upstreams:
+        domestic:
+          - https://dns.alidns.com/dns-query
+          - https://doh.pub/dns-query
+        remote:
+          - https://8.8.8.8/dns-query
+      forward:
+        - domain_suffix:
+            match: imdomestic.com
+            value: domestic
+        - domain:
+            match: raw.githubusercontent.com
+            value: domestic
+        - proxy_rule_set:
+            match: ${egernRuleBase}/Reject.yaml
+            value: remote
+            update_interval: 86400
+        - proxy_rule_set:
+            match: ${egernRuleBase}/Proxy.yaml
+            value: remote
+            update_interval: 86400
+        - proxy_rule_set:
+            match: ${egernRuleBase}/ChinaDomain.yaml
+            value: domestic
+            update_interval: 86400
+        - domain_suffix:
+            match: cn
+            value: domestic
+        - domain_wildcard:
+            match: '*'
+            value: remote
 
     proxies:
     ${egernProxies}
@@ -276,27 +371,42 @@ with lib; let
     - domain_suffix:
         match: imdomestic.com
         policy: DIRECT
-    - ip_cidr:
-        match: 192.168.0.0/16
+    ${egernDirectIps}
+    ${egernDirectIp6s}
+    # DoH endpoints use explicit policies; their hostnames cannot recurse into remote DNS.
+    - domain:
+        match: dns.alidns.com
+        policy: DIRECT
+    - domain:
+        match: doh.pub
         policy: DIRECT
     - ip_cidr:
-        match: 10.0.0.0/8
+        match: 8.8.8.8/32
+        policy: PROXY
+        no_resolve: true
+    - domain:
+        match: raw.githubusercontent.com
+        policy: PROXY
+    # Egern-native YAML sets, not Clash payloads. Ads follow the requested PROXY policy.
+    - rule_set:
+        match: ${egernRuleBase}/Reject.yaml
+        policy: PROXY
+        update_interval: 86400
+    - rule_set:
+        match: ${egernRuleBase}/Proxy.yaml
+        policy: PROXY
+        update_interval: 86400
+    - rule_set:
+        match: ${egernRuleBase}/ChinaDomain.yaml
         policy: DIRECT
-    - ip_cidr:
-        match: 127.0.0.0/8
-        policy: DIRECT
-    - ip_cidr:
-        match: 172.16.0.0/12
-        policy: DIRECT
-    - ip_cidr:
-        match: 192.128.0.0/16
-        policy: DIRECT
-    - ip_cidr:
-        match: 224.0.0.0/24
+        update_interval: 86400
+    - domain_suffix:
+        match: cn
         policy: DIRECT
     - geoip:
         match: CN
         policy: DIRECT
+        no_resolve: true
     - default:
         policy: PROXY
     default_proxy_group: PROXY
@@ -386,13 +496,17 @@ in {
     #
     # 这里不设 restartUnits:服务读的是下面渲染出来的成品,而且每次请求都重新
     # 打开文件,所以换了凭据只要激活过一次就生效,不用重启。
-    sops.secrets = listToAttrs (concatMap (node:
-      map (field: {
-        name = "imdomestic/${node.secret}/${field}";
-        value.sopsFile = ../../../secrets/clients/imdomestic.yaml;
-      })
-      nodeFields)
-    nodes);
+    sops.secrets =
+      {
+        "hysteria/auth".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
+      }
+      // listToAttrs (concatMap (node:
+        map (field: {
+          name = "imdomestic/${node.secret}/${field}";
+          value.sopsFile = ../../../secrets/clients/imdomestic.yaml;
+        })
+        nodeFields)
+      nodes);
 
     # 渲染成品直接落在 /run,服务只读不拼 —— 所以进程本身不需要任何解密能力。
     sops.templates."imsub-clash.yaml" = {
