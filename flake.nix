@@ -130,7 +130,7 @@
     };
 
     qq-bot = {
-      url = "github:zty20040403/gaojibot";
+      url = "github:airKenneth/gaojibot";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

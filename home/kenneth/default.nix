@@ -43,8 +43,8 @@
     enable = true;
     lfs.enable = true;
     settings.user = {
-      name = "zty20040403";
-      email = "145665103+zty20040403@users.noreply.github.com";
+      name = "airKenneth";
+      email = "145665103+airKenneth@users.noreply.github.com";
     };
   };
 
