@@ -42,11 +42,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796239040,
-        "narHash": "sha256-+EZB//AvNHtmEyuGSv/6ZCI6XV4g9yyGjqB87ydfaVc=",
+        "lastModified": 1796243259,
+        "narHash": "sha256-WhRq4KOn/bDjhxzJTS2YF9jCEe86XURcvveF8cfUnGo=",
         "owner": "imdomestic",
         "repo": "agy-proxy",
-        "rev": "ade11d25595cf285f972a09b5d554937e3c3851d",
+        "rev": "657ce08b1c01698a60812a9bef8b9803cab5fbc4",
         "type": "github"
       },
       "original": {

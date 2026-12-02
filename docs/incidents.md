@@ -4,6 +4,30 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-03 · agy-proxy 把内部项目当成 quota project，模型请求返回 403 {#agy-consumer-quota-project}
+
+将 agy-proxy 升到 0.8.1 后，用户先完成了 Google 要求的账号验证，`loadCodeAssist` 已能返回
+`cloudaicompanionProject = "aicode-consumers"`，但模型调用报 403 `USER_PROJECT_DENIED`，提示给
+该项目授予 `roles/serviceusage.serviceUsageConsumer`。前一轮的 503 确实是
+`VALIDATION_REQUIRED`、没有分配项目；完成验证后才暴露了这个独立的代理回归。
+
+根因是我在同步 CLI 1.5.22 时错误地把 Code Assist 内部项目填进了 `X-Goog-User-Project`。
+这个 header 指定调用方的 quota/billing project，与 Google 管理的 `cloudaicompanionProject`
+不是一个概念。用同一个 token、相同的 `fetchAvailableModels` body 做只读对照：不带 header
+返回 200、21 个模型；带 `X-Goog-User-Project: aicode-consumers` 立刻返回 403
+`USER_PROJECT_DENIED`。不需要也不应该尝试给自己授予 Google 内部项目的 IAM 权限。
+
+**误导点是离线探针“成功”。** 初版探针在假凭据中写了 `project_id`，相当于主动给官方 CLI
+配置了 quota project；随后把观察到的 header 错归因于刚发现的 Code Assist 项目。
+回归测试又固定了这个被污染的 fixture，所以单测、race 和 mock turn 全过，也没有证明这个
+header 适用于 consumer。探针去掉凭据的 `project_id` 后仍能完成 mock 生成和 usage，所有请求
+都不再带该 header。
+
+0.8.2 删除所有 consumer 适配路径推导的 quota header，保留 body 里的 Code Assist project，
+原生 relay 仍保留独立原生调用方自己提供的 header。补了 `aicode-consumers` 的发现回归和所有
+适配路由的 header 缺省测试，并纠正上游研究文档。诊断只查询控制面，没有重放生成、修改
+IAM 或更换账号。
+
 ## 2026-12-02 · aegis 插电合盖工作时被自动计时强制睡眠 {#lidguard-forced-sleep}
 
 修复 lidguard 启动后，16:37:00 加载的新进程在 17:07:00 恰好满 30 分钟时记录

@@ -10,10 +10,12 @@
 构建/缓存入口，使用各宿主的 pkgs（Darwin 仍用 nixpkgs-darwin）。更新程序时只运行
 `nix flake update agy-proxy`，不要顺便移动其他 inputs；系统部署仍是另一次明确授权的操作。
 
-当前 pin 的 0.8.1 对齐 CLI 1.5.22 的完整 UA/build，并补齐来自所选账号的
-`X-Goog-User-Project`（不采信客户端同名 header）。[上游研究记录](https://github.com/imdomestic/agy-proxy/blob/main/docs/protocol-1.5.22.md)
-含官方 release 来源、假凭据／仅 loopback 沙箱的复现脚本和观测范围；没有用真实账号验收。
-这不恢复已停用的账号，也不改变“不自动重放生成、不把 403 当 429”的边界。
+当前 pin 的 0.8.2 保留 CLI 1.5.22 的完整 UA/build，修复 0.8.1 错加
+`X-Goog-User-Project` 导致的 `USER_PROJECT_DENIED`：Google 的内部 Code Assist 项目不是用户的
+quota/billing project，consumer 适配请求不发该 header。原因和只读对照见
+`docs/incidents.md#agy-consumer-quota-project`；[上游研究记录](https://github.com/imdomestic/agy-proxy/blob/main/docs/protocol-1.5.22.md)
+已纠正探针的错误假设，并保留复现方式。这不恢复已停用的账号，也不改变“不自动重放生成、
+不把 403 当 429”的边界。
 
 后端只监听 `127.0.0.1:8319`（独立 `agy-proxy` 用户，私有 state 目录，内存上限 512 MiB），
 经 gizmo 已有的 Tailscale HTTPS 暴露，不开放其他端口，也不暴露 native / 控制面 / 登录接口：
