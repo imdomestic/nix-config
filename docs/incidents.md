@@ -22,6 +22,35 @@
 计时到期和关闭只会切换 disablesleep，绝不能发出 sleepnow。操作见
 `docs/services/lidguard.md`。
 
+## 2026-12-03 · agy-proxy 最后一个号 `main`（hcfenda）被 Google 停用 {#agy-main-tos-ban}
+
+12-03 02:19:44（gizmo 的 journal，UTC+8）Max 的一个 `gemini-4-hydrogen-medium` 请求得到 403
+`TOS_VIOLATION`，和 `#agy-account-tos-ban` 同一句话。在 gizmo 本机直连 8319 发 "say ok"，Flash 和
+Hydrogen 都是 403，整个号停了，不是某个型号。账号用 access token 问 tokeninfo 得到。`main.json` 挪进
+`retired/` 后号池为空，所有 agy 请求变成 503。
+
+那时池里只有 `main`：`work` 12-01 被停，`avenuelgm` 12-01 14:49 也挪进了 `retired/`（原因没记）。
+访问日志从 12-01 15:05 起，到封号共 3561 次上游调用（不算 `/quota`），**全部来自 tank**：
+
+| 客户端（按 UA） | 次数 | 输入 token（缓存命中） |
+| --- | --- | --- |
+| Max（ua 空，流式；Flash tiered 2032、Hydrogen medium 941、high/Argon/Carbon 4） | 2977 | 约 228M（约 208M） |
+| gaoji（`AsyncOpenAI/Python`；Flash tiered） | 556 | 约 26M |
+| `python-httpx`（推测也是 gaoji：Flash、`gemini-3-flash`、生图） | 25 | 约 0.5M |
+
+Max 单日（12-02）约 1.5 亿输入、0.2M 输出，每轮送 7–8 万 token 上下文、回几百 token。seraph 上的
+SillyTavern / Lumiverse 和 linwhite 的 opencode 这段时间没有一次调用。
+
+**先怀疑的是查额度。** `agy-quota-metrics` 从 12-01 15:50 起每 10 分钟用池里的号调一次
+`retrieveUserQuotaSummary`（`#quota`），网上也有人问过额度监视工具会不会被封。但对不上：kennethair 在
+12:35 就停了，那时查额度的服务还没上；`main` 被停前最后一次查询在 02:12:46，跟 02:19:44 没有对应；
+网上找到的封号说法里，Google 一方没有一句提到只读额度的工具（只有用户在问，没人答）。Google 写明
+禁止的是把 Antigravity 发的 OAuth token 用在官方运行时之外、把它当外部 agent 循环的裸模型代理、
+以及共享或池化个人额度（InfoWorld 2026-12-02 转述的条款第 6 节）——这正是 agy-proxy 本身。查额度
+也用同一个 token，属于同一类，但 208 次小请求相比 3500 次生成、2.5 亿 token，不像是决定性的那一个。
+更像的是量和形状：两次都是一个号独自扛着 Max 的长上下文流量时被停（kennethair 约一个半小时，
+`main` 从 12-01 14:49 起约一天半）。
+
 ## 2026-12-02 · aegis 合盖用电池仍能连接 Rex：lidguard 没启动 {#lidguard-startup}
 
 aegis 在背包内合盖、电池供电时仍能通过 Rex 访问。只读检查发现 `SleepDisabled = 1`，
