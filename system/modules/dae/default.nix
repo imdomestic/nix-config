@@ -140,7 +140,7 @@ in {
             # 检查目标都带上兜底 IP，避免“检查目标的 DNS 解析又绕回 im 组”造成死锁，
             # 从而出现所有节点被同时判死(no alive dialer)。检查是直接经节点发起的，
             # 不受下面 routing 规则影响，所以这里给的目标必须是经 gizmo 出口能访问到的。
-            tcp_check_url: 'http://cp.cloudflare.com,1.1.1.1'
+            tcp_check_url: 'http://cp.cloudflare.com/generate_204,104.16.132.229,2606:4700::6810:84e5'
             tcp_check_http_method: HEAD
             # 反向代理(portal/bridge)对 UDP 支持差，UDP 检查可能一直失败；
             # 用国内可达的 alidns，并给定显式 IP 避免 UDP 检查再去解析域名，
