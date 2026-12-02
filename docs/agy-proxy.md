@@ -109,10 +109,13 @@ curl -s -H "X-Goog-Api-Key: $(cat ~/.local/state/agy-proxy/client-key)" \
   `secrets/clients/agy-proxy.yaml`），连接 `agy · Gemini` 默认 `gemini-3.8-flash-tiered`。
 - Max（maxx，tank）：provider `agy-completions`，`protocol = "chat"`，key 在
   `/run/secrets/maxx/agy-completions-api-key`，retries=0（避免把 429 自动重放）。Max 的 Chat 解析保留
-  message / tool_call 上的未知字段，签名回放可用；没有 Gemini 原生协议。
-  型号在 `hosts/tank/maxx.nix`，回归：`bash scripts/check-max-agy.sh`。
+  message / tool_call 上的未知字段，签名回放可用；没有 Gemini 原生协议。前台默认
+  `agy-completions/gemini-3.8-flash-tiered`、effort `medium`；后台 agent 默认
+  `taipan/qwen3.8-27b`、effort `high`，不走 agy。型号在 `hosts/tank/maxx.nix`，
+  回归：`bash scripts/check-max-agy.sh`。
 
-改客户端声明要激活对应 home（或让 Max 重载配置）并重开客户端；系统 switch 不会生效。
+Home 客户端改声明后要激活对应 home 并重开，系统 switch 不会激活它们。Max 则是系统配置，
+需要部署 tank 并重启 `maxx.service`，不支持热重载；已有会话的 `/model`、`/effort` 覆盖仍优先。
 
 ## 测试
 

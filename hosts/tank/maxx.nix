@@ -177,7 +177,7 @@ in {
       llm = {
         default = {
           model = "agy-completions/gemini-3.8-flash-tiered";
-          effort = "high";
+          effort = "medium";
         };
         # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
         # off) and answers at once: 3000 tokens of prompt in 7 s, 0.3 s
@@ -190,13 +190,9 @@ in {
           model = "cliproxy-responses/gpt-5.6-luna";
           effort = "high";
         };
-        # Background agents: pi in the groups' VMs, its model calls
-        # forwarded by maxx with the provider's key. This is the model one
-        # runs on unless Max starts it on another of those below; until
-        # 2026-11-24 it was gpt-6.1-sol, and until 2026-11-13 Rewind's
-        # gpt-6-astra, asked for xhigh, which pi sent as high.
+        # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
-          model = "cliproxy-responses/gpt-6.2-sol";
+          model = "taipan/qwen3.8-27b";
           effort = "high";
         };
         # The Haskell max's models that see pictures, for /model; maxx
