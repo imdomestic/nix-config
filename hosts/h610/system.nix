@@ -960,6 +960,7 @@ in {
       dns = {
         base_domain = "inner.imdomestic.com";
         magic_dns = true;
+        nameservers.global = ["1.1.1.1" "8.8.8.8"];
         nameservers.split."vex.internal" = ["100.64.0.43"];
         override_local_dns = false;
       };
