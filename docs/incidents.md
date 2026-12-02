@@ -4,6 +4,27 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-02 · aegis 合盖用电池仍能连接 Rex：lidguard 没启动 {#lidguard-startup}
+
+aegis 在背包内合盖、电池供电时仍能通过 Rex 访问。只读检查发现 `SleepDisabled = 1`，
+`org.nixos.lidguard` 没有进程，launchd 显示 `runs = 1`、`78: EX_CONFIG` 和 `penalty box`。
+服务日志停在 11-11 13:26:30 的 `disablesleep -> 1`；电源设置文件也在同一分钟最后修改，
+里面的 `SleepDisabled` 仍为 true。部署的 plist、程序源码与仓库相符，程序存在、权限正常、
+签名完整性校验通过。
+
+启动定义直接使用 `serviceConfig.ProgramArguments` 指向 `/nix/store`，绕过了 nix-darwin
+`command` 的 `/bin/wait4path /nix/store` 封装。这台的 Nix Store 是独立加密 APFS 卷，
+Determinate 启动日志记录了解锁挂载；因此高度怀疑开机时路径尚不可见，启动失败后没有恢复。
+但失败当时的原始 errno 已未能从保留日志找回，不能把挂载竞态当作已经现场证实的唯一触发原因。
+
+误导点：以为是 Rex 唤醒了机器，或 macOS 的外接显示器合盖模式；实际是禁睡设置一直保留。
+`KeepAlive = true` 也不代表 launchd 在 penalty box 中仍会继续正常重试。
+
+配置改用 `command` 等待 Nix 卷，并加入手动 30 分钟禁睡覆盖和状态机测试；此次只提交配置，
+**没有 switch、重启服务或修改现场电源设置**。原有自动合盖策略保留。全局 `pmset` 设置
+在进程异常结束时仍可能残留，这次没有改成独立的故障兜底机制。操作见
+`docs/services/lidguard.md`。
+
 ## 2026-12-02 · ruin 的三星文件管理器连不上 encore SMB {#ruin-smb-dialect}
 
 One UI 8 的三星文件管理器提示地址或其他信息不正确。encore 上 ruin 的 Tailscale IP

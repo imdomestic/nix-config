@@ -1,18 +1,18 @@
-// lidguard — 事件驱动版
-//   开盖：disablesleep 1，取消计时
-//   合盖：开始 GRACE 秒倒计时，到点 disablesleep 0 + sleepnow；期间开盖则取消
-//   合盖时切到电池：立即睡眠
-//   退出（SIGTERM/SIGINT）：恢复 disablesleep 0
-// 触发源：IOPMrootDomain 的合盖消息 + 电源切换通知，无轮询。
-// 需要 root 运行。
+// Event-driven lid/power policy with a manual 30-minute awake override.
+// SIGUSR1 starts/renews the override; SIGUSR2 returns to the automatic policy.
+// Operations and startup failure: docs/services/lidguard.md.
 
+import Darwin
 import Foundation
 import IOKit
 import IOKit.ps
 
 setvbuf(stdout, nil, _IOLBF, 0)
+guard geteuid() == 0 else { fputs("lidguard must run as root\n", stderr); exit(1) }
 
 let grace: TimeInterval = ProcessInfo.processInfo.environment["GRACE"].flatMap(Double.init) ?? 1800
+let stateFile = URL(fileURLWithPath: "/var/run/lidguard-awake-until")
+var policy = LidguardPolicy(graceSeconds: grace)
 
 func log(_ msg: String) {
     let f = DateFormatter()
@@ -20,7 +20,8 @@ func log(_ msg: String) {
     print("\(f.string(from: Date())) \(msg)")
 }
 
-// ---------- 状态读取 ----------
+// This clock includes sleep and is unaffected by wall-clock corrections.
+func now() -> TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
 
 let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
 guard rootDomain != 0 else { log("IOPMrootDomain not found"); exit(1) }
@@ -38,8 +39,6 @@ func onAC() -> Bool {
     return (type as String) == "AC Power"
 }
 
-// ---------- 动作 ----------
-
 @discardableResult
 func pmset(_ args: String...) -> Int32 {
     let p = Process()
@@ -50,51 +49,64 @@ func pmset(_ args: String...) -> Int32 {
 }
 
 var sleepDisabled: Bool? = nil
-func setDisableSleep(_ on: Bool) {
-    guard sleepDisabled != on else { return }
-    pmset("-a", "disablesleep", on ? "1" : "0")
+@discardableResult
+func setDisableSleep(_ on: Bool) -> Bool {
+    if sleepDisabled == on { return true }
+    guard pmset("-a", "disablesleep", on ? "1" : "0") == 0 else {
+        log("failed to set disablesleep -> \(on ? 1 : 0)")
+        return false
+    }
     sleepDisabled = on
     log("disablesleep -> \(on ? 1 : 0)")
+    return true
 }
 
-var graceTimer: Timer?
-var slept = false
+func clearManualState() { try? FileManager.default.removeItem(at: stateFile) }
 
-func goToSleep(_ why: String) {
-    graceTimer?.invalidate(); graceTimer = nil
-    slept = true
-    setDisableSleep(false)
-    log("sleep now (\(why))")
-    pmset("sleepnow")
-}
-
-// ---------- 状态机：每个事件都重新评估一次 ----------
-
+var timer: Timer?
 func evaluate(_ trigger: String) {
-    if !lidClosed() {
-        if graceTimer != nil || slept { log("lid open (\(trigger)), timer reset") }
-        graceTimer?.invalidate(); graceTimer = nil
-        slept = false
-        setDisableSleep(true)
-        return
+    timer?.invalidate(); timer = nil
+    let time = now()
+    let wasManual = policy.manualUntil != nil
+    let action = policy.evaluate(now: time, lidClosed: lidClosed(), onAC: onAC())
+    if wasManual && policy.manualUntil == nil {
+        clearManualState()
+        log("manual awake expired; resuming automatic policy")
     }
-    if slept { return }
-    if !onAC() { goToSleep("on battery"); return }
-    if graceTimer == nil {
-        log("lid closed (\(trigger)), sleeping in \(Int(grace))s")
-        graceTimer = Timer.scheduledTimer(withTimeInterval: grace, repeats: false) { _ in
-            graceTimer = nil
-            goToSleep("grace expired")
+    var deadline = policy.nextDeadline
+    switch action {
+    case .awake:
+        if !setDisableSleep(true) { deadline = time + 5 }
+    case .sleep:
+        if setDisableSleep(false) && pmset("sleepnow") == 0 {
+            policy.didSleep()
+            deadline = nil
+            log("sleep requested (\(trigger))")
+        } else {
+            deadline = time + 5
+            log("sleep failed; retrying in 5s")
+        }
+    case .none:
+        break
+    }
+    if let end = deadline {
+        timer = Timer.scheduledTimer(withTimeInterval: max(0.01, end - now()), repeats: false) { _ in
+            evaluate("timer")
         }
     }
 }
 
-// ---------- 事件注册 ----------
+func startManual() {
+    let until = Date().addingTimeInterval(LidguardPolicy.manualSeconds)
+    let text = ISO8601DateFormatter().string(from: until) + "\n"
+    do { try Data(text.utf8).write(to: stateFile, options: .atomic) }
+    catch { log("cannot record manual awake deadline: \(error)"); return }
+    policy.startManual(now: now())
+    log("manual awake for 1800s, until \(text.trimmingCharacters(in: .whitespacesAndNewlines))")
+    evaluate("manual on")
+}
 
-// 1) 合盖/开盖：IOPMrootDomain general interest 消息
-//    kIOPMMessageClamshellStateChange = iokit_family_msg(sub_iokit_powermanagement, 0x100)
 let kClamshellStateChange: natural_t = 0xE003_4100
-
 let notifyPort = IONotificationPortCreate(kIOMainPortDefault)
 CFRunLoopAddSource(CFRunLoopGetMain(),
                    IONotificationPortGetRunLoopSource(notifyPort).takeUnretainedValue(),
@@ -106,25 +118,34 @@ let kr = IOServiceAddInterestNotification(notifyPort, rootDomain, "IOGeneralInte
     }, nil, &interestNotifier)
 guard kr == KERN_SUCCESS else { log("IOServiceAddInterestNotification failed: \(kr)"); exit(1) }
 
-// 2) 电源切换（插拔电源）
 let psSource = IOPSNotificationCreateRunLoopSource({ _ in evaluate("power source") }, nil).takeRetainedValue()
 CFRunLoopAddSource(CFRunLoopGetMain(), psSource, .defaultMode)
 
-// 3) 退出时恢复正常睡眠
-signal(SIGTERM, SIG_IGN)
-signal(SIGINT, SIG_IGN)
 var signalSources: [DispatchSourceSignal] = []
-for sig in [SIGTERM, SIGINT] {
+for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
+    signal(sig, SIG_IGN)
     let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
     s.setEventHandler {
-        pmset("-a", "disablesleep", "0")
-        log("exit, disablesleep -> 0")
-        exit(0)
+        switch sig {
+        case SIGUSR1:
+            startManual()
+        case SIGUSR2:
+            policy.endManual()
+            clearManualState()
+            log("manual awake cancelled; resuming automatic policy")
+            evaluate("manual off")
+        default:
+            clearManualState()
+            pmset("-a", "disablesleep", "0")
+            log("exit, disablesleep -> 0")
+            exit(0)
+        }
     }
     s.resume()
     signalSources.append(s)
 }
 
+clearManualState()
 log("start (GRACE=\(Int(grace))s)")
 evaluate("startup")
 RunLoop.main.run()

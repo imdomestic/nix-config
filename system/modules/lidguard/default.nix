@@ -5,6 +5,10 @@
   ...
 }: let
   cfg = config.services.lidguard;
+  awake = pkgs.writeShellApplication {
+    name = "lidguard-awake";
+    text = builtins.readFile ./awake.sh;
+  };
 in {
   options.services.lidguard = {
     enable = lib.mkEnableOption "lidguard lid-triggered sleep management";
@@ -24,14 +28,19 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    launchd.daemons.lidguard.serviceConfig = {
-      ProgramArguments = ["${cfg.package}/bin/lidguard"];
-      UserName = "root";
-      EnvironmentVariables.GRACE = toString cfg.graceSeconds;
-      RunAtLoad = true;
-      KeepAlive = true;
-      StandardOutPath = "/var/log/lidguard.log";
-      StandardErrorPath = "/var/log/lidguard.log";
+    environment.systemPackages = [awake];
+
+    launchd.daemons.lidguard = {
+      # `command` waits for the Nix volume; see docs/incidents.md#lidguard-startup.
+      command = "${cfg.package}/bin/lidguard";
+      serviceConfig = {
+        UserName = "root";
+        EnvironmentVariables.GRACE = toString cfg.graceSeconds;
+        RunAtLoad = true;
+        KeepAlive = true;
+        StandardOutPath = "/var/log/lidguard.log";
+        StandardErrorPath = "/var/log/lidguard.log";
+      };
     };
   };
 }
