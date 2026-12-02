@@ -28,7 +28,7 @@ case "$action" in
       echo 'Requested 30 minutes awake (including closed lid on battery).'
       echo 'Check with: lidguard-awake status'
     else
-      echo 'Returning to automatic policy; a closed lid on battery will sleep immediately.'
+      echo 'Releasing sleep inhibition; macOS decides whether to sleep. No sleep is requested.'
       /bin/launchctl kill SIGUSR2 system/org.nixos.lidguard
     fi
     ;;
@@ -37,7 +37,7 @@ case "$action" in
       IFS= read -r until </var/run/lidguard-awake-until
       printf 'Manual awake requested until %s (UTC).\n' "$until"
     else
-      echo 'Manual awake is off; automatic lid/power policy applies.'
+      echo 'Manual awake is off; normal macOS sleep behavior applies. No automatic lidguard timers.'
     fi
     ;;
 esac

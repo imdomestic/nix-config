@@ -1,18 +1,16 @@
-// Event-driven lid/power policy with a manual 30-minute awake override.
-// SIGUSR1 starts/renews the override; SIGUSR2 returns to the automatic policy.
-// Operations and startup failure: docs/services/lidguard.md.
+// Manual 30-minute sleep inhibition only; macOS owns all sleep decisions.
+// SIGUSR1 starts/renews the lease; SIGUSR2 cancels it. No lid/power monitoring.
+// Operations: docs/services/lidguard.md.
 
 import Darwin
 import Foundation
-import IOKit
-import IOKit.ps
 
 setvbuf(stdout, nil, _IOLBF, 0)
 guard geteuid() == 0 else { fputs("lidguard must run as root\n", stderr); exit(1) }
 
-let grace: TimeInterval = ProcessInfo.processInfo.environment["GRACE"].flatMap(Double.init) ?? 1800
 let stateFile = URL(fileURLWithPath: "/var/run/lidguard-awake-until")
-var policy = LidguardPolicy(graceSeconds: grace)
+var lease = AwakeLease()
+var timer: Timer?
 
 func log(_ msg: String) {
     let f = DateFormatter()
@@ -23,33 +21,19 @@ func log(_ msg: String) {
 // This clock includes sleep and is unaffected by wall-clock corrections.
 func now() -> TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
 
-let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-guard rootDomain != 0 else { log("IOPMrootDomain not found"); exit(1) }
-
-func lidClosed() -> Bool {
-    guard let v = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString,
-                                                  kCFAllocatorDefault, 0)?.takeRetainedValue()
-    else { return false }
-    return (v as? Bool) ?? false
-}
-
-func onAC() -> Bool {
-    let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
-    guard let type = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else { return true }
-    return (type as String) == "AC Power"
-}
-
 @discardableResult
 func pmset(_ args: String...) -> Int32 {
     let p = Process()
+    let done = DispatchSemaphore(value: 0)
     p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
     p.arguments = args
-    do { try p.run(); p.waitUntilExit(); return p.terminationStatus }
+    // Do not pump the main run loop while applying a change: signals must be serialized.
+    p.terminationHandler = { _ in done.signal() }
+    do { try p.run(); done.wait(); return p.terminationStatus }
     catch { log("pmset \(args) failed: \(error)"); return -1 }
 }
 
 var sleepDisabled: Bool? = nil
-@discardableResult
 func setDisableSleep(_ on: Bool) -> Bool {
     if sleepDisabled == on { return true }
     guard pmset("-a", "disablesleep", on ? "1" : "0") == 0 else {
@@ -63,63 +47,33 @@ func setDisableSleep(_ on: Bool) -> Bool {
 
 func clearManualState() { try? FileManager.default.removeItem(at: stateFile) }
 
-var timer: Timer?
-func evaluate(_ trigger: String) {
+func applyLease() {
     timer?.invalidate(); timer = nil
+    let wasActive = lease.until != nil
     let time = now()
-    let wasManual = policy.manualUntil != nil
-    let action = policy.evaluate(now: time, lidClosed: lidClosed(), onAC: onAC())
-    if wasManual && policy.manualUntil == nil {
-        clearManualState()
-        log("manual awake expired; resuming automatic policy")
-    }
-    var deadline = policy.nextDeadline
-    switch action {
-    case .awake:
-        if !setDisableSleep(true) { deadline = time + 5 }
-    case .sleep:
-        if setDisableSleep(false) && pmset("sleepnow") == 0 {
-            policy.didSleep()
-            deadline = nil
-            log("sleep requested (\(trigger))")
-        } else {
-            deadline = time + 5
-            log("sleep failed; retrying in 5s")
-        }
-    case .none:
-        break
-    }
+    let active = lease.isActive(now: time)
+    if wasActive && !active { log("manual awake expired; releasing sleep inhibition") }
+    let applied = setDisableSleep(active)
+    if !active && applied { clearManualState() }
+
+    var deadline = lease.until
+    if !applied { deadline = min(deadline ?? (time + 5), time + 5) }
     if let end = deadline {
         timer = Timer.scheduledTimer(withTimeInterval: max(0.01, end - now()), repeats: false) { _ in
-            evaluate("timer")
+            applyLease()
         }
     }
 }
 
 func startManual() {
-    let until = Date().addingTimeInterval(LidguardPolicy.manualSeconds)
+    let until = Date().addingTimeInterval(AwakeLease.seconds)
     let text = ISO8601DateFormatter().string(from: until) + "\n"
     do { try Data(text.utf8).write(to: stateFile, options: .atomic) }
     catch { log("cannot record manual awake deadline: \(error)"); return }
-    policy.startManual(now: now())
+    lease.start(now: now())
     log("manual awake for 1800s, until \(text.trimmingCharacters(in: .whitespacesAndNewlines))")
-    evaluate("manual on")
+    applyLease()
 }
-
-let kClamshellStateChange: natural_t = 0xE003_4100
-let notifyPort = IONotificationPortCreate(kIOMainPortDefault)
-CFRunLoopAddSource(CFRunLoopGetMain(),
-                   IONotificationPortGetRunLoopSource(notifyPort).takeUnretainedValue(),
-                   .defaultMode)
-var interestNotifier: io_object_t = 0
-let kr = IOServiceAddInterestNotification(notifyPort, rootDomain, "IOGeneralInterest",
-    { _, _, messageType, _ in
-        if messageType == kClamshellStateChange { evaluate("clamshell event") }
-    }, nil, &interestNotifier)
-guard kr == KERN_SUCCESS else { log("IOServiceAddInterestNotification failed: \(kr)"); exit(1) }
-
-let psSource = IOPSNotificationCreateRunLoopSource({ _ in evaluate("power source") }, nil).takeRetainedValue()
-CFRunLoopAddSource(CFRunLoopGetMain(), psSource, .defaultMode)
 
 var signalSources: [DispatchSourceSignal] = []
 for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
@@ -130,10 +84,9 @@ for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
         case SIGUSR1:
             startManual()
         case SIGUSR2:
-            policy.endManual()
-            clearManualState()
-            log("manual awake cancelled; resuming automatic policy")
-            evaluate("manual off")
+            lease.cancel()
+            log("manual awake cancelled; releasing sleep inhibition")
+            applyLease()
         default:
             clearManualState()
             pmset("-a", "disablesleep", "0")
@@ -145,7 +98,7 @@ for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
     signalSources.append(s)
 }
 
-clearManualState()
-log("start (GRACE=\(Int(grace))s)")
-evaluate("startup")
+// Discard any old lease and release a stale global inhibition after restart.
+log("start (manual only; no automatic sleep policy)")
+applyLease()
 RunLoop.main.run()
