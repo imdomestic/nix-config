@@ -14,9 +14,11 @@
 | home | [fendada Neovim](home/fendada-neovim.md), [Claude Code mods](home/claude-code-mods.md), [Ghostty cursor](ghostty-cursor.md), [Pi model pricing](home/pi-model-pricing.md), [Pi subagents](home/pi-subagents.md), [Rex](home/rex.md), [Safari MRU](safari-mru.md), [VS Code / Neovim](home/vscode-neovim.md) |
 | runbooks | [macOS VM](runbooks/macos-vm.md), [maxx backup](runbooks/maxx-backup.md), [QQ fixed primary](runbooks/qq-fixed-primary.md), [r6s](runbooks/r6s.md), [seraph Secure Boot](runbooks/seraph-secure-boot.md), [USB rescue](runbooks/usb-rescue.md) |
 
-Six docs stay at the top level although they belong in a folder: a source file
-that is copied into the Nix store names each one (`pkgs/agy-proxy/proxy.go`,
-`pkgs/cliproxy-rewind/model_relay.go`, the Ghostty shaders, `pkgs/safari-mru/main.m`,
+`agy-proxy.md` stays here to preserve fleet runbook and incident links; its
+source and protocol documentation live in [imdomestic/agy-proxy](https://github.com/imdomestic/agy-proxy).
+Five other docs stay at the top level although they belong in a folder: a source
+file that is copied into the Nix store names each one
+(`pkgs/cliproxy-rewind/model_relay.go`, the Ghostty shaders, `pkgs/safari-mru/main.m`,
 the `minecraft/` sources, `scripts/vfio-probe/linux-guest.sh`). Moving one means
 editing that comment, which rebuilds the package, and for `minecraft/` changes
 the image tag and rolls out the servers.

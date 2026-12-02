@@ -11,9 +11,14 @@
 # 这些 host 是带 overlay 的(flake/builders/systems.nix 叠了 nur,modules/nix.nix
 # 还有一层),换个 pkgs 实例 callPackage 出来的 drv hash 可能对不上 —— 那样推上去
 # 的缓存一条都命不中,CI 白跑。
-{config, ...}: let
+{
+  config,
+  inputs,
+  ...
+}: let
   nixos = config.flake.nixosConfigurations;
   darwin = config.flake.darwinConfigurations;
+  agyProxy = cfg: (cfg.pkgs.extend inputs.agy-proxy.overlays.default).agy-proxy;
   font = cfg: cfg.pkgs.callPackage ../../pkgs/recursive-mono-cascadia-italic {};
   templarDroidspacesKernel = cfg: cfg.pkgs.callPackage ../../pkgs/templar-droidspaces-kernel {};
 in {
@@ -29,11 +34,11 @@ in {
       # 原生 ARM64 构建入口；只产出 Android Image，不是 NixOS kernelPackages。
       templar-droidspaces-kernel = templarDroidspacesKernel nixos.rpi4;
       cliproxy-rewind = nixos.gizmo.config.services.cliproxy.rewind.package;
-      agy-proxy = nixos.gizmo.pkgs.callPackage ../../pkgs/agy-proxy {};
+      agy-proxy = nixos.gizmo.config.services.agy-proxy.package;
     };
     x86_64-linux = {
       bonsai-convert-env = nixos.seraph.pkgs.callPackage ../../pkgs/bonsai-convert-env {};
-      agy-proxy = nixos.taipan.pkgs.callPackage ../../pkgs/agy-proxy {};
+      agy-proxy = agyProxy nixos.taipan;
       vfio-igd-rom = nixos."268v".config.my.windowsVM.igdROM;
       # 在 taipan 等 x86_64 Linux 主机上通过 LLVM 构建 ARM64 Android 内核。
       templar-droidspaces-kernel = templarDroidspacesKernel nixos.taipan;
@@ -43,7 +48,7 @@ in {
     aarch64-darwin = {
       recursive-mono-cascadia-italic = font darwin.praxic;
       safari-mru = darwin.praxic.pkgs.callPackage ../../pkgs/safari-mru {};
-      agy-proxy = darwin.praxic.pkgs.callPackage ../../pkgs/agy-proxy {};
+      agy-proxy = agyProxy darwin.praxic;
     };
     # x86_64-darwin(hackintosh)没进来:macos-13 runner 正在退役,而且 26.05
     # 是 nixpkgs 最后一个支持 x86_64-darwin 的版本,不值得为它单开一条流水线。

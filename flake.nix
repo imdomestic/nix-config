@@ -18,6 +18,10 @@
       url = "git+https://github.com/imdomestic/vex?ref=dev";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    agy-proxy = {
+      url = "github:imdomestic/agy-proxy";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     # Darwin systems and homes build from this one: nixos-26.05 only waits for
     # Linux, so its commits are often not built for darwin (lib/nixpkgs-for.nix).

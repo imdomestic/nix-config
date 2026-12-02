@@ -35,6 +35,26 @@
         "type": "github"
       }
     },
+    "agy-proxy": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796204344,
+        "narHash": "sha256-k45kN/QhMTEHs44+lhR53MoGgqxxy+u3bEni9PDu/V8=",
+        "owner": "imdomestic",
+        "repo": "agy-proxy",
+        "rev": "58452e1cd403702843af66178c1ead4714056aa8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "imdomestic",
+        "repo": "agy-proxy",
+        "type": "github"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -1672,6 +1692,7 @@
     "root": {
       "inputs": {
         "NixVirt": "NixVirt",
+        "agy-proxy": "agy-proxy",
         "defaulx": "defaulx",
         "deploy-rs": "deploy-rs",
         "determinate": "determinate",
