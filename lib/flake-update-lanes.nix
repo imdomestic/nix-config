@@ -6,15 +6,14 @@
   # Release branches: their maintainers promise no breaking changes.
   release = [
     "nixpkgs"
-    "nixpkgs-darwin"
     "home-manager"
     "nix-darwin"
     "nixvim"
-    "system-manager"
   ];
   # Third-party branches with no such promise.
   rolling = [
     "nixpkgs-unstable"
+    "system-manager"
     "nixos-hardware"
     "sops-nix"
     "disko"

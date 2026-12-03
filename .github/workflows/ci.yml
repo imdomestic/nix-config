@@ -105,10 +105,6 @@ jobs:
           # 每个 home 配置一条,当前 22 条。
           named 'options\.json'
 
-          # hackintosh。26.05 是最后一个支持 x86_64-darwin 的 nixpkgs,
-          # flake.nix 的 packages 输出里已经记过这件事。
-          x86_64-darwin
-
           # 来自 inputs.noctalia 的 nixosModule。溯源(2026-08-12 实测):只有
           # taipan / gpd / encore 报,而 x470 同样是 base+desktop 却不报 —— 三者与
           # x470 的唯一差别就是 externalModules 里的 noctalia。单独求值

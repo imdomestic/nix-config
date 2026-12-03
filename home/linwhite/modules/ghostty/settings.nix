@@ -5,7 +5,7 @@
   ...
 }: let
   gui = config.programs.ghostty.enable;
-  darwin = pkgs.stdenv.isDarwin;
+  darwin = pkgs.stdenv.hostPlatform.isDarwin;
 in {
   imports = [../flat-white/ghostty.nix];
   # aegis 未装 Homebrew cask，使用原生 HM package 安装官方 macOS 二进制。

@@ -120,7 +120,7 @@ in {
           python = ["ruff"];
           nix = ["alejandra"];
         }
-        // lib.optionalAttrs pkgs.stdenv.isDarwin {swift = ["swiftformat"];};
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {swift = ["swiftformat"];};
       format_on_save = {
         timeout_ms = 500;
         lsp_format = "fallback";
@@ -140,7 +140,7 @@ in {
         python = ["ruff"];
         haskell = ["hlint"];
       }
-      // lib.optionalAttrs pkgs.stdenv.isDarwin {swift = ["swiftlint"];};
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {swift = ["swiftlint"];};
   };
   autoGroups.lint.clear = true;
 }

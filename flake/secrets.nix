@@ -26,7 +26,7 @@
 
   # Readers of everything not narrowed below.
   admins =
-    [(on "hank" "hackintosh") (on "hank" "praxic") (on "hank" "wsl")]
+    [(on "hank" "praxic") (on "hank" "wsl")]
     ++ lib.attrValues users.hank.ageKeys
     ++ [(own "linwhite" "personal") (own "fendada" "personal") (own "kenneth" "personal")];
 

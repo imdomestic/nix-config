@@ -78,11 +78,11 @@
   };
 
   # Keep reboot diagnostics on the SD card, but cap the journal footprint.
-  services.journald.extraConfig = ''
-    SystemMaxUse=128M
-    SystemMaxFileSize=16M
-    RuntimeMaxUse=32M
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "128M";
+    SystemMaxFileSize = "16M";
+    RuntimeMaxUse = "32M";
+  };
   my.dae.logLevel = "warn";
 
   # Builds run on r6s; don't scan nix-daemon twice a minute here.

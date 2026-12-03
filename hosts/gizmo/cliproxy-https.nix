@@ -36,7 +36,7 @@ in {
     # MagicDNS does not answer public SOA queries; see docs/incidents.md#gaoji-acme-inner-soa.
     dnsResolver = "1.1.1.1:53";
     environmentFile = config.sops.templates."cliproxy-acme.env".path;
-    extraLegoFlags = ["--dns.propagation-wait" "120s"];
+    extraLegoFlags = ["--dns.propagation.wait" "120s"];
     group = "nginx";
   };
 

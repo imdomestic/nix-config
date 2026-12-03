@@ -4,7 +4,7 @@
   config,
   ...
 }: let
-  isDarwin = pkgs.stdenv.isDarwin;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 in {
   imports = [
     ./modules/tmux.nix

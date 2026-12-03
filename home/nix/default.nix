@@ -44,7 +44,7 @@
 
   home.sessionVariables = {
     ZDOTDIR =
-      if pkgs.stdenv.isDarwin
+      if pkgs.stdenv.hostPlatform.isDarwin
       then "/Users/nix/.config/zsh"
       else "/home/nix/.config/zsh";
   };

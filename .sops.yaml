@@ -7,7 +7,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/encore-vex-github-(private-key|client-secret)$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -21,7 +20,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/encore-acme\.env$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -35,7 +33,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/tank-max\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -57,7 +54,6 @@ creation_rules:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -79,7 +75,6 @@ creation_rules:
           - age1ctfjwk8fkfuxq9rrsuenmqtx8l3jx5rt4hujvh525pgruxs69fls4qtj7z # fendada (personal)
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -99,7 +94,6 @@ creation_rules:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -109,7 +103,6 @@ creation_rules:
   - path_regex: 'secrets/clients/hysteria-gizmo\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -124,7 +117,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/encore\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -138,7 +130,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/gizmo\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -151,7 +142,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/h310\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -164,7 +154,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/h610\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -177,7 +166,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/r2s\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -190,7 +178,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/r5s\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -203,7 +190,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/r6s\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -216,7 +202,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/rpi4\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -235,7 +220,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/taipan\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -248,7 +232,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/tank\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -261,7 +244,6 @@ creation_rules:
   - path_regex: 'secrets/hosts/tokyo\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
@@ -274,7 +256,6 @@ creation_rules:
   - path_regex: 'secrets/.*\.yaml$'
     key_groups:
       - age:
-          - age1xeeg8yu74aqn5x0vzevsuxmsd4nem3cfw2gjwc82ke4mjvep3pxq5p99lh # hank@hackintosh
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)

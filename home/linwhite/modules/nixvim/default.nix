@@ -13,11 +13,11 @@ in {
   imports = [./base.nix ./theme.nix];
 
   programs.nixvim = {
-    extraPlugins = lib.optionals pkgs.stdenv.isDarwin [
+    extraPlugins = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs-unstable.vimPlugins.im-select-nvim
     ];
 
-    extraConfigLua = lib.optionalString pkgs.stdenv.isDarwin ''
+    extraConfigLua = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
       require("im_select").setup({
         default_im_select = "com.apple.keylayout.ABC",
         default_command = "im-select",

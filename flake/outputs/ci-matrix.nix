@@ -5,9 +5,7 @@
 #
 # 所以这里给的是**规则**而不是名单:
 #   kind == "home"   跳过 —— 那几台只有 home 配置,没有 system 可以 build
-#   x86_64-darwin    跳过 —— 没有可用 runner(macos-13 正在退役,而且 26.05 是
-#                    nixpkgs 最后一个支持 x86_64-darwin 的版本)。hackintosh
-#                    走的就是这条,而不是被人忘在名单外。
+#   没有 runner 的 system 跳过(runners 里没有它)。
 #
 # 新加一台机器只要它有 system 配置,下一次 CI 就自动带上它。
 {

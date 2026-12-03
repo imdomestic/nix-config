@@ -97,7 +97,7 @@ in {
           dnsProvider = "cloudflare";
           dnsResolver = "1.1.1.1:53";
           environmentFile = "/run/gaoji-acme.env";
-          extraLegoFlags = ["--dns.propagation-wait" "120s"];
+          extraLegoFlags = ["--dns.propagation.wait" "120s"];
           group = "nginx";
           reloadServices = ["nginx.service"];
         };

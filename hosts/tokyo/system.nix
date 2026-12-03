@@ -153,7 +153,7 @@ in {
       reloadServices = ["derper.service"];
 
       # Keep the proven DNS-01 propagation delay; see docs/incidents.md#dae-breaks-lego-dns01.
-      extraLegoFlags = ["--dns.propagation-wait" "120s"];
+      extraLegoFlags = ["--dns.propagation.wait" "120s"];
     };
   };
 

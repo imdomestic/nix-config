@@ -45,7 +45,7 @@ system/modules/         # NixOS and nix-darwin modules side by side
 system/installers/      # the x86_64-rescue image
 home/<account>/         # user.nix (table entry), default.nix, <host>.nix; profiles/ (shell,
                         # interactive, dev, gui-<platform>); modules/ for what they import
-lib/                    # data and helpers modules import: nixpkgs-registry pins, nixpkgs-for, wg*, model tables
+lib/                    # data and helpers modules import: nixpkgs-registry pins, wg*, model tables
 pkgs/                   # local packages
 secrets/                # sops files: secrets.yaml, hosts/<host>.yaml, clients/
 scripts/                # check-* scripts behind the just recipes, plus model/bench tooling
@@ -255,7 +255,7 @@ Home Manager module options** (`programs.*`, `services.*`, etc.).
 
 ### Neovim: nixvim only
 
-Neovim is configured with **nixvim** (flake input, pinned to the `nixos-26.05`
+Neovim is configured with **nixvim** (flake input, pinned to the `nixos-26.11`
 branch). Each account's nixvim lives in its own directory:
 `home/hank/modules/nixvim/` is Hank's terminal baseline (`default.nix`),
 with `vscode.nix` for VS Code and `editing.nix` shared by both.
@@ -593,7 +593,7 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
 
 - `.github/workflows/ci.yml` runs `nix flake check`, then dry-builds one job per
   host from the flake's `ciMatrix` output: every registry host with a system
-  configuration (`kind != "home"`), except `x86_64-darwin`, which has no runner.
+  configuration (`kind != "home"`) whose system has a runner.
   x86_64-linux runs on `ubuntu-latest`, aarch64-linux on native
   `ubuntu-24.04-arm`, darwin on `macos-latest`. A new host joins CI on its own;
   never hand-copy a host list into the workflow. It also fails if `.sops.yaml`
@@ -683,13 +683,11 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
   refs on purpose. The `flake = inputs.nixpkgs` shorthand resolves to
   `type = "path"`, which leaks a machine-local `path:/nix/store/...` entry into
   the flake.lock of any project whose input reads `nixpkgs.url = "nixpkgs"`.
-- **Darwin builds from a different nixpkgs.** `nixpkgs` is `nixos-26.05` (Linux),
-  `nixpkgs-darwin` is `nixpkgs-26.05-darwin`. nix-darwin follows `nixpkgs-darwin`,
-  and `lib/nixpkgs-for.nix` chooses by platform for homes and registry pins. So
-  `inputs.nixpkgs` inside a module is the Linux one; use the `pkgs` you are
-  given. `nixpkgs-unstable` tracks the nixpkgs-unstable branch, not
-  nixos-unstable, because that branch waits for both platforms. Why:
-  `docs/decisions.md#nixpkgs-darwin`.
+- **One nixpkgs for every platform, and it is not `nixos-*`.** `nixpkgs` tracks
+  the `nixpkgs-26.11` channel, which waits for Hydra's Linux and darwin builds
+  alike but not for the NixOS tests; `nixpkgs-unstable` tracks nixpkgs-unstable
+  for the same reason. There is no `nixpkgs-26.11-darwin`. Why:
+  `docs/decisions.md#nixpkgs-single`.
 - **A system switch does not activate any home.** Adding a package to `home/`
   and running `just switch` changes nothing. Run `just home` (or
   `just hm <host> <user>`).

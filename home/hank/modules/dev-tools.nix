@@ -6,19 +6,12 @@
   config,
   system,
   ...
-}: let
-  # 26.05 的 nom 2.2.0 遇到 Determinate Nix 3.23 起的新 activity 类型(10113)直接退出
-  # (nix-output-monitor#320);unstable 打了补丁。Determinate 只在 Mac 上。
-  nixOutputMonitor =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then pkgs-unstable.nix-output-monitor
-    else pkgs.nix-output-monitor;
-in {
+}: {
   home.packages = with pkgs;
     [
       # Nix configuration and deployment
       just
-      nixOutputMonitor
+      nix-output-monitor
       sops
       nil
       alejandra
@@ -32,7 +25,7 @@ in {
       lua51Packages.lua
       lua51Packages.luarocks
       ruff
-      # ty 还是 0.0.x beta,发版很密;26.05 停在 0.0.38,落后上游几十个版本。
+      # ty 还是 0.0.x beta,发版很密;stable 跟不上上游。
       pkgs-unstable.ty
       typst
       tinymist
@@ -153,8 +146,6 @@ in {
 
   programs.nh = {
     enable = true;
-    # nh 把自己的 nom 放在 PATH 最前面,得换掉它带的那个。
-    package = pkgs.nh.override {nix-output-monitor = nixOutputMonitor;};
     clean.enable = false;
     clean.extraArgs = "--keep-since 4d --keep 3";
     flake = "${config.home.homeDirectory}/.config/nix-config";

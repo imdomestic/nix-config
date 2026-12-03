@@ -3,7 +3,7 @@
   pkgs,
   ...
 }: let
-  isDarwin = pkgs.stdenv.isDarwin;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   dotfiles = ./modules/dotfiles;
 in {
   imports = [

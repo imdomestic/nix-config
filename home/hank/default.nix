@@ -275,6 +275,8 @@ in {
 
   programs.nushell = {
     enable = true;
+    # HM 26.11 的新默认;stateVersion 还是 26.05,所以显式写上。
+    loadSessionVariables = true;
     shellAliases = {
       # --- JJ (Jujutsu) ---
       jdesc = "jj desc";
@@ -766,7 +768,7 @@ in {
         unset _hm_keymap
       ''
       # 只有 zsh 才有的部分;brew 的 PATH 和变量在下面的 home.sessionPath / sessionVariables。
-      (lib.optionalString pkgs.stdenv.isDarwin ''
+      (lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
         source ~/.orbstack/shell/init.zsh 2>/dev/null || :
         alias matlabcli="/Applications/MATLAB_R2025a.app/bin/matlab -nodesktop -nosplash"
         fpath=("${brewPrefix}/share/zsh/site-functions" $fpath)
@@ -864,21 +866,21 @@ in {
     }
     # 这就是 `brew shellenv` 的输出,写成常量:eval 它每开一个 shell 要 fork 两次
     # (~55ms),它调的 path_helper 还会把 /usr/bin 顶到 nix 前面。
-    // lib.optionalAttrs pkgs.stdenv.isDarwin {
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       HOMEBREW_PREFIX = brewPrefix;
       HOMEBREW_CELLAR = "${brewPrefix}/Cellar";
       HOMEBREW_REPOSITORY = brewPrefix;
       INFOPATH = "${brewPrefix}/share/info:\${INFOPATH:-}";
     }
-    // lib.optionalAttrs (pkgs.stdenv.isDarwin && config.my.host.inChina) {
+    // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin && config.my.host.inChina) {
       HOMEBREW_BOTTLE_DOMAIN = "https://mirror.sjtu.edu.cn/homebrew-bottles";
     };
 
   # 这几个目录不是每台机器都有(.moon / .ghcup / .cargo 在这台 mac 上就没有),
   # 不存在的 PATH 项只是每次查找多一次 stat,留着比按 host 分叉省事。
   home.sessionPath =
-    lib.optional (pkgs.stdenv.isDarwin && pkgs.stdenv.isAarch64) "/opt/homebrew/opt/rustup/bin"
-    ++ lib.optionals pkgs.stdenv.isDarwin ["${brewPrefix}/bin" "${brewPrefix}/sbin"]
+    lib.optional (pkgs.stdenv.hostPlatform.isDarwin && pkgs.stdenv.isAarch64) "/opt/homebrew/opt/rustup/bin"
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin ["${brewPrefix}/bin" "${brewPrefix}/sbin"]
     ++ [
       "${config.home.homeDirectory}/.moon/bin"
       "${config.home.homeDirectory}/.ghcup/bin"

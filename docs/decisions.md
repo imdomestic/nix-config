@@ -11,6 +11,52 @@
 
 ---
 
+## 2026-12-04 · 26.11 起只有一份 nixpkgs,跟 nixpkgs-26.11 {#nixpkgs-single}
+
+`nixpkgs` 这个 input 跟 `nixpkgs-26.11` 频道,NixOS、nix-darwin、所有 home 和
+registry 钉的 nixpkgs 都用它;`nixpkgs-darwin` 和 `lib/nixpkgs-for.nix` 删了。
+取代 [#nixpkgs-darwin](#nixpkgs-darwin) 的两份 nixpkgs。
+
+**26.11 没有 `nixpkgs-26.11-darwin`。** 不是 Hydra 还没建,是没开:NixOS/infra
+的 `channels.nix` 里 26.11 只有 `nixos-26.11`、`nixos-26.11-small`、`nixpkgs-26.11`
+(NixOS/infra#1316、#1317),Hydra 上也没有 `nixpkgs:nixpkgs-26.11-darwin` 这个
+jobset。起因是 NixOS/nixpkgs#574420(2026-11-14):`release.nix` 的 `tested` 改成对
+所有受支持平台(x86_64-linux、aarch64-linux、aarch64-darwin)都卡频道,单独的 darwin
+频道就多余了。release notes、发布帖里都没提,26.11 自己的 `CONTRIBUTING.md` 还写着
+`nixpkgs-YY.MM-darwin`。
+
+**为什么能合成一份。** 当初分开的理由是 darwin jobset 一个 Linux job 都不建、求值
+又慢。现在 `nixpkgs:release-26.11` 一个 jobset 同时建三个平台,约 9 小时求值一次。
+
+**为什么不是全跟 `nixos-26.11`。** 它背后是另一个 jobset(`nixos:release-26.11`),
+求值的提交和 nixpkgs 那个对不上:12-04 看两边的求值,nixos 的 11 次里只有 2 个提交
+nixpkgs jobset 也求过,当时 nixos-26.11 的头 `ddb397f` 就没有。跟它,Mac 又回到
+本地编 nodejs 的老问题。
+
+**代价。** NixOS 系统不再由上游约 100 个 NixOS 测试把关(boot、firewall、acme、
+containers……),只剩 flake-updater 每晚对变化主机跑的 fleet VM 测试。Linux 也要等
+darwin:darwin 的 tested 挂了,Linux 的修复一起卡住。
+
+---
+
+## 2026-12-04 · hackintosh 退役 {#hackintosh-retired}
+
+hackintosh 是仓库里唯一的 x86_64-darwin,而 nixpkgs 26.11 把这个平台整个去掉了,
+一碰 stdenv 就 throw;26.05 在 2026-12-31 停止支持。机器本身早就不用了(见
+[#macos-vm](#macos-vm))。删了 `hosts/hackintosh/`、`flake/secrets.nix` 里
+hank@hackintosh 这个 admin 读者(随后 `sops updatekeys`)、`system/modules/ssh/keys.nix`
+里标着 hackintosh 的那把全舰队信任的 key,以及 CI 里为它留的例外。没有 `sops rotate`:
+旧密文用它的 key 仍能打开,要真正吊销得另做。
+
+---
+
+## 2026-12-04 · desktop profile 不再开 PipeWire 的 JACK {#no-pipewire-jack}
+
+`services.pipewire.jack.enable` 在 26.11 弃用:它靠 `LD_LIBRARY_PATH` 把 JACK 库换成
+PipeWire 的,全局生效。车队里没有在用的 JACK 程序;要用时拿 `pw-jack` 包一下。
+
+---
+
 ## 2026-12-03 · aegis 只按电源适配器和手动计时禁睡，不自动要求休眠 {#lidguard-ac-or-manual}
 
 用户要求连接电源适配器时无条件禁睡，不论盖子、外屏、闲置或是否正在充电；这条没有时限，
@@ -260,6 +306,8 @@ max 这一个部件,连同它起的 VM。
 - 要嵌套 KVM,只能在 tank 上构建;11-19 在这份 lock 下(内核 6.18.63)连构建跑了 13 分钟,通过。
 
 ## 2026-11-17 · darwin 用 nixpkgs-26.05-darwin,Linux 留在 nixos-26.05 {#nixpkgs-darwin}
+
+26.11 起不再适用:只有一份 nixpkgs,见 [#nixpkgs-single](#nixpkgs-single)。
 
 darwin 的系统(nix-darwin 的 `inputs.nixpkgs.follows`)、darwin 上的 home 和
 registry 钉的 nixpkgs(`lib/nixpkgs-for.nix`)都来自 `nixpkgs-darwin` 这个 input,

@@ -83,12 +83,12 @@ in {
 
   # 保护 eMMC 颗粒 + 本地重启诊断：本地 eMMC 只持久化 notice/warning/err，5 分钟批量落盘一次，
   # 再经 systemd-journal-upload 推到 tank。上传读的是落盘的 journal，所以 info 及以下哪儿都不留。
-  services.journald.extraConfig = ''
-    Storage=persistent
-    MaxLevelStore=notice
-    SyncIntervalSec=5m
-    SystemMaxUse=100M
-  '';
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    MaxLevelStore = "notice";
+    SyncIntervalSec = "5m";
+    SystemMaxUse = "100M";
+  };
 
   services.journald.upload = {
     enable = true;

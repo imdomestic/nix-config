@@ -1,6 +1,6 @@
 {
   config,
-  pkgs-unstable,
+  pkgs,
   ...
 }: {
   imports = [
@@ -58,8 +58,8 @@
     nixosVmBasedLinuxBuilder = {
       enable = true;
       # Virtualization.framework instead of QEMU: x86_64-linux through Rosetta,
-      # and the only way to a guest /dev/kvm. Only nixpkgs-unstable has it.
-      package = pkgs-unstable.darwin.linux-builder-vz;
+      # and the only way to a guest /dev/kvm.
+      package = pkgs.darwin.linux-builder-vz;
       systems = ["aarch64-linux" "x86_64-linux"];
       supportedFeatures = ["kvm" "nixos-test" "benchmark" "big-parallel"];
       config.virtualisation = {

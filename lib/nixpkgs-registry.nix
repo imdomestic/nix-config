@@ -10,14 +10,12 @@
 # A github ref carrying rev + narHash pins exactly as hard, still resolves
 # offline out of the fetcher cache, and stays portable.
 #
-# `nixpkgs` is the one this platform builds from (./nixpkgs-for.nix), so on a
-# Mac `nix run nixpkgs#x` hits the same cache as its home.
 {
   inputs,
   system,
 }: let
   lib = inputs.nixpkgs.lib;
-  nixpkgs = import ./nixpkgs-for.nix inputs system;
+  inherit (inputs) nixpkgs;
 
   githubRef = flake: {
     type = "github";

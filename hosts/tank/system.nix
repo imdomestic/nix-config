@@ -80,10 +80,6 @@
   # 限制同时构建的 derivation 数量；单个构建使用 Nix 默认的全部逻辑核。
   nix.settings.max-jobs = 6;
 
-  # 26.05 里 systemd initrd 已经是默认（这行是 no-op），但显式钉住：多设备 bcachefs
-  # 当根不能走 script initrd —— 那条路径只等设备列表里的第一块盘
-  # （nixpkgs tasks/filesystems/bcachefs.nix 的 firstDevice），默认翻回去就起不来了。
-  boot.initrd.systemd.enable = true;
   boot.initrd.supportedFilesystems = ["bcachefs"];
 
   # 救援用的 initrd sshd。tank 没有 IPMI，而 `ssh tank` 走的是 tailscale——
@@ -264,6 +260,8 @@
   };
 
   services.nginx = {
+    # dav_ext_methods(下面 /public/、/private/ 的 PROPFIND)不再默认编进 nginx。
+    additionalModules = [pkgs.nginxModules.dav];
     enable = true;
 
     recommendedGzipSettings = true;
@@ -585,11 +583,9 @@
 
   systemd.nspawn."debian-guest" = {
     enable = true;
-    execConfig = {
-      Boot = true;
-    };
-    networkConfig = {
-      Bridge = "br-lan";
+    settings = {
+      Exec.Boot = true;
+      Network.Bridge = "br-lan";
     };
   };
 
@@ -740,7 +736,6 @@
   # 接收来自全 fleet(如 gizmo 等低功耗单板)的远程 systemd journal 日志，按主机归档在 14T 存储上
   services.journald.remote = {
     enable = true;
-    listen = "http";
     port = 19532;
     settings.Remote.SplitMode = "host";
   };

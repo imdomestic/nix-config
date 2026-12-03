@@ -172,10 +172,10 @@ in {
     avahi = {
       enable = true;
       openFirewall = true;
-      publish = {
-        enable = true;
-        addresses = true;
-        workstation = true;
+      settings.publish = {
+        disable-publishing = false;
+        publish-addresses = true;
+        publish-workstation = true;
       };
     };
     # GNOME 优先用 Intel 渲染，但不能忽略 NVIDIA：HDMI 接在独显上。

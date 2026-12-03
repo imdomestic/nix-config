@@ -7,7 +7,7 @@
   # Shader source is a GPU program asset; Ghostty configuration stays in settings.
   shader = pkgs.writeText "neovide-cursor.glsl" ''
     #define PIXIE_Y_SIGN ${
-      if pkgs.stdenv.isDarwin
+      if pkgs.stdenv.hostPlatform.isDarwin
       then "1.0"
       else "-1.0"
     }

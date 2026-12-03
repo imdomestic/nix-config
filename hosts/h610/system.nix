@@ -419,10 +419,11 @@ in {
     # 去验(LE 在境外,那里没有 dae)。120s 是拿 LE staging 实测过的。
     # 根因和证据见 docs/incidents.md#dae-breaks-lego-dns01。
     #
-    # 别改成 `dnsPropagationCheck = false`:它展开成
-    # --dns.propagation-disable-ans,是把检查整个取消而不是换一种做法 —— lego
+    # 别改成 `dnsAuthoritativePropagationCheck = false`:它展开成
+    # --dns.propagation.disable-ans,是把检查整个取消而不是换一种做法 —— lego
     # 建完记录 2 秒就让 LE 去验,记录还没生效 → NXDOMAIN。两个标志还互斥。
-    defaults.extraLegoFlags = ["--dns.propagation-wait" "120s"];
+    # (lego 5 起是 --dns.propagation.wait,旧的 -wait 写法直接报未知参数。)
+    defaults.extraLegoFlags = ["--dns.propagation.wait" "120s"];
   };
 
   security.acme.certs."tailscale.imdomestic.com" = {

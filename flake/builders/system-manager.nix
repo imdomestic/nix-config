@@ -26,7 +26,7 @@
         in
           lib.optional (builtins.pathExists f) f);
       inherit (sysman) overlays;
-      extraSpecialArgs = {
+      specialArgs = {
         inherit inputs;
         inherit (host) system;
         "pkgs-unstable" = import inputs.nixpkgs-unstable {

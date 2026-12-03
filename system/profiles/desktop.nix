@@ -14,7 +14,6 @@
   services.pipewire = {
     enable = lib.mkDefault true;
     pulse.enable = lib.mkDefault true;
-    jack.enable = lib.mkDefault true;
   };
 
   services.printing.enable = lib.mkDefault true;

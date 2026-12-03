@@ -22,10 +22,10 @@
       url = "github:imdomestic/agy-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    # Darwin systems and homes build from this one: nixos-26.05 only waits for
-    # Linux, so its commits are often not built for darwin (lib/nixpkgs-for.nix).
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    # Every platform builds from this one, NixOS included: nixpkgs-26.11 waits for
+    # Hydra's Linux and darwin builds, nixos-26.11 only for Linux and the NixOS
+    # tests (docs/decisions.md#nixpkgs-single).
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -36,17 +36,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # nixpkgs-unstable, not nixos-unstable: it waits for Hydra's Linux and darwin
-    # builds alike, and this is only used as a package set (docs/decisions.md#nixpkgs-darwin).
+    # builds alike, and this is only used as a package set (docs/decisions.md#nixpkgs-single).
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     nix-index-database.url = "github:nix-community/nix-index-database";
     nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-darwin = {
-      url = "github:lnl7/nix-darwin/nix-darwin-26.05";
-      # darwinSystem takes lib and pkgs from here, so this is what moves every
-      # darwin system onto nixpkgs-darwin.
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      url = "github:lnl7/nix-darwin/nix-darwin-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
@@ -72,14 +70,15 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     system-manager = {
-      # 必须钉在和 nixpkgs 同一个 release 分支上:main 跟的是 nixos-unstable,
-      # 它会在求值时直接 throw 拒绝配一个 26.05 的 nixpkgs。
-      url = "github:numtide/system-manager/release-26.05";
+      # 跟 main:它跟 nixos-unstable,只在开出 release 分支后才有对应 26.11 的分支,
+      # 而 26.11 时没有开(2026-12-04)。main 接受 26.11 的 nixpkgs,哪天不接受了,
+      # updater 求值会失败、不推送。
+      url = "github:numtide/system-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -114,7 +113,7 @@
     };
 
     nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
+      url = "github:nix-community/nixvim/nixos-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

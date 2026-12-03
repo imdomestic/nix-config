@@ -7,7 +7,7 @@
 `flake.nix` 的 `agy-proxy` input 跟随本仓库的 nixpkgs；`hosts/gizmo/system.nix` 直接加载
 `inputs.agy-proxy.nixosModules.agy-proxy`，主机配置仍在 `hosts/gizmo/agy-proxy.nix`。
 `packages.<system>.agy-proxy` 保留 aarch64-linux、x86_64-linux、aarch64-darwin 三个平台的
-构建/缓存入口，使用各宿主的 pkgs（Darwin 仍用 nixpkgs-darwin）。更新程序时只运行
+构建/缓存入口，使用各宿主的 pkgs。更新程序时只运行
 `nix flake update agy-proxy`，不要顺便移动其他 inputs；系统部署仍是另一次明确授权的操作。
 
 当前 pin 的 0.8.2 保留 CLI 1.5.22 的完整 UA/build，修复 0.8.1 错加

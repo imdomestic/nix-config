@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  isLinux = pkgs.stdenv.isLinux;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
   # package = null 的意思是"配置文件照常下发,但别装 ghostty 本体":
   #   - darwin 上它由 homebrew 装

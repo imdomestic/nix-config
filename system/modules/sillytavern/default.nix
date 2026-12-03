@@ -225,7 +225,21 @@ in {
   services.sillytavern = {
     enable = true;
     # Keep conditional-use providers out of discovery and hand-entered generation.
-    package = pkgs.sillytavern.overrideAttrs (old: {
+    # Pinned to 1.18.0 (26.05's) until the bootstrap REST schemas are checked
+    # against a newer one; see the assertion above.
+    package = pkgs.sillytavern.overrideAttrs (final: old: {
+      version = "1.18.0";
+      src = pkgs.fetchFromGitHub {
+        owner = "SillyTavern";
+        repo = "SillyTavern";
+        tag = final.version;
+        hash = "sha256-1FDqbV+t9JF93aTgy7Hnwe4lCJZHooHw0J3zOsCZWDA=";
+      };
+      npmDeps = pkgs.fetchNpmDeps {
+        name = "sillytavern-${final.version}-npm-deps";
+        inherit (final) src;
+        hash = "sha256-jDySPn354gh1gFI8I2apGmXDxOz4d4STfJX+iFVFhdg=";
+      };
       patches = (old.patches or []) ++ [./exclude-conditional-models.patch];
     });
     port = 8001;
