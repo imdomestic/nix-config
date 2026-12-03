@@ -321,8 +321,6 @@
     networkmanager.enable = false;
     useDHCP = false;
     useNetworkd = true;
-    # 不用 r5s 下发的 DNS，原因见下面 br-lan 的 UseDNS。
-    nameservers = ["1.1.1.1" "8.8.8.8"];
     nftables.enable = true;
     # **firewall 的所有设置都写在这一个块里。** 别在文件别处再写
     # `networking.firewall.xxx = ...` —— 那样就有了两个 networking 定义,
@@ -382,11 +380,6 @@
         DHCP = "yes";
         IPv6AcceptRA = true;
       };
-      # r5s 下发的 DNS 是它自己的 resolved（再转运营商），新域名常要 5–40 秒，
-      # 尤其 AAAA。发往公网 DNS 的查询会被 r5s 的 dae 接管并按域名分流，
-      # 20ms 左右返回，所以不用下发的，直接用下面的公网 DNS。
-      dhcpV4Config.UseDNS = false;
-      ipv6AcceptRAConfig.UseDNS = false;
       # Tailscale (--accept-routes) puts r5s's advertised 192.168.20.0/24 into
       # table 52 at rule priority 5270, hijacking local LAN/gateway traffic
       # (including k3s CoreDNS -> 192.168.20.1) into tailscale0. Keep local
