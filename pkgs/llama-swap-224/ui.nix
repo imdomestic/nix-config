@@ -1,9 +1,7 @@
 {
   llama-swap,
-
   buildNpmPackage,
 }:
-
 buildNpmPackage (finalAttrs: {
   pname = "${llama-swap.pname}-ui";
   inherit (llama-swap) version src;
@@ -21,7 +19,9 @@ buildNpmPackage (finalAttrs: {
     rm -rf $out/lib
   '';
 
-  meta = (removeAttrs llama-swap.meta [ "mainProgram" ]) // {
-    description = "${llama-swap.meta.description} - UI";
-  };
+  meta =
+    (removeAttrs llama-swap.meta ["mainProgram"])
+    // {
+      description = "${llama-swap.meta.description} - UI";
+    };
 })
