@@ -63,7 +63,7 @@ class MountTests(unittest.TestCase):
             target = Path(directory) / "mount"
             target.mkdir(mode=0o700)
             inode = target.stat().st_ino
-            smb.prepare_mountpoint(target)
+            self.assertTrue(smb.prepare_mountpoint(target))
             self.assertEqual(target.stat().st_ino, inode)
 
     def test_netfs_0111_directory_is_repaired(self):
@@ -115,8 +115,7 @@ class MountTests(unittest.TestCase):
     def test_missing_directory_is_not_created_by_user_agent(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "missing"
-            with self.assertRaises(FileNotFoundError):
-                smb.prepare_mountpoint(target)
+            self.assertFalse(smb.prepare_mountpoint(target))
             self.assertFalse(target.exists())
 
     def test_shortcut_conflict_is_preserved(self):
@@ -195,13 +194,38 @@ class MountTests(unittest.TestCase):
         foundation = SimpleNamespace(NSURL=url)
         with patch.dict(sys.modules, {"NetFS": netfs, "Security": security, "Foundation": foundation}), \
                 patch.object(smb, "mount_table", side_effect=[[], [GOOD]]), \
-                patch.object(smb, "prepare_mountpoint"):
+                patch.object(smb, "prepare_mountpoint", return_value=True):
             smb.mount_worker("seraph", "seraph-linwhite", TARGET)
         args = netfs.NetFSMountURLSync.call_args.args
         self.assertEqual(args[1], url.fileURLWithPath_.return_value)
         url.fileURLWithPath_.assert_called_once_with(str(TARGET))
         self.assertEqual(args[5], {netfs.kNetFSMountAtMountDirKey: True})
         self.assertNotIn(netfs.kNetFSSoftMountKey, args[5])
+
+    def test_missing_mountpoint_lets_netfs_create_it(self):
+        netfs, security, url = MagicMock(), MagicMock(), MagicMock()
+        security.errSecSuccess = 0
+        security.SecItemCopyMatching.return_value = (0, b"not-a-real-password")
+        netfs.NetFSMountURLSync.return_value = (0, [str(TARGET)])
+        with patch.dict(sys.modules, {"NetFS": netfs, "Security": security, "Foundation": SimpleNamespace(NSURL=url)}), \
+                patch.object(smb, "mount_table", side_effect=[[], [GOOD]]), \
+                patch.object(smb, "prepare_mountpoint", return_value=False):
+            smb.mount_worker("seraph", "seraph-linwhite", TARGET)
+        args = netfs.NetFSMountURLSync.call_args.args
+        self.assertIsNone(args[1])
+        self.assertEqual(args[5], {})
+        url.fileURLWithPath_.assert_not_called()
+
+    def test_netfs_automatic_suffix_is_reported_not_accepted(self):
+        netfs, security = MagicMock(), MagicMock()
+        security.errSecSuccess = 0
+        security.SecItemCopyMatching.return_value = (0, b"not-a-real-password")
+        netfs.NetFSMountURLSync.return_value = (0, [str(OTHER.path)])
+        with patch.dict(sys.modules, {"NetFS": netfs, "Security": security, "Foundation": MagicMock()}), \
+                patch.object(smb, "mount_table", side_effect=[[], [OTHER]]), \
+                patch.object(smb, "prepare_mountpoint", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "手动迁回"):
+                smb.mount_worker("seraph", "seraph-linwhite", TARGET)
 
     def test_eexist_requires_verified_mount_not_blind_success(self):
         netfs, security = MagicMock(), MagicMock()

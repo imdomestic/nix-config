@@ -70,8 +70,11 @@ def validate_shortcut(shortcut, target):
 
 
 def prepare_mountpoint(target):
-    # /Volumes belongs to root; nix-darwin creates missing directories at activation.
-    info = target.lstat()
+    # NetFS can create a missing /Volumes entry even though the user cannot.
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return False
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
         raise RuntimeError(f"挂载目录不是当前用户拥有的真实目录：{target}")
     if getattr(info, "st_flags", 0) or info.st_mode & 0o022:
@@ -88,6 +91,7 @@ def prepare_mountpoint(target):
         if repaired:
             target.chmod(0o111)
         raise
+    return True
 
 
 def probe(command, timeout):
@@ -160,14 +164,14 @@ def mount_worker(server, share, target):
     # Recheck after Keychain access; Finder is not covered by our process lock.
     if locate(mount_table(), server, share, target):
         return
-    prepare_mountpoint(target)
+    target_exists = prepare_mountpoint(target)
     status, paths = NetFS.NetFSMountURLSync(
         NSURL.URLWithString_(f"smb://linwhite@{server}/{share}"),
-        NSURL.fileURLWithPath_(str(target)),
+        NSURL.fileURLWithPath_(str(target)) if target_exists else None,
         "linwhite",
         bytes(data).decode(),
         {NetFS.kNAUIOptionKey: NetFS.kNAUIOptionNoUI},
-        {NetFS.kNetFSMountAtMountDirKey: True},
+        {NetFS.kNetFSMountAtMountDirKey: True} if target_exists else {},
         None,
     )
     if status not in (0, errno.EEXIST):
