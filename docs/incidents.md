@@ -6,10 +6,11 @@
 
 ## 2026-12-03 · Rex 更新后 linwhite 的面板变成灰色实底 {#rex-pane-transparency}
 
-Aegis 上的 Rex 从 snapshot 2177 升到 2258 后，Flat White 终端面板不再透出背景。
-旧版的玻璃面板说明是「忽略主题背景」，新版改成「混合主题背景」；linwhite 的主题背景
-正是 `#323232`。新版高级外观的窗口透明度默认为 0%。关闭界面主题染色并未改变面板的
-实底，截图中大面积仍是 `#323232`；误导点是将界面染色和终端面板透明度当成同一个开关。
+Aegis 上的 Rex 更新到 snapshot 2258 后，Flat White 终端面板不再透出背景。缓存中的旧版
+2177 玻璃面板说明是「忽略主题背景」，2258 改成「混合主题背景」；但缓存不能证明更新前
+运行的恰好是 2177。linwhite 的主题背景正是 `#323232`，新版高级外观的窗口透明度默认为
+0%。关闭界面主题染色并未改变面板实底，截图中大面积仍是 `#323232`；误导点是将界面染色
+和终端面板透明度当成同一个开关。
 
 在 Rex 设置中启用 Developer → Experimental Features → Advanced appearance，再启用
 Interface → Appearance → Advanced customization，将 Transparency 设为 30%。这是沿用
