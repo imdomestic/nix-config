@@ -4,6 +4,23 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-04 · r5s 的 test 切换半途崩溃，PPPoE 停了没再拨 {#r5s-switch-panic-ppp}
+
+升 26.11 时经 Tailscale SSH 对 r5s 跑
+`systemd-run --wait --pipe … switch-to-configuration test`。02:32:02 切换按
+「单元变了」停掉 `pppd-telecom`,接着重启 tailscaled;Tailscale SSH 就住在
+tailscaled 里，会话随之断开，`--pipe` 接着的 stdout 成了断管。02:32:23
+switch-to-configuration 以 101 退出(Rust 打印到断管时 panic),还没走到「启动
+单元」那一步，所以 PPPoE 一直没重拨,r5s 和它后面的 tank 掉线五小时，直到现场断电
+重启回到旧的启动项。
+
+误导点：一开始以为是 26.11 本身在 r5s 上起不来网，因此决定以后路由器只用 boot。
+其实新系统根本没完整激活过；切换的输出没进 journal(给了管道),要从
+`nixos-2611-test.service` 的退出码 101 和 tailscaled 停止的时刻对出来。教训：远程
+切换不要把输出接回 SSH 会话(不加 `--pipe`,让它进 journal),经 Tailscale SSH 时
+尤其如此；路由器做 test 前先放一个定时 reboot 当保险(启动项仍是旧代),确认联网后
+再取消。
+
 ## 2026-12-03 · encore SMB 卸载后固定挂载目录消失 {#smb-missing-mountpoint}
 
 aegis 的 encore 共享在 16:55 已从挂载表消失，16:57 起自动挂载报
