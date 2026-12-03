@@ -73,7 +73,13 @@
       mprocs
 
       pandoc
-      ffmpeg-full
+      # whisper-cpp pulls in llama-cpp 1.0.0, whose test-quant-type-selection
+      # fails on aarch64-darwin in 26.11, so Hydra has no binary for it there.
+      (
+        if stdenv.hostPlatform.isDarwin
+        then ffmpeg-full.override {withWhisper = false;}
+        else ffmpeg-full
+      )
       yq-go
       jq
       posting
