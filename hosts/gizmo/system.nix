@@ -397,7 +397,6 @@ in {
   sops.secrets."xray/peers/r2s/short_id" = {};
 
   services.xray.enable = true;
-  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
@@ -410,21 +409,18 @@ in {
       # (30/30 建连成功、零握手错误)才推平其余几台。
       aliyun = "www.aliyun.com";
 
-      interconn = tag: address: port: serverName: uuid: publicKey: shortId: {
+      # VLESS reverse 只接受简化写法(id/flow 写在 settings 顶层),写进 vnext 会被拒。
+      # 从 portal 经这条连接回来的请求,以 reverseTag 为 inbound tag 进本机路由。
+      interconn = tag: address: port: serverName: uuid: publicKey: shortId: reverseTag: {
         inherit tag;
         protocol = "vless";
-        settings.vnext = [
-          {
-            inherit address port;
-            users = [
-              {
-                id = uuid;
-                flow = "xtls-rprx-vision";
-                encryption = "none";
-              }
-            ];
-          }
-        ];
+        settings = {
+          inherit address port;
+          id = uuid;
+          flow = "xtls-rprx-vision";
+          encryption = "none";
+          reverse.tag = reverseTag;
+        };
         streamSettings = {
           network = "tcp";
           security = "reality";
@@ -440,7 +436,8 @@ in {
         interconn "interconn-${host}" address port serverName
         s."xray/peers/${host}/uuid"
         s."xray/peers/${host}/public_key"
-        s."xray/peers/${host}/short_id";
+        s."xray/peers/${host}/short_id"
+        "bridge-${host}";
 
       # rpi4 不在这里 —— 2026-09-01 它从 portal 改成了第二个 bridge(悉尼
       # 出口),不再有公网入口可拨。理由见 docs/decisions.md#rpi4-portal-to-bridge。
@@ -451,13 +448,6 @@ in {
           loglevel = "warning";
           access = "none";
         };
-
-        reverse.bridges =
-          map (h: {
-            tag = "bridge-${h}";
-            domain = "reverse-${h}.hank.internal";
-          })
-          hosts;
 
         outbounds = [
           (peer "h610" "h610.imdomestic.com" 1444 aliyun)
@@ -471,23 +461,14 @@ in {
           }
         ];
 
-        routing.rules =
-          # 每条隧道的控制信道:发往该 portal 内部域名的流量回到它自己那条 outbound
-          map (h: {
+        # 经隧道进来的流量一律从本机直出 —— 这就是日本出口
+        routing.rules = [
+          {
             type = "field";
-            inboundTag = ["bridge-${h}"];
-            domain = ["full:reverse-${h}.hank.internal"];
-            outboundTag = "interconn-${h}";
-          })
-          hosts
-          ++ [
-            # 其余经隧道进来的流量一律从本机直出 —— 这就是日本出口
-            {
-              type = "field";
-              inboundTag = map (h: "bridge-${h}") hosts;
-              outboundTag = "out";
-            }
-          ];
+            inboundTag = map (h: "bridge-${h}") hosts;
+            outboundTag = "out";
+          }
+        ];
       };
   };
 

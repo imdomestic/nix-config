@@ -332,7 +332,6 @@
   sops.secrets."xray/client_in2_uuid" = {};
   sops.secrets."xray/client_in2_short_id" = {};
   services.xray.enable = true;
-  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
@@ -374,16 +373,9 @@
       builtins.toJSON {
         log.loglevel = "warning";
 
-        reverse.portals = [
-          {
-            tag = "portal-r2s";
-            domain = "reverse-r2s.hank.internal";
-          }
-        ];
-
         inbounds = [
           (vlessIn "interconn2" 2444
-            [(vision s."xray/interconn2_uuid")]
+            [(vision s."xray/interconn2_uuid" // {reverse.tag = "portal-r2s";})]
             (reality aliyun s."xray/reality_private_key" s."xray/interconn2_short_id"))
 
           (vlessIn "client-in2" 54322
@@ -401,7 +393,7 @@
         routing.rules = [
           {
             type = "field";
-            inboundTag = ["interconn2" "client-in2"];
+            inboundTag = ["client-in2"];
             outboundTag = "portal-r2s";
           }
         ];

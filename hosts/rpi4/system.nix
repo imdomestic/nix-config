@@ -205,7 +205,6 @@
   sops.secrets."xray/peers/tokyo/short_id" = {};
 
   services.xray.enable = true;
-  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
@@ -215,21 +214,18 @@
 
       aliyun = "www.aliyun.com";
 
-      interconn = tag: address: port: serverName: uuid: publicKey: shortId: {
+      # VLESS reverse 只接受简化写法(id/flow 写在 settings 顶层),写进 vnext 会被拒。
+      # 从 portal 经这条连接回来的请求,以 reverseTag 为 inbound tag 进本机路由。
+      interconn = tag: address: port: serverName: uuid: publicKey: shortId: reverseTag: {
         inherit tag;
         protocol = "vless";
-        settings.vnext = [
-          {
-            inherit address port;
-            users = [
-              {
-                id = uuid;
-                flow = "xtls-rprx-vision";
-                encryption = "none";
-              }
-            ];
-          }
-        ];
+        settings = {
+          inherit address port;
+          id = uuid;
+          flow = "xtls-rprx-vision";
+          encryption = "none";
+          reverse.tag = reverseTag;
+        };
         streamSettings = {
           network = "tcp";
           security = "reality";
@@ -245,7 +241,8 @@
         interconn "interconn-${host}" address port serverName
         s."xray/peers/${host}/uuid"
         s."xray/peers/${host}/public_key"
-        s."xray/peers/${host}/short_id";
+        s."xray/peers/${host}/short_id"
+        "bridge-${host}";
 
       # 只有这两台。其余几台 portal 的 ddns-go 只发 AAAA,而悉尼这条线没有
       # IPv6 —— 拨不过去,加进来只会得到一条一直重试的死链。
@@ -253,15 +250,6 @@
     in
       builtins.toJSON {
         log.loglevel = "warning";
-
-        # 域名后缀 `-au` 是这条隧道和 gizmo 那条的唯一区分。portal 侧按域名把
-        # 连接分派给不同的 portal tag,两边**必须一字不差**。
-        reverse.bridges =
-          map (h: {
-            tag = "bridge-${h}";
-            domain = "reverse-${h}-au.hank.internal";
-          })
-          hosts;
 
         outbounds = [
           (peer "h610" "h610.imdomestic.com" 1445 aliyun)
@@ -272,23 +260,14 @@
           }
         ];
 
-        routing.rules =
-          # 每条隧道的控制信道:发往该 portal 内部域名的流量回到它自己那条 outbound
-          map (h: {
+        # 经隧道进来的流量一律从本机直出 —— 这就是悉尼出口
+        routing.rules = [
+          {
             type = "field";
-            inboundTag = ["bridge-${h}"];
-            domain = ["full:reverse-${h}-au.hank.internal"];
-            outboundTag = "interconn-${h}";
-          })
-          hosts
-          ++ [
-            # 其余经隧道进来的流量一律从本机直出 —— 这就是悉尼出口
-            {
-              type = "field";
-              inboundTag = map (h: "bridge-${h}") hosts;
-              outboundTag = "out";
-            }
-          ];
+            inboundTag = map (h: "bridge-${h}") hosts;
+            outboundTag = "out";
+          }
+        ];
       };
   };
 

@@ -321,7 +321,6 @@
   sops.secrets."xray/client_in2_uuid" = {};
   sops.secrets."xray/client_in2_short_id" = {};
   services.xray.enable = true;
-  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
@@ -365,17 +364,10 @@
       builtins.toJSON {
         log.loglevel = "debug";
 
-        reverse.portals = [
-          {
-            tag = "portal-r5s";
-            domain = "reverse-r5s.hank.internal";
-          }
-        ];
-
         inbounds = [
           # gizmo 的 bridge 拨进来的新落点(Step 4 切换)。
           (vlessIn "interconn2" 2444
-            [(vision s."xray/interconn2_uuid")]
+            [(vision s."xray/interconn2_uuid" // {reverse.tag = "portal-r5s";})]
             (reality aliyun s."xray/reality_private_key" s."xray/interconn2_short_id"))
 
           # 自己用的新入口,凭据与老的完全无关。
@@ -395,7 +387,7 @@
         routing.rules = [
           {
             type = "field";
-            inboundTag = ["interconn2" "client-in2"];
+            inboundTag = ["client-in2"];
             outboundTag = "portal-r5s";
           }
         ];

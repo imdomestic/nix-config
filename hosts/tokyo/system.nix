@@ -259,7 +259,6 @@ in {
   # DynamicUser + LoadCredential:systemd 先以 root 读取渲染结果,再投给动态用户,
   # 所以 root-only 的 /run/secrets/rendered 够用。
   services.xray.enable = true;
-  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
@@ -303,24 +302,10 @@ in {
       builtins.toJSON {
         log.loglevel = "warning";
 
-        # 两条反向隧道,两个 portal。domain 是它们唯一的区分。
-        reverse.portals = [
-          {
-            tag = "portal-tokyo";
-            # gizmo 的 bridge-tokyo 注册的就是这个域名,两边必须一字不差。
-            domain = "reverse-tokyo.hank.internal";
-          }
-          # rpi4(悉尼)。它没有公网入口,所以由它拨进来。
-          {
-            tag = "portal-tokyo-au";
-            domain = "reverse-tokyo-au.hank.internal";
-          }
-        ];
-
         inbounds = [
           # gizmo 的 bridge 拨进来的新落点(Step 4 切换)。
           (vlessIn "interconn2" 3444
-            [(vision s."xray/interconn2_uuid")]
+            [(vision s."xray/interconn2_uuid" // {reverse.tag = "portal-tokyo";})]
             (reality aliyun s."xray/reality_private_key" s."xray/interconn2_short_id"))
 
           # 自己用的新入口,凭据与老的完全无关。
@@ -331,7 +316,7 @@ in {
           # ↓ 悉尼出口。端口取 +1 / +2,和上面日本那套错开。
           # rpi4 的 bridge 拨进来的落点。
           (vlessIn "interconn-au" 3445
-            [(vision s."xray/interconn_au_uuid")]
+            [(vision s."xray/interconn_au_uuid" // {reverse.tag = "portal-tokyo-au";})]
             (reality aliyun s."xray/reality_private_key" s."xray/interconn_au_short_id"))
 
           # 自己用:想从悉尼出网时连这个口。
@@ -349,17 +334,17 @@ in {
 
         # 入口决定出口:前两个进日本那条隧道,后两个进悉尼那条。
         #
-        # 每条规则都必须同时收下 interconn-* 和 client-*:前者是 bridge 拨进来
-        # 的控制信道(目的地正是 portal 的内部域名),后者是真正的用户流量。
+        # interconn-* 不进路由:bridge 拨进来的连接带着 reverse 用户,由 VLESS
+        # 直接接成隧道;portal-* 这个 outbound 也是它连上之后才出现的。
         routing.rules = [
           {
             type = "field";
-            inboundTag = ["interconn2" "client-in2"];
+            inboundTag = ["client-in2"];
             outboundTag = "portal-tokyo";
           }
           {
             type = "field";
-            inboundTag = ["interconn-au" "client-au"];
+            inboundTag = ["client-au"];
             outboundTag = "portal-tokyo-au";
           }
         ];

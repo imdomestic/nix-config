@@ -11,6 +11,29 @@
 
 ---
 
+## 2026-12-04 · xray 隧道改用 VLESS Reverse Proxy,不再有 reverse.portals/bridges {#xray-vless-reverse}
+
+7 台隧道主机(portal:h610、tokyo、r5s、r6s、r2s;bridge:gizmo、rpi4)的
+`reverse.portals` / `reverse.bridges` 和 `reverse-<h>[-au].hank.internal` 这些
+域名都删了。26.11 带的 xray 26.11.9 拒绝旧写法("legacy reverse has been removed and
+migrated to VLESS Reverse Proxy"),rpi4 升 26.11 后 xray 直接起不来。
+
+现在的形状:
+
+- **portal:** bridge 用的那个 client 带 `reverse.tag = "portal-<h>[-au]"`。这个
+  client 只能建隧道,不能当普通代理用;`portal-*` 这个 outbound 在 bridge 连上后才
+  出现,路由只把 `client-*` / `friends-in` 送过去,`interconn-*` 不再进路由。
+- **bridge:** 每个 portal 一条 VLESS outbound,必须用简化写法(`id`、`flow` 写在
+  `settings` 顶层,写在 `vnext` 里会被拒),带 `reverse.tag = "bridge-<h>"`;从隧道
+  回来的请求以这个 inbound tag 进路由,一律走 `out`。
+
+日本和悉尼两条隧道原来靠域名后缀 `-au` 区分,现在靠 portal 上不同的 inbound 和
+UUID(`interconn2` / `interconn-au`)区分:同一个 UUID 的所有连接会被当成同一个
+reverse outbound 随机挑选,两台 bridge 共用一个 UUID 就会把两个出口混在一起。
+
+**没有留旧写法的过渡。** 新旧两端不互通,但 xray 26.3.27(26.05)已经支持新写法,
+所以还没升 26.11 的 portal 也能直接换配置;一条隧道两端都换完它就通。
+
 ## 2026-12-04 · 26.11 起只有一份 nixpkgs,跟 nixpkgs-26.11 {#nixpkgs-single}
 
 `nixpkgs` 这个 input 跟 `nixpkgs-26.11` 频道,NixOS、nix-darwin、所有 home 和
