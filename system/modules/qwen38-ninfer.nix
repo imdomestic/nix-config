@@ -311,7 +311,7 @@ in {
 
     services.llama-swap = {
       enable = true;
-      package = pkgs.llama-swap.overrideAttrs (old: {
+      package = (pkgs.callPackage ../../pkgs/llama-swap-224/package.nix {}).overrideAttrs (old: {
         patches =
           (old.patches or [])
           ++ [

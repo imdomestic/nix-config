@@ -211,7 +211,7 @@ in {
       bonsai.models;
     services.llama-swap = {
       enable = true;
-      package = pkgs.llama-swap.overrideAttrs (old: {
+      package = (pkgs.callPackage ../../pkgs/llama-swap-224/package.nix {}).overrideAttrs (old: {
         patches = (old.patches or []) ++ [../../scripts/patches/llama-swap-parameter-defaults.patch];
       });
       listenAddress = "127.0.0.1";
