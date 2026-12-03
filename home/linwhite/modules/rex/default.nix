@@ -173,6 +173,10 @@ in {
   };
 
   targets.darwin.defaults."com.superlogical.rex" = {
+    # 新版玻璃面板会混入主题背景；见 docs/incidents.md#rex-pane-transparency。
+    "Workspace.experiments.isAdvancedAppearanceEnabled" = true;
+    "Workspace.usesAdvancedCustomization" = true;
+    "Workspace.windowTransparencyPercent" = builtins.floor ((1.0 - last ghostty.background-opacity) * 100 + 0.5);
     "Workspace.darkThemeID" = themeId;
     "Workspace.terminalFontName" = lib.head fonts;
     "Workspace.terminalFallbackFontNames" = lib.tail fonts;

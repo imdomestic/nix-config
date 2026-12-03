@@ -4,6 +4,19 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-03 · Rex 更新后 linwhite 的面板变成灰色实底 {#rex-pane-transparency}
+
+Aegis 上的 Rex 从 snapshot 2177 升到 2258 后，Flat White 终端面板不再透出背景。
+旧版的玻璃面板说明是「忽略主题背景」，新版改成「混合主题背景」；linwhite 的主题背景
+正是 `#323232`。新版高级外观的窗口透明度默认为 0%。关闭界面主题染色并未改变面板的
+实底，截图中大面积仍是 `#323232`；误导点是将界面染色和终端面板透明度当成同一个开关。
+
+在 Rex 设置中启用 Developer → Experimental Features → Advanced appearance，再启用
+Interface → Appearance → Advanced customization，将 Transparency 设为 30%。这是沿用
+linwhite 的 Ghostty 70% 不透明度，不声称与旧玻璃材质完全一致。设置后面板的大面积像素
+发生变化，主题染色与原主题均保留；不需重启 Rex 或服务器。Home Manager 以 Ghostty 的
+不透明度计算 Rex 透明百分比，并持久化上述三个原生偏好。新版实验性外观未来可能变化。
+
 ## 2026-12-03 · agy-proxy 把内部项目当成 quota project，模型请求返回 403 {#agy-consumer-quota-project}
 
 将 agy-proxy 升到 0.8.1 后，用户先完成了 Google 要求的账号验证，`loadCodeAssist` 已能返回
