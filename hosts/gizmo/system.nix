@@ -397,6 +397,7 @@ in {
   sops.secrets."xray/peers/r2s/short_id" = {};
 
   services.xray.enable = true;
+  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {

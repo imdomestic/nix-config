@@ -259,6 +259,7 @@ in {
   # DynamicUser + LoadCredential:systemd 先以 root 读取渲染结果,再投给动态用户,
   # 所以 root-only 的 /run/secrets/rendered 够用。
   services.xray.enable = true;
+  services.xray.package = pkgs.callPackage ../../pkgs/xray-26.3/package.nix {}; # legacy reverse
   services.xray.settingsFile = config.sops.templates."xray-config.json".path;
 
   sops.templates."xray-config.json" = {
