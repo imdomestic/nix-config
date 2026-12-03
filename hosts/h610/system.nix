@@ -539,24 +539,10 @@ in {
           };
         };
 
-        # 两条反向隧道,两个 portal。domain 是它们唯一的区分 —— 对面那台
-        # bridge 注册的名字必须和这里一字不差。
-        reverse.portals = [
-          {
-            tag = "portal-h610";
-            domain = "reverse-h610.hank.internal";
-          }
-          # rpi4(悉尼)。它没有公网入口,所以由它拨进来。
-          {
-            tag = "portal-h610-au";
-            domain = "reverse-h610-au.hank.internal";
-          }
-        ];
-
         inbounds = [
           # gizmo 的 bridge 拨进来的新落点(Step 4 切换)。
           (vlessIn "interconn2" 1444
-            [(vision s."xray/interconn2_uuid")]
+            [(vision s."xray/interconn2_uuid" // {reverse.tag = "portal-h610";})]
             (reality s."xray/interconn2_short_id"))
 
           # 自己用:dae 的 im 组换到这里(Step 2)。不带 email,不计量不限额。
@@ -571,7 +557,7 @@ in {
           # ↓ 悉尼出口。端口取 +1 / +2,和上面日本那套错开。
           # rpi4 的 bridge 拨进来的落点。
           (vlessIn "interconn-au" 1445
-            [(vision s."xray/interconn_au_uuid")]
+            [(vision s."xray/interconn_au_uuid" // {reverse.tag = "portal-h610-au";})]
             (reality s."xray/interconn_au_short_id"))
 
           # 自己用:想从悉尼出网时连这个口。
@@ -589,18 +575,17 @@ in {
 
         # 入口决定出口:前三个进日本那条隧道,后两个进悉尼那条。
         #
-        # 每条规则都必须同时收下 interconn-* 和 client-*:前者是 bridge 拨进来
-        # 的控制信道(目的地正是 portal 的内部域名),后者是真正的用户流量。
-        # 少收一个,隧道要么建不起来,要么建起来了没人用。
+        # interconn-* 不进路由:bridge 拨进来的连接带着 reverse 用户,由 VLESS
+        # 直接接成隧道;portal-* 这个 outbound 也是它连上之后才出现的。
         routing.rules = [
           {
             type = "field";
-            inboundTag = ["interconn2" "client-in2" "friends-in"];
+            inboundTag = ["client-in2" "friends-in"];
             outboundTag = "portal-h610";
           }
           {
             type = "field";
-            inboundTag = ["interconn-au" "client-au"];
+            inboundTag = ["client-au"];
             outboundTag = "portal-h610-au";
           }
         ];
