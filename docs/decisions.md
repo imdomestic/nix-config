@@ -11,6 +11,18 @@
 
 ---
 
+## 2026-12-03 · aegis 只按电源适配器和手动计时禁睡，不自动要求休眠 {#lidguard-ac-or-manual}
+
+用户要求连接电源适配器时无条件禁睡，不论盖子、外屏、闲置或是否正在充电；这条没有时限，
+手动 `off` 也不覆盖它。电池供电时只有手动开启的 30 分钟计时禁睡，计时不因插拔电源而续期。
+在适配器连接期间到期也只清掉手动计时，不解除适配器禁睡；之后拔电不会复活过期的计时。
+
+旧的「合盖等 30 分钟后强制睡眠」已造成工作中断，见 `docs/incidents.md#lidguard-forced-sleep`，
+不再恢复。拔电、手动计时到期或取消，只在没有其他禁睡理由时交回 macOS，从不主动 sleepnow、
+锁屏或另起自动倒计时。操作见 `docs/services/lidguard.md`。
+
+---
+
 ## 2026-12-01 · pi 和 fx 里没有 Gemini {#pi-no-gemini}
 
 **hank、linwhite、fendada 的 pi 和 hank 的 fx 都不接 agy-proxy。** agy-proxy 的一个账号

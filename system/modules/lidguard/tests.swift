@@ -39,4 +39,26 @@ expect(!lease.isActive(now: 5000), "delayed callback/wake still respects the dea
 lease = AwakeLease()
 expect(!lease.isActive(now: 0), "daemon restart never resumes a lease")
 
-print("lidguard: \(checks) manual lease checks passed")
+lease = AwakeLease()
+expect(lease.shouldInhibitSleep(now: 0, adapterConnected: true), "AC startup inhibits sleep immediately")
+expect(lease.until == nil, "AC protection never starts a manual countdown")
+expect(lease.shouldInhibitSleep(now: 100_000, adapterConnected: true), "AC protection never times out")
+expect(!lease.shouldInhibitSleep(now: 100_001, adapterConnected: false), "unplugging without a lease releases inhibition")
+
+lease.start(now: 100)
+expect(lease.shouldInhibitSleep(now: 100, adapterConnected: false), "manual lease protects battery operation")
+expect(lease.shouldInhibitSleep(now: 200, adapterConnected: true), "plugging in preserves manual protection")
+expect(lease.until == 1900, "plugging in never renews the manual deadline")
+expect(lease.shouldInhibitSleep(now: 300, adapterConnected: false), "unplugging keeps an unexpired manual lease")
+expect(lease.until == 1900, "unplugging never renews the manual deadline")
+expect(lease.shouldInhibitSleep(now: 1900, adapterConnected: true), "manual expiry must not disable AC protection")
+expect(lease.until == nil, "manual lease expires even while on AC")
+expect(!lease.shouldInhibitSleep(now: 1901, adapterConnected: false), "unplugging must not resurrect an expired lease")
+
+lease.start(now: 100)
+lease.cancel()
+expect(lease.shouldInhibitSleep(now: 200, adapterConnected: true), "off must not disable AC protection")
+expect(lease.until == nil, "off still cancels the manual timer while on AC")
+expect(!lease.shouldInhibitSleep(now: 201, adapterConnected: false), "unplugging after off returns to macOS")
+
+print("lidguard: \(checks) manual lease and AC policy checks passed")

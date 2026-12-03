@@ -12,4 +12,10 @@ struct AwakeLease {
         cancel()
         return false
     }
+
+    mutating func shouldInhibitSleep(now: TimeInterval, adapterConnected: Bool) -> Bool {
+        // Expire the lease even on AC, so unplugging cannot resurrect an expired timer.
+        let manual = isActive(now: now)
+        return adapterConnected || manual
+    }
 }

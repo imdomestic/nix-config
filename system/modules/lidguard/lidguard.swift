@@ -1,14 +1,17 @@
-// Manual 30-minute sleep inhibition only; macOS owns all sleep decisions.
-// SIGUSR1 starts/renews the lease; SIGUSR2 cancels it. No lid/power monitoring.
+// Inhibit sleep whenever an AC adapter is attached, or a manual 30-minute lease is active.
+// SIGUSR1 starts/renews the lease; SIGUSR2 cancels only the lease. Never request sleep.
 // Operations: docs/services/lidguard.md.
 
 import Darwin
 import Foundation
+import IOKit.ps
 
 setvbuf(stdout, nil, _IOLBF, 0)
 guard geteuid() == 0 else { fputs("lidguard must run as root\n", stderr); exit(1) }
 
 let stateFile = URL(fileURLWithPath: "/var/run/lidguard-awake-until")
+let adapterStateFile = URL(fileURLWithPath: "/var/run/lidguard-ac-connected")
+var reportedAdapter: Bool?
 var lease = AwakeLease()
 var timer: Timer?
 
@@ -20,6 +23,10 @@ func log(_ msg: String) {
 
 // This clock includes sleep and is unaffected by wall-clock corrections.
 func now() -> TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
+
+func adapterConnected() -> Bool {
+    IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() != nil
+}
 
 @discardableResult
 func pmset(_ args: String...) -> Int32 {
@@ -47,14 +54,25 @@ func setDisableSleep(_ on: Bool) -> Bool {
 
 func clearManualState() { try? FileManager.default.removeItem(at: stateFile) }
 
+func recordAdapter(_ connected: Bool) {
+    guard reportedAdapter != connected else { return }
+    do {
+        try Data((connected ? "1\n" : "0\n").utf8).write(to: adapterStateFile, options: .atomic)
+        reportedAdapter = connected
+        log("AC adapter \(connected ? "connected" : "disconnected")")
+    } catch { log("cannot record AC adapter state: \(error)") }
+}
+
 func applyLease() {
     timer?.invalidate(); timer = nil
     let wasActive = lease.until != nil
     let time = now()
-    let active = lease.isActive(now: time)
-    if wasActive && !active { log("manual awake expired; releasing sleep inhibition") }
-    let applied = setDisableSleep(active)
-    if !active && applied { clearManualState() }
+    let connected = adapterConnected()
+    let inhibited = lease.shouldInhibitSleep(now: time, adapterConnected: connected)
+    if wasActive && lease.until == nil { log("manual awake expired; AC adapter rule still applies") }
+    let applied = setDisableSleep(inhibited)
+    recordAdapter(connected)
+    if lease.until == nil && applied { clearManualState() }
 
     var deadline = lease.until
     if !applied { deadline = min(deadline ?? (time + 5), time + 5) }
@@ -75,6 +93,14 @@ func startManual() {
     applyLease()
 }
 
+guard let powerSource = IOPSNotificationCreateRunLoopSource({ _ in applyLease() }, nil)?.takeRetainedValue()
+else {
+    pmset("-a", "disablesleep", "0")
+    log("cannot register power-source notifications")
+    exit(1)
+}
+CFRunLoopAddSource(CFRunLoopGetMain(), powerSource, .defaultMode)
+
 var signalSources: [DispatchSourceSignal] = []
 for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
     signal(sig, SIG_IGN)
@@ -85,10 +111,11 @@ for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
             startManual()
         case SIGUSR2:
             lease.cancel()
-            log("manual awake cancelled; releasing sleep inhibition")
+            log("manual awake cancelled; AC adapter rule still applies")
             applyLease()
         default:
             clearManualState()
+            try? FileManager.default.removeItem(at: adapterStateFile)
             pmset("-a", "disablesleep", "0")
             log("exit, disablesleep -> 0")
             exit(0)
@@ -98,7 +125,7 @@ for sig in [SIGTERM, SIGINT, SIGUSR1, SIGUSR2] {
     signalSources.append(s)
 }
 
-// Discard any old lease and release a stale global inhibition after restart.
-log("start (manual only; no automatic sleep policy)")
+// Discard any old manual lease; only AC attachment can inhibit sleep at startup.
+log("start (AC adapter or manual lease; never request sleep)")
 applyLease()
 RunLoop.main.run()

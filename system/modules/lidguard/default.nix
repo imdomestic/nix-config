@@ -11,7 +11,7 @@
   };
 in {
   options.services.lidguard = {
-    enable = lib.mkEnableOption "the manual 30-minute macOS sleep-inhibition helper";
+    enable = lib.mkEnableOption "macOS sleep inhibition on AC with a manual 30-minute battery override";
 
     package = lib.mkOption {
       type = lib.types.package;

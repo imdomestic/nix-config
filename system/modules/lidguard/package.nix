@@ -6,7 +6,7 @@
 }:
 swiftPackages.stdenv.mkDerivation {
   pname = "lidguard";
-  version = "2.0.0";
+  version = "2.1.0";
 
   src = lib.fileset.toSource {
     root = ./.;
@@ -17,7 +17,7 @@ swiftPackages.stdenv.mkDerivation {
   buildPhase = ''
     runHook preBuild
     cp lidguard.swift main.swift
-    swiftc -O -framework Foundation policy.swift main.swift -o lidguard
+    swiftc -O -framework IOKit -framework Foundation policy.swift main.swift -o lidguard
     runHook postBuild
   '';
 
@@ -39,7 +39,7 @@ swiftPackages.stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Manual 30-minute macOS sleep inhibition without automatic sleep decisions";
+    description = "macOS sleep inhibition on AC or during a manual 30-minute lease, without forced sleep";
     platforms = lib.platforms.darwin;
     mainProgram = "lidguard";
   };
