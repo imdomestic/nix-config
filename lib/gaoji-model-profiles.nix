@@ -182,8 +182,6 @@ in {
       "gemini-3.5-flash-lite" = gemini "gemini-3.5-flash-lite" ["gemini-lite"];
       "gemini-3.1-flash-lite" = gemini "gemini-3.1-flash-lite" [];
       "gemini-3-flash" = gemini "gemini-3-flash" [];
-      "claude-sonnet-4-6" = proxy "claude-sonnet-4-6" ["sonnet"];
-      "claude-opus-4-6-thinking" = proxy "claude-opus-4-6-thinking" ["opus"];
       inherit
         (gemini4Profiles)
         "gemini-4-hydrogen-medium"
