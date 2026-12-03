@@ -211,6 +211,8 @@ in {
       bonsai.models;
     services.llama-swap = {
       enable = true;
+      # 224 has no -validate, which 26.11's module runs on the config.
+      validateConfigFile = false;
       package = (pkgs.callPackage ../../pkgs/llama-swap-224/package.nix {}).overrideAttrs (old: {
         patches = (old.patches or []) ++ [../../scripts/patches/llama-swap-parameter-defaults.patch];
       });
