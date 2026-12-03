@@ -8,7 +8,7 @@
   imports = [
     ./hardware-configuration.nix
     # ../../system/modules/mihomo
-    ../../system/modules/dae
+    # ../../system/modules/dae
     # tuigreet 摘掉了。它是个图形登录管理器(services.greetd),而 NixOS 26.05 里
     # greetd 算 displayManager —— 一开就把 graphical-desktop.nix 整个拉进来。
     # 这才是这台上 nautilus 和 speech-dispatcher 的真正来源:
@@ -82,10 +82,10 @@
 
   # 悉尼默认直连，整个 X 域名集走日本；控制面/媒体拆分会重新触发年龄确认。
   # 见 docs/incidents.md#rpi4-x-split-age-loop。
-  my.dae = {
-    chinaRouting = false;
-    jpGeoSites = ["twitter"];
-  };
+  # my.dae = {
+  #   chinaRouting = false;
+  #   jpGeoSites = ["twitter"];
+  # };
 
   # 公寓的 hotspot 认证。凭据走 sops,不进 store。
   my.captivePortal = {
