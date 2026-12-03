@@ -25,7 +25,9 @@ migrated to VLESS Reverse Proxy"),rpi4 升 26.11 后 xray 直接起不来。
   出现,路由只把 `client-*` / `friends-in` 送过去,`interconn-*` 不再进路由。
 - **bridge:** 每个 portal 一条 VLESS outbound,必须用简化写法(`id`、`flow` 写在
   `settings` 顶层,写在 `vnext` 里会被拒),带 `reverse.tag = "bridge-<h>"`;从隧道
-  回来的请求以这个 inbound tag 进路由,一律走 `out`。
+  回来的请求以这个 inbound tag 进路由,一律走 `out`。`out` 要写 `finalRules`:
+  freedom 对 VLESS reverse 进来的流量默认全挡(26.x 的安全默认值),只放行公网、
+  照旧挡私有地址。
 
 日本和悉尼两条隧道原来靠域名后缀 `-au` 区分,现在靠 portal 上不同的 inbound 和
 UUID(`interconn2` / `interconn-au`)区分:同一个 UUID 的所有连接会被当成同一个

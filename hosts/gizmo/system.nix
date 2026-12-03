@@ -458,6 +458,15 @@ in {
           {
             tag = "out";
             protocol = "freedom";
+            # freedom 对 VLESS reverse 进来的流量默认全挡。这里就是出口,所以放行
+            # 公网,本机所在的内网照旧不让 portal 那边碰。
+            settings.finalRules = [
+              {
+                action = "block";
+                ip = ["geoip:private"];
+              }
+              {action = "allow";}
+            ];
           }
         ];
 
