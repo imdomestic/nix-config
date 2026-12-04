@@ -76,7 +76,6 @@ in {
         javascript
         latex
         make
-        nu
         ocaml
         python
         rust

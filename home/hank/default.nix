@@ -10,6 +10,19 @@
     if pkgs.stdenv.isAarch64
     then "/opt/homebrew"
     else "/usr/local";
+
+  # carapace 只补这几个没有 zsh 原生补全的命令。整套挂上会接管上千个命令,
+  # 顶掉 git / ssh 这些原生补全,路径候选还和 fzf-tab 的查询词对不上。
+  carapaceCommands =
+    ["claude" "docker-compose" "lazygit"]
+    ++ lib.optionals pkgs.stdenv.isDarwin ["codesign" "launchctl" "security" "xcrun"];
+  carapaceCompletions = pkgs.runCommand "carapace-zsh-completions" {nativeBuildInputs = [pkgs.carapace];} ''
+    export HOME=$TMPDIR
+    mkdir $out
+    ${lib.concatMapStrings (c: "carapace ${c} zsh > $out/${c}.zsh\n") carapaceCommands}
+    # 补全时它再调 carapace 本身,写成绝对路径就不用把它装进 PATH。
+    sed -i 's|xargs carapace |xargs ${pkgs.carapace}/bin/carapace |' $out/*.zsh
+  '';
 in {
   imports = [
     # 精简版 nixvim(nix 支持常开);dev.nix 会把 my.nixvim.dev.enable 打开
@@ -273,110 +286,6 @@ in {
     '';
   };
 
-  programs.nushell = {
-    enable = true;
-    # HM 26.11 的新默认;stateVersion 还是 26.05,所以显式写上。
-    loadSessionVariables = true;
-    shellAliases = {
-      # --- JJ (Jujutsu) ---
-      jdesc = "jj desc";
-      jn = "jj new";
-      jst = "jj st";
-      jl = "jj log";
-      jc = "jj commit";
-      ja = "jj abandon";
-      jsq = "jj squash";
-      jd = "jj diff";
-      je = "jj edit";
-      jne = "jj next";
-      jgi = "jj git init";
-      jgp = "jj git push";
-      jgf = "jj git fetch";
-      jgcl = "jj git clone --colocate";
-
-      # --- Neovim / Editors ---
-      nvimdiff = "nvim -d";
-      lg = "lazygit";
-      lvim = "NVIM_APPNAME=lazyvim nvim";
-      dvim = "NVIM_APPNAME=dvim nvim";
-
-      c = "clear";
-      q = "exit";
-
-      # --- Git (基础部分) ---
-      g = "git";
-      ga = "git add";
-      gaa = "git add --all";
-      gb = "git branch";
-      gbD = "git branch -D";
-      gba = "git branch -a";
-      gbd = "git branch -d";
-      gc = "git commit -v";
-      "gc!" = "git commit -v --amend";
-      gca = "git commit -v -a";
-      "gca!" = "git commit -v -a --amend";
-      gcam = "git commit -a -m";
-      gco = "git checkout";
-      gcl = "git clone";
-      gd = "git diff";
-      gf = "git fetch";
-      gl = "git pull";
-      gp = "git push";
-      gss = "git status -s";
-      gst = "git status";
-      gsw = "git switch";
-    };
-    extraConfig = ''
-      $env.config.show_banner = false
-      $env.config.ls.use_ls_colors = true
-      $env.config.table.mode = "rounded"
-
-      $env.config.history = {
-          file_format: "sqlite"
-          max_size: 100_000
-          sync_on_enter: true
-          isolation: false
-      }
-
-      $env.config.keybindings = (
-        $env.config.keybindings | append [
-          {
-            name: fzf_history
-            modifier: control
-            keycode: char_r
-            mode: [emacs, vi_normal, vi_insert]
-            event: {
-              send: executehostcommand
-              cmd: "history | get command | reverse | uniq | to text | fzf --layout=reverse --height=40% | decode utf-8 | str trim | commandline edit --replace $in"
-            }
-          }
-
-          {
-            name: fzf_files
-            modifier: control
-            keycode: char_t
-            mode: [emacs, vi_normal, vi_insert]
-            event: {
-              send: executehostcommand
-              cmd: "fd --type f --hidden --exclude .git | fzf --layout=reverse | decode utf-8 | str trim | commandline edit --insert $in"
-            }
-          }
-        ]
-      )
-
-      $env.config.completions.external = {
-       enable: true
-       max_results: 100
-      }
-
-      # def p 删了 —— 和 zsh 那边的 p 别名一样,默认参数是 "update",
-      # 用着用着提交信息就全变成 update 了。
-    '';
-    extraEnv = ''
-      # $env.PATH = ($env.PATH | split row (char esep) | prepend '~/.cargo/bin')
-    '';
-  };
-
   programs.zsh = {
     # stateVersion ≥ 26.05 时 xdg.enable 会把默认 dotDir 改成 ~/.config/zsh,这里保持原位。
     dotDir = config.home.homeDirectory;
@@ -543,7 +452,7 @@ in {
       # rm 不带 -r:递归删除应该是每次显式打出来的那个字母,不该是默认值。
       rm = "rm -v";
 
-      # git —— 这份保持和上面 nushell 那份一致,再加几个日志 / rebase / stash 的常用项。
+      # git —— 常用的一套,再加几个日志 / rebase / stash 的常用项。
       # 需要 $(git_main_branch) / $(git_develop_branch) 的那些一个没留:那几个 helper
       # 每次展开都要 fork 一串 git show-ref,而"主干叫什么"这件事在这个仓库里是常数。
       g = "git";
@@ -609,10 +518,9 @@ in {
     };
 
     # envExtra 搬到下面的 home.sessionPath / home.sessionVariables 去了。
-    # 两个原因:一是这些 export 写进 .zshenv 而 .zshenv 每层嵌套 shell 都会重跑,
-    # PATH 会一层层往上叠(实测嵌套一次就多出一个 /opt/homebrew/opt/rustup/bin);
-    # home-manager 生成的 hm-session-vars.sh 自带 __HM_SESS_VARS_SOURCED 卫兵,
-    # 只跑一次。二是你同时在用 nushell,而 .zshenv 里的东西 nushell 一个也拿不到。
+    # 这些 export 写进 .zshenv 而 .zshenv 每层嵌套 shell 都会重跑,PATH 会一层层
+    # 往上叠(实测嵌套一次就多出一个 /opt/homebrew/opt/rustup/bin);home-manager
+    # 生成的 hm-session-vars.sh 自带 __HM_SESS_VARS_SOURCED 卫兵,只跑一次。
 
     # init-extra.zsh 里那些函数的实现都在这儿。siteFunctions 把每个 value 写成
     # ~/.nix-profile/share/zsh/site-functions/<key> 并 `autoload -Uz <key>` ——
@@ -754,6 +662,7 @@ in {
       ''
         ${builtins.readFile ./modules/init-extra.zsh}
       ''
+      (lib.concatMapStrings (c: "source ${carapaceCompletions}/${c}.zsh\n") carapaceCommands)
       ''
         # Home Manager's strategy enum excludes custom strategy names.
         ZSH_AUTOSUGGEST_STRATEGY=(history completion_filtered)
@@ -793,12 +702,6 @@ in {
     enableGitIntegration = true;
   };
 
-  programs.carapace = {
-    enable = true;
-    enableNushellIntegration = true;
-    enableZshIntegration = true;
-  };
-
   programs.emacs = {
     enable = false;
   };
@@ -813,7 +716,7 @@ in {
   };
 
   # 导出 XDG_*_HOME,同时让 HM 模块在 darwin 上也写 ~/.config;两者必须出自这一处,
-  # 否则 lazygit / nushell 这类模块写进 Library,程序却按环境变量读 ~/.config。
+  # 否则 lazygit 这类模块写进 Library,程序却按环境变量读 ~/.config。
   xdg.enable = true;
 
   xdg.configFile = {

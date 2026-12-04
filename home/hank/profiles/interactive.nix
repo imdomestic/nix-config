@@ -17,8 +17,5 @@
   # 默认参数在 ../modules/fzf.nix。
   programs.fzf.enable = true;
 
-  programs.zoxide = {
-    enable = true;
-    enableNushellIntegration = true;
-  };
+  programs.zoxide.enable = true;
 }

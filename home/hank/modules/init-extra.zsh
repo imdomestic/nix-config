@@ -18,8 +18,6 @@ zstyle ':completion:*:git-checkout:*' sort false
 zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
 zstyle ':fzf-tab:*' switch-group ',' '.'
-# 默认的 input 会把敲过的 `docs/` 当查询词，而 carapace 给的候选只显示文件名，`ls docs/<Tab>` 就一个都不剩。
-zstyle ':fzf-tab:*' query-string prefix first
 
 # sops 包自带的 _sops(urfave/cli 那套通用脚本)先跑 `sops --generate-bash-completion`
 # 要候选,只要非空就 _describe 收工 —— 而 sops 在任何位置都会返回 16 行子命令,于是
