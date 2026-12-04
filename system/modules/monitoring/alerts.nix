@@ -108,8 +108,10 @@ in
             # 机器,这是最典型的死法 —— 卡坏了内核把 fs 转只读,机器还能
             # ping 通、ssh 还能连,但什么都写不进去,看着像活的。
             # 所以给 critical 而且 for 只有 1 分钟。
+            # /nix/store 不算:它是 NixOS 故意 bind 成只读的,node_exporter
+            # 1.13 起按挂载点的选项报 ro(1.11 看的是底层文件系统),它就恒为 1。
             alert = "FilesystemReadOnly";
-            expr = ''node_filesystem_readonly{${realFs}} == 1'';
+            expr = ''node_filesystem_readonly{${realFs},mountpoint!="/nix/store"} == 1'';
             "for" = "1m";
             labels.severity = "critical";
             annotations = {
