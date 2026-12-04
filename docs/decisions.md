@@ -64,16 +64,22 @@ darwin:darwin 的 tested 挂了,Linux 的修复一起卡住。
 
 ---
 
-## 2026-12-04 · hackintosh 退役 {#hackintosh-retired}
+## 2026-12-04 · hackintosh 离开 main,由 pin/hackintosh 分支管 {#hackintosh-retired}
 
 hackintosh 是仓库里唯一的 x86_64-darwin,而 nixpkgs 26.11 把这个平台整个去掉了,
-一碰 stdenv 就 throw;26.05 在 2026-12-31 停止支持。机器本身早就不用了(见
-[#macos-vm](#macos-vm))。删了 `hosts/hackintosh/`、`flake/secrets.nix` 里
-hank@hackintosh 这个 admin 读者(随后 `sops updatekeys`)、`system/modules/ssh/keys.nix`
-里标着 hackintosh 的那把全舰队信任的 key,以及 CI 里为它留的例外。没有 `sops rotate`:
-旧密文用它的 key 仍能打开,要真正吊销得另做。
+一碰 stdenv 就 throw;26.05 在 2026-12-31 停止支持。机器还在用：它是一台真 Mac,
+要给 Max 转发 iMessage(`imsg` 桥，见 [#macos-vm](#macos-vm)),尚未配好。
 
----
+main 里删了 `hosts/hackintosh/`、`flake/secrets.nix` 里 hank@hackintosh 这个 admin
+读者(随后 `sops updatekeys`)以及 CI 里为它留的例外。没有 `sops rotate`:旧密文用它的
+key 仍能打开。`system/modules/ssh/keys.nix` 里它那把全舰队信任的 key 留着，它要能
+登进车队。
+
+它自己从 `pin/hackintosh` 重建:分支起点是 26.05 上最后一个还有它的提交
+(`c28d0df3` 的父提交),此后只按需 backport,不跟 main。在 main 里再放一套 26.05
+的 nixpkgs / nix-darwin / home-manager 不划算：每个 home 模块都得同时兼容两个版本，
+而 12-31 之后那套 input 本来也冻结了。cache.nixos.org 上的构建结果不会消失，所以
+分支一直建得出来，只是不再有安全更新。
 
 ## 2026-12-04 · desktop profile 不再开 PipeWire 的 JACK {#no-pipewire-jack}
 
