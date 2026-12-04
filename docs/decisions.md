@@ -11,6 +11,14 @@
 
 ---
 
+## 2026-12-04 · agy-proxy 的额度不定时查 {#agy-no-quota-polling}
+
+gizmo 上原有 `agy-quota-metrics`，每 10 分钟用池里每个号调一次 `retrieveUserQuotaSummary`，h610 据此
+发 `AgyQuotaLow`。三个号接连以 `TOS_VIOLATION` 被停（`docs/incidents.md#agy-finger-tos-ban`），哪个
+特征被识别看不出来；官方客户端只在打开额度面板时查，定时轮询是能去掉的一项，就去掉了，告警跟着删。
+而且封号后 `/quota` 照样返回 200，这个指标本来也发现不了封号。要看额度时手动查一次，见
+`docs/agy-proxy.md#quota`。
+
 ## 2026-12-04 · xray 隧道改用 VLESS Reverse Proxy,不再有 reverse.portals/bridges {#xray-vless-reverse}
 
 7 台隧道主机(portal:h610、tokyo、r5s、r6s、r2s;bridge:gizmo、rpi4)的

@@ -10,15 +10,10 @@ quota: asks ChatGPT, with each Codex credential's own token, how much of its
 windows (five hours, a week, a month on a free plan) is used, as the Codex CLI
 does.
 
-agy: asks agy-proxy's GET /quota for what Google tells the Antigravity client
-of each account: the fraction left of each model group's weekly and five-hour
-limits.
-
-See docs/services/cliproxy.md#usage and docs/agy-proxy.md#quota.
+See docs/services/cliproxy.md#usage.
 """
 
 import argparse
-import datetime
 import glob
 import json
 import os
@@ -178,39 +173,6 @@ def quota(args):
     write_atomic(args.output, "\n".join(lines) + "\n")
 
 
-def agy(args):
-    with open(args.key_file) as f:
-        key = f.read().strip()
-    request = urllib.request.Request(args.url, headers={"Authorization": "Bearer " + key})
-    with urllib.request.urlopen(request, timeout=90) as response:
-        answer = json.load(response)
-    up, remaining, resets = [], [], []
-    for entry in answer.get("accounts", []):
-        account = entry.get("account", "unknown")
-        summary = entry.get("summary")
-        up.append(f"agy_quota_up{{{labels(account=account)}}} {0 if summary is None else 1}")
-        for group in (summary or {}).get("groups", []):
-            for bucket in group.get("buckets", []):
-                name, _, window = bucket.get("bucketId", "").rpartition("-")
-                names = labels(account=account, group=name or "unknown", window=window or "unknown")
-                remaining.append(f"agy_quota_remaining_ratio{{{names}}} {bucket.get('remainingFraction', 0)}")
-                if bucket.get("resetTime"):
-                    at = datetime.datetime.fromisoformat(bucket["resetTime"].replace("Z", "+00:00"))
-                    resets.append(f"agy_quota_reset_timestamp_seconds{{{names}}} {int(at.timestamp())}")
-    lines = [
-        "# HELP agy_quota_up Whether Google answered for this agy-proxy account.",
-        "# TYPE agy_quota_up gauge",
-        *up,
-        "# HELP agy_quota_remaining_ratio How much of an Antigravity model group's limit is left.",
-        "# TYPE agy_quota_remaining_ratio gauge",
-        *remaining,
-        "# HELP agy_quota_reset_timestamp_seconds When an Antigravity limit starts over.",
-        "# TYPE agy_quota_reset_timestamp_seconds gauge",
-        *resets,
-    ]
-    write_atomic(args.output, "\n".join(lines) + "\n")
-
-
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
@@ -221,12 +183,8 @@ def main():
     p = commands.add_parser("quota")
     p.add_argument("--auths", required=True)
     p.add_argument("--output", required=True)
-    p = commands.add_parser("agy")
-    p.add_argument("--url", required=True)
-    p.add_argument("--key-file", required=True)
-    p.add_argument("--output", required=True)
     args = parser.parse_args()
-    {"usage": usage, "quota": quota, "agy": agy}[args.command](args)
+    {"usage": usage, "quota": quota}[args.command](args)
 
 
 if __name__ == "__main__":

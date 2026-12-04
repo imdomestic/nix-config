@@ -42,10 +42,9 @@ Google 以 `TOS_VIOLATION` 停用的账号仍会被分配请求，需要手动�
 ## 额度 {#quota}
 
 `GET /quota` 只在 loopback 上，nginx 不转发，要 proxy key；行为见[上游说明](https://github.com/imdomestic/agy-proxy/blob/main/docs/agy-proxy.md#quota)。
-gizmo 的 `agy-quota-metrics` 每 10 分钟取一次，导出 `agy_quota_remaining_ratio{account,group,window}`、
-`agy_quota_reset_timestamp_seconds` 和 `agy_quota_up`（`hosts/gizmo/llm-usage.nix`）。h610 上的
-`AgyQuotaLow` 在一周窗口剩不到两成时告警。每次查询也会在访问日志里留一行
-`action=retrieveUserQuotaSummary`。
+不再定时查，也没有 `agy_quota_*` 指标和告警（`docs/decisions.md#agy-no-quota-polling`）。要看时在 gizmo 上
+手动查一次：`curl -s -H "Authorization: Bearer $(cat /run/secrets/agy-proxy/api_key)" http://127.0.0.1:8319/quota`。
+每次查询会在访问日志里留一行 `action=retrieveUserQuotaSummary`；被停的号照样返回 200，判断封号要看生成请求的 403。
 
 ## 访问日志 {#access-log}
 

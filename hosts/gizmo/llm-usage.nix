@@ -40,22 +40,7 @@ in {
     };
   };
 
-  # agy-proxy 各号还剩多少，Google 给 Antigravity 客户端看的那个比例。见 docs/agy-proxy.md#quota。
-  systemd.services.agy-quota-metrics = {
-    after = ["agy-proxy.service"];
-    serviceConfig =
-      hardening
-      // {
-        ExecStart = "${pkgs.python3}/bin/python3 ${script} agy --url http://127.0.0.1:${toString config.services.agy-proxy.port}/quota --key-file ${config.sops.secrets."agy-proxy/api_key".path} --output ${textfiles}/agy_quota.prom";
-      };
-  };
-  systemd.timers.agy-quota-metrics = {
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnBootSec = "4m";
-      OnUnitActiveSec = "10m";
-    };
-  };
+  # agy-proxy 的额度不再定时查：docs/decisions.md#agy-no-quota-polling。
 
   # 各 Codex 号每个窗口用了多少，用它自己的 token 问 ChatGPT，和 Codex CLI 一样。
   systemd.services.codex-quota-metrics = {
