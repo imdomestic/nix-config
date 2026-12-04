@@ -151,11 +151,17 @@ deploy-pinned host action="check":
   #!/usr/bin/env bash
   set -euo pipefail
   case "{{action}}" in check|test|switch|boot) ;; *) echo "action: check | test | switch | boot" >&2; exit 1 ;; esac
-  info=$(nix eval --raw .#hosts --apply 'hs: let h = hs."{{host}}"; in if h.pinnedTo == null then throw "{{host}} 没有 pinnedTo" else "${h.pinnedTo} ${h.tsName}"')
-  branch=${info% *} target=${info#* }
+  info=$(nix eval --raw .#hosts --apply 'hs: let h = hs."{{host}}"; in if h.pinnedTo == null then throw "{{host}} 没有 pinnedTo" else "${h.pinnedTo} ${h.kind} ${if h.tsName == null then "-" else h.tsName}"')
+  read -r branch kind target <<<"$info"
   git fetch -q origin "$branch"
   rev=$(git rev-parse "origin/$branch")
   echo "{{host}} ← $branch $(git log -1 --format='%h %s' "$rev")"
+  if [ "$kind" != nixos ] || [ "$target" = - ]; then
+    tool=$([ "$kind" = darwin ] && echo darwin-rebuild || echo nixos-rebuild)
+    action=$([ "{{action}}" = check ] && echo build || echo "{{action}}")
+    echo "在 {{host}} 上跑:sudo $tool $action --flake github:imdomestic/nix-config/$rev#{{host}}"
+    exit 0
+  fi
   ssh "root@$target" bash -s -- "$rev" "{{host}}" "{{action}}" <<'EOF'
   set -euo pipefail
   rev=$1 host=$2 action=$3

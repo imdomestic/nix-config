@@ -11,22 +11,22 @@
 
 ---
 
-## 2026-12-04 · h610 不跟 main，系统只从 `pin/h610` 部署 {#h610-pinned}
+## 2026-12-04 · 钉在分支上的主机 {#pinned-hosts}
 
-h610 长期没人碰得到物理机，上面跑着 headscale：一次切换把它弄断，整个 tailnet 的协调就没了，
-连远程修它的路也一起断，只能等有人到现场。所以它不跟 main 走，系统停在一个已知能跑的基线上
-（2026-11 的 26.05），只把需要的改动一条条回移到 `pin/h610`。
+有的机器不该跟着 main 走：main 一次切换出事的代价太大，或者 main 已经编不了它。这样的机器在
+registry 里写 `pinnedTo = "<分支>"`，系统只从那个分支部署，main 的改动按需一条条回移过去。
+哪台钉在哪、为什么，只看各自 `host.nix` 里那一行和旁边的注释；这里只讲机制。
 
-- registry 里 `hosts.h610.pinnedTo = "pin/h610"`：`just deploy` 只推它的 home，`deploy-host` /
-  `deploy-system` / `deploy-built` 拒绝它。home 仍由 home-sync 每小时从 main 构建，home 坏了
-  不影响系统。
-- 回移：在 `pin/h610` 上只提交那一个改动（能 `git checkout <main 的提交> -- <文件>` 就别 cherry-pick
-  整个提交），推上去，`just deploy-pinned h610` 看 `diff-closures` 和 dry-activate，确认只动了
-  预期的单元，再 `just deploy-pinned h610 switch`。改网络、防火墙、tailscale、headscale 的先
-  `test`（重启回到原来的代），确认连得上再 `switch`。
-- 不随手回移的：内核、nixpkgs 大版本、headscale 和 tailscale 升级。这些只在有人能到现场、或者
-  想好了失败后怎么回来的时候做。
-- CI 和 flake-updater 照常拿 main 构建 h610，那只说明 main 还能给它编出来，不代表该部署。
+- `just deploy` 只推它的 home，`deploy-host` / `deploy-system` / `deploy-built` 拒绝它。
+- main 的 nixpkgs 不再支持某个平台时（`builtHere = false`），main 不给它生成任何 system 或 home
+  配置，CI 也跳过；这种机器必须有 `pinnedTo`，否则求值失败。还能编的钉住主机照常由 CI 和
+  flake-updater 从 main 构建，那只说明 main 还编得出来，不代表该部署。
+- 回移：在分支上只提交那一个改动（能 `git checkout <main 的提交> -- <文件>` 就别搬整个提交），
+  推上去，`just deploy-pinned <host>` 看 `diff-closures` 和 dry-activate，只动了预期的单元再
+  `just deploy-pinned <host> switch`。改网络、防火墙、tailscale 的先 `test`。到不了的机器
+  （没有 tsName，或者是 darwin）它只打印要在那台机器上跑的命令。
+- 内核、nixpkgs 大版本、headscale / tailscale 这类升级不顺手回移，等有人能到现场或想好了失败后
+  怎么回来再做。
 
 ## 2026-12-04 · agy-proxy 的额度不定时查 {#agy-no-quota-polling}
 

@@ -75,7 +75,7 @@ others. The only home file every account loads is `flake/_lib/home-base.nix`.
     ageKey = "age1…";               # the host's sops key (ssh host key via ssh-to-age)
     maxTier = "interactive";        # caps every account's home tier here
     buildOn = "r6s";                # too small to build itself (see 小内存机器)
-    pinnedTo = "pin/h610";          # system deployed only from this branch (see "Deploys")
+    pinnedTo = "pin/example";       # system deployed only from this branch (see "Deploys")
     lanRoutes = ["192.168.22.0/24"]; # LAN advertised to the tailnet; must be unique
 
     modules = [./k3s.nix ../../system/modules/vex]; # besides system.nix / hardware-configuration.nix
@@ -518,15 +518,10 @@ nix eval --json .#deploy.nodes --apply builtins.attrNames
   every account's state, `home-sync run --dry-run` what a run would do; a step
   failing three runs in a row fails the unit (SystemdUnitFailed). Which hosts
   and why: `docs/decisions.md#home-sync` and `#auto-update`.
-- **h610 is pinned.** Nobody can reach the machine, and it runs headscale: a
-  bad switch there takes the whole tailnet with it. Its system is deployed only
-  from `pin/h610` (registry `pinnedTo`), never from main: `just deploy` pushes
-  only its homes, `deploy-host` / `deploy-system` / `deploy-built` refuse it.
-  Carry a change over by committing just that change onto `pin/h610`, push,
-  then `just deploy-pinned h610` (builds on h610, shows `diff-closures` and
-  dry-activate) and, if only the intended units move, `just deploy-pinned h610
-  switch` (`test` first for anything that touches the network). Why and what
-  not to backport casually: `docs/decisions.md#h610-pinned`.
+- **Hosts with `pinnedTo` deploy their system from that branch, never from
+  main.** `just deploy` skips their systems and the other recipes refuse them;
+  backport a change onto the branch and use `just deploy-pinned <host>`
+  (`docs/decisions.md#pinned-hosts`).
 - **Systems never update themselves.** No `system.autoUpgrade`, no timer
   running `nixos-rebuild`, and flake-updater only pushes to main. A system moves
   to main when someone deploys or rebuilds it

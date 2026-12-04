@@ -91,5 +91,5 @@ in {
       "${accountName}@${hostName}" = cfg;
     })
     host.users)
-  config.hosts;
+  (lib.filterAttrs (_: h: h.builtHere) config.hosts);
 }

@@ -19,7 +19,7 @@
   in
     builder ({inherit (host) system;} // systemModules {inherit hostName;});
 
-  ofKind = kind: lib.mapAttrs mkSystem (lib.filterAttrs (_: h: h.kind == kind) config.hosts);
+  ofKind = kind: lib.mapAttrs mkSystem (lib.filterAttrs (_: h: h.kind == kind && h.builtHere) config.hosts);
 in {
   flake.nixosConfigurations =
     ofKind "nixos"

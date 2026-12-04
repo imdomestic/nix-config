@@ -22,8 +22,7 @@ _: {
       ];
     };
     sshUser = "root";
-    # 没人碰得到物理机，又跑着 headscale：系统只从这个分支部署，main 的改动逐条回移。
-    # 见 docs/decisions.md#h610-pinned。
+    # 没人碰得到物理机，又跑着 headscale：一次切换出事整个 tailnet 跟着断（docs/decisions.md#pinned-hosts）。
     pinnedTo = "pin/h610";
 
     modules = [

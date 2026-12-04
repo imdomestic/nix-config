@@ -86,11 +86,20 @@
           default = null;
           example = "pin/h610";
           description = ''
-            Branch this host's system is deployed from instead of main, for a
-            machine nobody can reach if a switch goes wrong
-            (docs/decisions.md#h610-pinned). `just deploy` pushes only its
+            Branch this host's system is deployed from instead of main
+            (docs/decisions.md#pinned-hosts). `just deploy` pushes only its
             homes, `just deploy-host` / `deploy-system` / `deploy-built` refuse
             it, and `just deploy-pinned` builds that branch on the host itself.
+          '';
+        };
+        builtHere = mkOption {
+          type = types.bool;
+          readOnly = true;
+          default = lib.elem config.system lib.systems.flakeExposed;
+          description = ''
+            Whether main's nixpkgs still supports this host's platform. When it
+            doesn't, main has no system or home configurations for it and the
+            host must be pinned (`pinnedTo`) to a branch that builds it.
           '';
         };
 
@@ -145,6 +154,7 @@
     # An account's <host>.nix sits next to these in home/<account>/, and homes.nix
     # picks files by name.
     reserved = ["user" "default" "modules" "profiles"];
+    unbuildable = lib.attrNames (lib.filterAttrs (_: h: !h.builtHere && h.pinnedTo == null) hosts);
     shadowing = lib.filter (n: lib.elem n reserved) (lib.attrNames hosts);
     badBuilders = lib.attrNames (lib.filterAttrs (_: h: let
       b = hosts.${h.buildOn} or null;
@@ -152,11 +162,12 @@
       h.buildOn != null && (b == null || b.system != h.system || b.tsName == null || b.buildOn != null))
     hosts);
   in
-    lib.throwIf (shadowing != []) "hosts: these names are account file names in home/<account>/: ${toString shadowing}"
-    (lib.throwIf (dupRoutes != []) "hosts: lanRoutes advertised by more than one host: ${toString dupRoutes}"
-      (lib.throwIf (kindMismatch != []) "hosts: kind does not match system for ${toString kindMismatch}"
-        (lib.throwIf (badBuilders != []) "hosts: buildOn must name a host of the same system with a tsName that builds for itself: ${toString badBuilders}"
-          hosts)));
+    lib.throwIf (unbuildable != []) "hosts: main's nixpkgs can't build these, so they need pinnedTo: ${toString unbuildable}"
+    (lib.throwIf (shadowing != []) "hosts: these names are account file names in home/<account>/: ${toString shadowing}"
+      (lib.throwIf (dupRoutes != []) "hosts: lanRoutes advertised by more than one host: ${toString dupRoutes}"
+        (lib.throwIf (kindMismatch != []) "hosts: kind does not match system for ${toString kindMismatch}"
+          (lib.throwIf (badBuilders != []) "hosts: buildOn must name a host of the same system with a tsName that builds for itself: ${toString badBuilders}"
+            hosts))));
 in {
   options.hosts = mkOption {
     type = types.attrsOf hostType;

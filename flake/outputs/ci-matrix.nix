@@ -6,6 +6,7 @@
 # 所以这里给的是**规则**而不是名单:
 #   kind == "home"   跳过 —— 那几台只有 home 配置,没有 system 可以 build
 #   没有 runner 的 system 跳过(runners 里没有它)。
+#   main 编不了的(builtHere = false)跳过 —— 它们由自己的分支构建。
 #
 # 新加一台机器只要它有 system 配置,下一次 CI 就自动带上它。
 {
@@ -22,7 +23,7 @@
   };
 in {
   flake.ciMatrix = lib.pipe config.hosts [
-    (lib.filterAttrs (_: h: h.kind != "home" && runners ? ${h.system}))
+    (lib.filterAttrs (_: h: h.kind != "home" && h.builtHere && runners ? ${h.system}))
     (lib.mapAttrsToList (host: h: {
       inherit host;
       inherit (h) kind system;
