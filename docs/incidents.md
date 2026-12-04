@@ -4,6 +4,27 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-04 · encore 的 Hyprland 更新后桌面像卡死 {#encore-hyprland-lua}
+
+用户报告键鼠无反应、屏幕冻结。远程 shell 正常，内存可用约 18 GiB，没有 OOM 或 GPU
+reset；Hyprland IPC、截图和打开新窗口也正常。会话日志明确显示加载的是自动生成的
+`~/.config/hypr/hyprland.lua`，而 Home Manager 仍用 `configType = "hyprlang"`
+生成 `.conf`。当前 Hyprland 0.57.2 用 Lua 解析旧配置时直接报语法错误。
+
+误导点是把桌面无响应当作整机或显卡挂死，以及以为 `.conf` 存在就代表它被加载了。
+默认 Lua 配置没有原先的快捷键、Waybar、输入法启动和合盖处理；机器已经合盖，焦点却
+仍在启用的内屏，HDMI 也退回默认 60 Hz。先通过 Lua IPC 恢复 HDMI 1440p/120 Hz、
+禁用合盖内屏并转移焦点，补回 Super+Enter，成功打开并截图验证 Ghostty；没有重启
+机器或注销会话。这解释了配置失效和焦点问题，不把旧会话退出时的 coredump 当作本次
+冻结的根因。
+
+持久配置在 `home/linwhite/modules/hyprland/default.nix`，改用 Home Manager 原生 Lua
+settings 生成接口，合盖脚本也改用 Lua IPC；不再依赖默认配置或手写本地 Lua 文件。
+`Hyprland --verify-config`、`just eval encore` 和 `just lint` 通过；已单独激活 linwhite
+的 home 并热重载，合盖后只剩 HDMI 1440p/120 Hz，配置错误为空，合成器 PID 未变。
+经 keyd 虚拟键盘注入 Super+Enter，新配置成功新建终端窗口；这验证了软件输入链路，
+物理键鼠是否恢复仍需现场确认。原自动生成的 Lua 保留为 `.lua.backup`。
+
 ## 2026-12-04 · 新加的 Pro 号 `finger` 一小时内被停 {#agy-finger-tos-ban}
 
 `finger`（stuckedfinger，Pro 档：`/quota` 有 5h 窗口和 Claude/GPT 组，周额度加进来时已用 44%）
