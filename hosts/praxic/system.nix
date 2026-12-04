@@ -5,6 +5,7 @@
 }: {
   imports = [
     ../../system/modules/nerdfonts
+    ./vault-backup.nix
   ];
   system.stateVersion = 5;
 
