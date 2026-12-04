@@ -518,10 +518,9 @@ nix eval --json .#deploy.nodes --apply builtins.attrNames
   every account's state, `home-sync run --dry-run` what a run would do; a step
   failing three runs in a row fails the unit (SystemdUnitFailed). Which hosts
   and why: `docs/decisions.md#home-sync` and `#auto-update`.
-- **Hosts with `pinnedTo` deploy their system from that branch, never from
-  main.** `just deploy` skips their systems and the other recipes refuse them;
-  backport a change onto the branch and use `just deploy-pinned <host>`
-  (`docs/decisions.md#pinned-hosts`).
+- **Hosts with `pinnedTo` run their system from that branch, not main.**
+  `just deploy` pushes only their homes, and every system recipe but
+  `just deploy-pinned` refuses them (`docs/decisions.md#pinned-hosts`).
 - **Systems never update themselves.** No `system.autoUpgrade`, no timer
   running `nixos-rebuild`, and flake-updater only pushes to main. A system moves
   to main when someone deploys or rebuilds it

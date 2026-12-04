@@ -13,27 +13,22 @@
 
 ## 2026-12-04 · 钉在分支上的主机 {#pinned-hosts}
 
-有的机器不该跟着 main 走：main 一次切换出事的代价太大，或者 main 已经编不了它。这样的机器在
-registry 里写 `pinnedTo = "<分支>"`，系统只从那个分支部署，main 的改动按需一条条回移过去。
-哪台钉在哪、为什么，只看各自 `host.nix` 里那一行和旁边的注释；这里只讲机制。
+registry 里写了 `pinnedTo` 的主机，系统从那个分支构建和部署，不跟 main。哪台钉在哪、为什么，
+在各自的 `host.nix`。
 
-- `just deploy` 只推它的 home，`deploy-host` / `deploy-system` / `deploy-built` 拒绝它。
-- main 的 nixpkgs 不再支持某个平台时（`builtHere = false`），main 不给它生成任何 system 或 home
-  配置，CI 也跳过；这种机器必须有 `pinnedTo`，否则求值失败。还能编的钉住主机照常由 CI 和
-  flake-updater 从 main 构建，那只说明 main 还编得出来，不代表该部署。
-- 回移：在分支上只提交那一个改动（能 `git checkout <main 的提交> -- <文件>` 就别搬整个提交），
-  推上去，`just deploy-pinned <host>` 看 `diff-closures` 和 dry-activate，只动了预期的单元再
-  `just deploy-pinned <host> switch`。改网络、防火墙、tailscale 的先 `test`。到不了的机器
-  （没有 tsName，或者是 darwin）它只打印要在那台机器上跑的命令。
-- 内核、nixpkgs 大版本、headscale / tailscale 这类升级不顺手回移，等有人能到现场或想好了失败后
-  怎么回来再做。
+- `just deploy` 对它们只推 home，`deploy-host` / `deploy-system` / `deploy-built` 拒绝它们；
+  系统走 `just deploy-pinned`（Justfile 里写着它做什么）。
+- `builtHere` 表示 main 的 nixpkgs 还支持这个平台。为 false 时 main 不生成它的 system 和 home
+  配置，CI 跳过它，而且它必须有 `pinnedTo`，否则求值失败。
+- 还能从 main 构建的钉住主机，home 仍来自 main（home-sync、`deploy-home`）；CI 和 flake-updater
+  也照常从 main 构建它的系统，但那个结果不部署到任何地方。
 
 ## 2026-12-04 · agy-proxy 的额度不定时查 {#agy-no-quota-polling}
 
 gizmo 上原有 `agy-quota-metrics`，每 10 分钟用池里每个号调一次 `retrieveUserQuotaSummary`，h610 据此
 发 `AgyQuotaLow`。三个号接连以 `TOS_VIOLATION` 被停（`docs/incidents.md#agy-finger-tos-ban`），哪个
 特征被识别看不出来；官方客户端只在打开额度面板时查，定时轮询是能去掉的一项，就去掉了，告警跟着删。
-而且封号后 `/quota` 照样返回 200，这个指标本来也发现不了封号。要看额度时手动查一次，见
+而且封号后 `/quota` 照样返回 200，这个指标本来也发现不了封号。`/quota` 本身还在，见
 `docs/agy-proxy.md#quota`。
 
 ## 2026-12-04 · xray 隧道改用 VLESS Reverse Proxy,不再有 reverse.portals/bridges {#xray-vless-reverse}
