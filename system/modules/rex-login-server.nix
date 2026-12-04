@@ -20,6 +20,11 @@ in {
       extraListen = ["tailnet://:7297"];
     };
 
+    # tailscaled reports ready before it has a tailnet address, so a switch that
+    # restarts it used to fail this unit once. Not tailscale-online.target: its
+    # wait has no timeout, and a host off the tailnet would hang boot and switch.
+    systemd.services.rex-login-server.serviceConfig.ExecStartPre = "${lib.getExe' config.services.tailscale.package "tailscale"} wait --timeout 30s";
+
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [7297];
   };
 }
