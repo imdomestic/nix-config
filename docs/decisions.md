@@ -145,6 +145,10 @@ Hydrogen 目录删了，cliproxy 启动前把 `auths/antigravity-*.json` 挪进 
 各账号 pi / fx / Max / SillyTavern 里的 `opencode/*` 模型和价格一起删掉。要恢复就从 git 历史里找回来，
 并重新放一个 key 进 `secrets/hosts/gizmo.yaml`。
 
+2026-12-04 起又有一个 Go 订阅：CLIProxy 的 `opencode-go` 入口和 key 回来了，模型是 Hy4 Flash、Hy4 和
+DeepSeek V4.1 Flash（`lib/cliproxy-models.nix`），目前只有 Max 列出它们。DeepSeek 由欧美以外的机房
+提供，要在 OpenCode Console 的隐私设置里选 Global 区域才能用。
+
 ---
 
 ## 2026-11-28 · taipan 的 Qwen 只留 Swift，去掉 aligned 和 fast {#taipan-qwen-swift-only}

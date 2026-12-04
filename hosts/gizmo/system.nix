@@ -5,6 +5,7 @@
   lib,
   ...
 }: let
+  cliproxy = import ../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
   codex62 = import ../../lib/codex-6.2.nix;
   modelCatalog = import ../../lib/cliproxy-catalog.nix {
     inherit pkgs;
@@ -25,6 +26,30 @@ in {
     enable = true;
     bindAddress = config.my.host.tsName;
     settings.models.catalog = toString modelCatalog;
+    settings.openai-compatibility = [
+      {
+        name = "opencode-go";
+        prefix = "opencode";
+        base-url = cliproxy.opencode.baseUrl;
+        api-key-entries = [{api-key = config.sops.placeholder."cliproxy/opencode_api_key";}];
+        headers = {
+          User-Agent = "CLIProxyAPI-OpenCode-Go/1.0";
+          # Derive a conversation ID when clients omit one; never share a fixed session.
+          x-opencode-session = "$CPA-SESSION-ID";
+        };
+        models =
+          lib.mapAttrsToList (id: model: {
+            name = id;
+            alias = id;
+            display-name = model.name;
+            max-context-length = cliproxy.opencode.context;
+            input-modalities = model.modalities;
+            output-modalities = ["text"];
+            thinking.levels = model.efforts;
+          })
+          cliproxy.opencode.models;
+      }
+    ];
     rewind = {
       enable = true;
       balance.enable = true;
@@ -51,6 +76,10 @@ in {
   '') ["vertex" "antigravity"]);
   my.tailscale.bindServices = ["cliproxy"];
   my.tailscale.exitNode = true;
+  sops.secrets."cliproxy/opencode_api_key" = {
+    owner = "cliproxy";
+    restartUnits = ["cliproxy.service"];
+  };
   sops.secrets."rewind/api_key" = {
     owner = "cliproxy";
     restartUnits = ["cliproxy.service"];

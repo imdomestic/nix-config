@@ -51,6 +51,9 @@
     claude-haiku-5-5 = price 0.1 0.01 0.5;
     # DeepSeek's peak rate; off-peak is half.
     deepseek-flash = price 0.3 0.006 1.2;
+    # Tencent's, as OpenCode Go bills them against its allowance (2026-12-04).
+    hy4 = price 0.834 0.042 2.501;
+    hy4-flash = price 0.07 0.003 0.281;
     # On our own GPUs: no per-token price.
     local = price 0 0 0;
   };
@@ -233,6 +236,22 @@ in {
                 max_output = 65536;
                 price = prices.gemini-4;
               });
+          };
+          # OpenCode Go, through cliproxy's opencode/ prefix.
+          cliproxy = {
+            base_url = cliproxy.baseUrl;
+            protocol = "chat";
+            api_key_file = secret "cliproxy-api-key";
+            models = lib.mapAttrs' (id: price:
+              lib.nameValuePair "opencode/${id}" {
+                context_window = cliproxy.opencode.context;
+                max_output = cliproxy.opencode.output;
+                inherit price;
+              }) {
+              "hy4-flash" = prices.hy4-flash;
+              "hy4" = prices.hy4;
+              "deepseek-v4.1-flash" = prices.deepseek-flash;
+            };
           };
           # The same cliproxy and key; GPT's reasoning only round-trips
           # through Responses.

@@ -1,6 +1,6 @@
 # CLIProxy 的对话模型，opencode 与 pi 共用这一份。Gemini 不在这里：它们走
 # agy-proxy，见 agy-gemini.nix 和 antigravity-hydrogen.nix。
-# GPT 走 Responses。
+# GPT 走 Responses；OpenCode Go 走 Chat Completions，保留推理与工具调用。
 # 地址由 placements.cliproxy(flake/placements.nix)算出，max 和 h610 的
 # gaoji profile 也从这里取。
 {placement}: rec {
@@ -41,6 +41,30 @@
       context = 128000;
       input = 111616;
       output = 16384;
+    };
+  };
+  # OpenCode Go 订阅，经 CLIProxy 的 opencode/ 前缀。上下文统一按 262K 用，
+  # 不开到上游的 1M。efforts 是上游接受的 reasoning_effort。
+  opencode = {
+    baseUrl = "https://opencode.ai/inference/go/openai/v1";
+    context = 262144;
+    output = 65536;
+    models = {
+      "hy4-flash" = {
+        name = "Hy4 Flash (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["none" "high"];
+      };
+      "hy4" = {
+        name = "Hy4 (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["none" "high"];
+      };
+      "deepseek-v4.1-flash" = {
+        name = "DeepSeek V4.1 Flash 1017 (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["low" "high" "max"];
+      };
     };
   };
 }
