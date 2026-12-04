@@ -531,7 +531,7 @@ in {
       mkdir = "mkdir -p";
 
       # file operations
-      ls = "eza --color=auto --icons";
+      ls = "eza --color=auto --icons=auto";
       l = "ls -l";
       la = "ls -a";
       lla = "ls -la";
@@ -650,7 +650,7 @@ in {
 
       # cd 之后自动列目录(chpwd hook)
       _auto_eza_ls = ''
-        [[ -o interactive ]] && eza --color=auto --icons
+        [[ -o interactive ]] && eza --color=auto --icons=auto
       '';
 
       # vi 模式下 \e/ 直接进反向历史搜索
