@@ -7,7 +7,7 @@
   ...
 }: let
   brewPrefix =
-    if pkgs.stdenv.isAarch64
+    if pkgs.stdenv.hostPlatform.isAarch64
     then "/opt/homebrew"
     else "/usr/local";
 
@@ -15,7 +15,7 @@
   # 顶掉 git / ssh 这些原生补全,路径候选还和 fzf-tab 的查询词对不上。
   carapaceCommands =
     ["claude" "docker-compose" "lazygit"]
-    ++ lib.optionals pkgs.stdenv.isDarwin ["codesign" "launchctl" "security" "xcrun"];
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin ["codesign" "launchctl" "security" "xcrun"];
   carapaceCompletions = pkgs.runCommand "carapace-zsh-completions" {nativeBuildInputs = [pkgs.carapace];} ''
     export HOME=$TMPDIR
     mkdir $out
@@ -782,7 +782,7 @@ in {
   # 这几个目录不是每台机器都有(.moon / .ghcup / .cargo 在这台 mac 上就没有),
   # 不存在的 PATH 项只是每次查找多一次 stat,留着比按 host 分叉省事。
   home.sessionPath =
-    lib.optional (pkgs.stdenv.hostPlatform.isDarwin && pkgs.stdenv.isAarch64) "/opt/homebrew/opt/rustup/bin"
+    lib.optional (pkgs.stdenv.hostPlatform.isDarwin && pkgs.stdenv.hostPlatform.isAarch64) "/opt/homebrew/opt/rustup/bin"
     ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin ["${brewPrefix}/bin" "${brewPrefix}/sbin"]
     ++ [
       "${config.home.homeDirectory}/.moon/bin"
