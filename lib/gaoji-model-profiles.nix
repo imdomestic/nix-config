@@ -55,6 +55,9 @@
     };
   };
   gemini = model: aliases: (agy model aliases) // {max_input_tokens = agyGemini.context;};
+  # OpenCode Go's models, through cliproxy as opencode/<model>; /model lists
+  # them under "opencode".
+  opencode = model: aliases: proxy "opencode/${model}" aliases;
   # The model ID is the thinking preset, so no reasoning_effort. Argon thinks
   # silently for up to ~110 s, hence the long timeout.
   gemini4 = family: level: context: aliases:
@@ -170,6 +173,16 @@ in {
       "gpt-5.6-terra" = gpt "gpt-5.6-terra" ["terra56"];
       "gpt-5.6-luna" = gpt "gpt-5.6-luna" ["luna56"];
       "codex-auto-review" = proxy "codex-auto-review" ["review"];
+      # Hunyuan 4 thinks without showing it, and long: 12 balls and 3 weighings
+      # took 19k tokens and 194 s, its Flash 8k tokens and 45 s (2026-12-04).
+      "opencode-hy4" = (opencode "hy4" ["hy4" "hunyuan"]) // {timeout_seconds = 240;};
+      "opencode-hy4-flash" = opencode "hy4-flash" ["hy4-flash"];
+      # Text only. OpenCode serves it only once the org's region is Global;
+      # until then it answers 400 invalid_request_error (2026-12-04).
+      "opencode-deepseek-v4.1-flash" = let
+        profile = opencode "deepseek-v4.1-flash" [];
+      in
+        profile // {capabilities = profile.capabilities // {vision = false;};};
       # Think before answering, as Max's default does; deeper thinking needs a longer timeout.
       # The profile keeps its name, which gaoji's runtime /model choices hold;
       # Google's ID is now the tiered one, its level the reasoning_effort.
