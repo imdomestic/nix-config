@@ -44,7 +44,8 @@
     };
   };
   # OpenCode Go 订阅，经 CLIProxy 的 opencode/ 前缀。上下文统一按 262K 用，
-  # 不开到上游的 1M。efforts 是上游接受的 reasoning_effort。
+  # 不开到上游的 1M。efforts 是 CLIProxy 放行的 reasoning_effort:Max 默认发
+  # medium,Hy4 上游 none/low/medium/high 都收(2026-12-04 实测)。
   opencode = {
     baseUrl = "https://opencode.ai/inference/go/openai/v1";
     context = 262144;
@@ -53,17 +54,17 @@
       "hy4-flash" = {
         name = "Hy4 Flash (OpenCode Go)";
         modalities = ["text" "image"];
-        efforts = ["none" "high"];
+        efforts = ["none" "low" "medium" "high"];
       };
       "hy4" = {
         name = "Hy4 (OpenCode Go)";
         modalities = ["text" "image"];
-        efforts = ["none" "high"];
+        efforts = ["none" "low" "medium" "high"];
       };
       "deepseek-v4.1-flash" = {
         name = "DeepSeek V4.1 Flash 1017 (OpenCode Go)";
         modalities = ["text" "image"];
-        efforts = ["low" "high" "max"];
+        efforts = ["low" "medium" "high" "max"];
       };
     };
   };
