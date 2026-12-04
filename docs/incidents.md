@@ -4,6 +4,23 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-04 · 新加的 Pro 号 `finger` 一小时内被停 {#agy-finger-tos-ban}
+
+`finger`（stuckedfinger，Pro 档：`/quota` 有 5h 窗口和 Claude/GPT 组，周额度加进来时已用 44%）
+07:17 由 `agy-proxy-login` 加入号池，07:18 在临时代理上测过一次生成和一次 `/quota`。池里另一个号
+`main`（linwhitehehe，Free 档）周额度为 0，所以此后的生成全落在 `finger` 上。07:49 起到 08:46:52
+最后一次成功，共 28 次生成：Max（ua 空）19 次，gaoji（`AsyncOpenAI/Python`）9 次；约 100 万输入
+（72 万缓存命中）、2 千输出。08:50 gaoji 一次请求客户端取消，09:04:52 起所有生成都是 403
+`TOS_VIOLATION`。`/quota` 封后仍返回 200，所以 `agy_quota_*` 指标看不出封号。
+
+这推翻了 `#agy-main-tos-ban` 末尾的判断：那里说更像是量，一个号独扛 Max 的长上下文流量。这次
+不到一小时、28 次、100 万 token，比 kennethair（113 次、615 万）还少得多。三个号的共同点是同一个
+出口（gizmo）、agy-proxy 的请求形状和经它登录的 token，用量反而不是必要条件；具体是哪一项被识别，
+从这边看不出来。`agy-quota-metrics` 的 10 分钟轮询这次从 07:20 起一直在跑，但 kennethair 被停时
+它还没上。
+
+处理：`finger.json` 挪进 `retired/`。池里只剩额度为 0 的 `main`，12-10 前 agy 实际上不可用。
+
 ## 2026-12-04 · r5s 的 test 切换半途崩溃，PPPoE 停了没再拨 {#r5s-switch-panic-ppp}
 
 升 26.11 时经 Tailscale SSH 对 r5s 跑
