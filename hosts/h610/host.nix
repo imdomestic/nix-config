@@ -22,6 +22,9 @@ _: {
       ];
     };
     sshUser = "root";
+    # 没人碰得到物理机，又跑着 headscale：系统只从这个分支部署，main 的改动逐条回移。
+    # 见 docs/decisions.md#h610-pinned。
+    pinnedTo = "pin/h610";
 
     modules = [
       ./tailscale-names.nix

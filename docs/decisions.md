@@ -11,6 +11,23 @@
 
 ---
 
+## 2026-12-04 · h610 不跟 main，系统只从 `pin/h610` 部署 {#h610-pinned}
+
+h610 长期没人碰得到物理机，上面跑着 headscale：一次切换把它弄断，整个 tailnet 的协调就没了，
+连远程修它的路也一起断，只能等有人到现场。所以它不跟 main 走，系统停在一个已知能跑的基线上
+（2026-11 的 26.05），只把需要的改动一条条回移到 `pin/h610`。
+
+- registry 里 `hosts.h610.pinnedTo = "pin/h610"`：`just deploy` 只推它的 home，`deploy-host` /
+  `deploy-system` / `deploy-built` 拒绝它。home 仍由 home-sync 每小时从 main 构建，home 坏了
+  不影响系统。
+- 回移：在 `pin/h610` 上只提交那一个改动（能 `git checkout <main 的提交> -- <文件>` 就别 cherry-pick
+  整个提交），推上去，`just deploy-pinned h610` 看 `diff-closures` 和 dry-activate，确认只动了
+  预期的单元，再 `just deploy-pinned h610 switch`。改网络、防火墙、tailscale、headscale 的先
+  `test`（重启回到原来的代），确认连得上再 `switch`。
+- 不随手回移的：内核、nixpkgs 大版本、headscale 和 tailscale 升级。这些只在有人能到现场、或者
+  想好了失败后怎么回来的时候做。
+- CI 和 flake-updater 照常拿 main 构建 h610，那只说明 main 还能给它编出来，不代表该部署。
+
 ## 2026-12-04 · agy-proxy 的额度不定时查 {#agy-no-quota-polling}
 
 gizmo 上原有 `agy-quota-metrics`，每 10 分钟用池里每个号调一次 `retrieveUserQuotaSummary`，h610 据此

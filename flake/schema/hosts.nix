@@ -81,6 +81,18 @@
             builds on this machine and pushes.
           '';
         };
+        pinnedTo = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "pin/h610";
+          description = ''
+            Branch this host's system is deployed from instead of main, for a
+            machine nobody can reach if a switch goes wrong
+            (docs/decisions.md#h610-pinned). `just deploy` pushes only its
+            homes, `just deploy-host` / `deploy-system` / `deploy-built` refuse
+            it, and `just deploy-pinned` builds that branch on the host itself.
+          '';
+        };
 
         dir = mkOption {
           type = types.path;

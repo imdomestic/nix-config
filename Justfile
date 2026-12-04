@@ -140,18 +140,51 @@ deploy-built host:
   rev=$(git rev-parse HEAD)
   git fetch -q
   if [ -n "$(git log --oneline origin/main..HEAD)" ]; then echo "本地有没推的提交,先 push" >&2; exit 1; fi
-  pair=$(nix eval --raw .#hosts --apply 'hs: let h = hs."{{host}}"; in if h.buildOn == null then throw "{{host}} 没有 buildOn,用 just deploy-host" else "${hs.${h.buildOn}.tsName} ${h.tsName}"')
+  pair=$(nix eval --raw .#hosts --apply 'hs: let h = hs."{{host}}"; in if h.pinnedTo != null then throw "{{host}} 的系统只从 ${h.pinnedTo} 部署,用 just deploy-pinned {{host}}" else if h.buildOn == null then throw "{{host}} 没有 buildOn,用 just deploy-host" else "${hs.${h.buildOn}.tsName} ${h.tsName}"')
   builder=${pair% *} target=${pair#* }
   ssh "hank@$builder" "set -e; cd ~/.config/nix-config && git pull -q --ff-only && test \"\$(git rev-parse HEAD)\" = $rev && nixos-rebuild boot --flake .#{{host}} --target-host root@$target"
 
+# check: build, diff-closures, dry-activate. test / switch / boot run in a unit of
+# their own, so a dropped ssh doesn't stop them halfway.
+# System of a `pinnedTo` host, from its branch as pushed, built on itself (just deploy-pinned h610 switch)
+deploy-pinned host action="check":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  case "{{action}}" in check|test|switch|boot) ;; *) echo "action: check | test | switch | boot" >&2; exit 1 ;; esac
+  info=$(nix eval --raw .#hosts --apply 'hs: let h = hs."{{host}}"; in if h.pinnedTo == null then throw "{{host}} 没有 pinnedTo" else "${h.pinnedTo} ${h.tsName}"')
+  branch=${info% *} target=${info#* }
+  git fetch -q origin "$branch"
+  rev=$(git rev-parse "origin/$branch")
+  echo "{{host}} ← $branch $(git log -1 --format='%h %s' "$rev")"
+  ssh "root@$target" bash -s -- "$rev" "{{host}}" "{{action}}" <<'EOF'
+  set -euo pipefail
+  rev=$1 host=$2 action=$3
+  new=$(nix build --no-link --print-out-paths "github:imdomestic/nix-config/$rev#nixosConfigurations.\"$host\".config.system.build.toplevel")
+  echo "built $new"
+  echo "running $(readlink /run/current-system)"
+  nix store diff-closures /run/current-system "$new"
+  if [ "$action" = check ]; then
+    "$new/bin/switch-to-configuration" dry-activate 2>&1 | grep -v '^sops-install-secrets:'
+    exit
+  fi
+  if [ "$action" != test ]; then nix-env -p /nix/var/nix/profiles/system --set "$new"; fi
+  unit=deploy-pinned-$(date +%s)
+  systemd-run --unit "$unit" --wait --collect --quiet -- "$new/bin/switch-to-configuration" "$action" || status=$?
+  journalctl -u "$unit" -o cat --no-pager | grep -v '^sops-install-secrets:'
+  systemctl --failed --no-legend --plain
+  exit "${status:-0}"
+  EOF
+
 # deploy-rs targets for `deploy`: whole nodes, but only the home profiles of
-# hosts that are built elsewhere.
+# hosts that are built elsewhere or pinned to a branch.
 _deploy-targets:
-  @nix eval --raw .#hosts --apply 'hs: toString (builtins.concatMap (n: let h = hs.${n}; in if h.tsName == null || h.kind != "nixos" then [] else if h.buildOn == null then [".#${n}"] else map (u: ".#${n}.home-${u}") (builtins.attrNames h.users)) (builtins.attrNames hs))'
+  @nix eval --raw .#hosts --apply 'hs: toString (builtins.concatMap (n: let h = hs.${n}; in if h.tsName == null || h.kind != "nixos" then [] else if h.buildOn == null && h.pinnedTo == null then [".#${n}"] else map (u: ".#${n}.home-${u}") (builtins.attrNames h.users)) (builtins.attrNames hs))'
 
 _built-here host:
   #!/usr/bin/env bash
   set -euo pipefail
+  p=$(nix eval --raw .#hosts."{{host}}".pinnedTo --apply 'p: if p == null then "" else p')
+  if [ -n "$p" ]; then echo "{{host}} 的系统只从 $p 部署(registry pinnedTo),用 just deploy-pinned {{host}}" >&2; exit 1; fi
   b=$(nix eval --raw .#hosts."{{host}}".buildOn --apply 'b: if b == null then "" else b')
   if [ -n "$b" ]; then echo "{{host}} 的系统只在 $b 上编(registry buildOn),用 just deploy-built {{host}}" >&2; exit 1; fi
 
