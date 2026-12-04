@@ -177,12 +177,10 @@ in {
       # took 19k tokens and 194 s, its Flash 8k tokens and 45 s (2026-12-04).
       "opencode-hy4" = (opencode "hy4" ["hy4" "hunyuan"]) // {timeout_seconds = 240;};
       "opencode-hy4-flash" = opencode "hy4-flash" ["hy4-flash"];
-      # Text only. OpenCode serves it only once the org's region is Global;
-      # until then it answers 400 invalid_request_error (2026-12-04).
-      "opencode-deepseek-v4.1-flash" = let
-        profile = opencode "deepseek-v4.1-flash" [];
-      in
-        profile // {capabilities = profile.capabilities // {vision = false;};};
+      # Hosted outside Europe and the US: OpenCode serves it only while the
+      # org's region is Global. It names the colour of a plain picture
+      # (2026-12-04), so it sees pictures.
+      "opencode-deepseek-v4.1-flash" = opencode "deepseek-v4.1-flash" [];
       # Think before answering, as Max's default does; deeper thinking needs a longer timeout.
       # The profile keeps its name, which gaoji's runtime /model choices hold;
       # Google's ID is now the tiered one, its level the reasoning_effort.
