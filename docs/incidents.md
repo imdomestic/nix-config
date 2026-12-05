@@ -4,6 +4,23 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-05 · tokyo 停租,peer relay 搬到 gizmo {#gizmo-peer-relay}
+
+tokyo 没续费,11-22 前后下线。之后悉尼的设备到 tank 又退回 DERP(tank 那头走 syd,
+taipan 那头走 h610):tank → taipan 的 ICMP 往返 1.8–7.3 s,一个 4 token 的请求 1.0–6.3 s,
+taipan 本机 15 ms。Max 的后台 job 每次调模型都吃这一下。
+
+现有机器里 gizmo 两边都是直连:taipan → gizmo 219 ms、0% 丢包;tank → gizmo 67 ms、8% 丢包
+(移动去日本那段,和当年 tokyo 一样)。h610 当中转不行:taipan → h610 307 ms、17% 丢包。
+
+gizmo 不是网关:IPv4 在 linwhite 家路由器后面,对称 NAT(`MappingVariesByDestIP: true`)、
+没有 UPnP,外面主动连不进来;IPv6 是 br-lan 上的全局地址。tank 走 IPv6 能到 relay,taipan
+没有 IPv6,要等路由器把 UDP 40000 转给 10.1.2.107 才用得上。`--relay-server-static-endpoints`
+写的 219.104.128.80 是当天的公网地址,换了要跟着改。
+
+误导线索:慢的样子像是 Max 或 taipan 的问题;`tailscale status` 里 tokyo 一行
+`offline, last seen 13d ago` 才是原因。
+
 ## 2026-12-05 · taipan 的 Qwen4 换到上游 NInfer {#taipan-qwen4-upstream}
 
 上游 `7475be9` 的 `neroued/Qwen4-35B-A3B-NInfer`（34.2 GB，含 PLE、MTP、DFlash2）在 24 GB
