@@ -80,7 +80,7 @@ in {
                 ["rewind2" "rewind3" "rewind4"]))
             rewindModels;
         };
-        # 网关不验 key。模板只认 low / medium / xhigh(high 当 xhigh)。
+        # 网关不验 key。Qwen3.8 的模板只认 low / medium / xhigh(high 当 xhigh)。
         # fx 要求 max_output_tokens 小于 context_window。
         ninfer = {
           protocol = "openai-chat-completions";
