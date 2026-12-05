@@ -14,6 +14,9 @@
   ];
 
   my.dae.foreignDnsOverTcp = true;
+  # Over the ~55 Mbps the path to gizmo keeps at peak, far under its best:
+  # docs/services/proxy.md#arm-net-tuning.
+  my.hysteriaClient.downMbps = 150;
   my.dae.bootstrapDomains = ["api.cloudflare.com" "controlplane.tailscale.com"];
   services.dae.openFirewall.enable = false;
   my.tailscale.exitNode = true;

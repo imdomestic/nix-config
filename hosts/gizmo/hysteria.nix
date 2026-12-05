@@ -52,6 +52,9 @@ in {
           "fc00::/7"
           "fe80::/10"
         ];
+        # Per client: caps whatever Brutal rate a client declares, so the
+        # clients together stay well under the home line's ~595 Mbps uplink.
+        bandwidth.up = "250 mbps";
       };
     };
   };

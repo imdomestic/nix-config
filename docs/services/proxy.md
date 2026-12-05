@@ -400,7 +400,10 @@ gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。
 | r6s Brutal 60–250 | 声明值的 96% | 声明值的 105% |
 
 - Brutal 在路径容量以下几乎不丢包，超过后按 loss 补偿最多发到声明值的 1.25 倍
-  (`minAckRate = 0.8`)。固定一个值，早上偏低、晚高峰又是对着拥塞路径持续灌包，所以没有启用。
+  (`minAckRate = 0.8`)。固定一个值，早上会偏低，晚高峰又会对着拥塞路径持续灌包。
+  12-06 起仍然启用了 Brutal,因为早上 BBR 的数字是全天最乐观的:r5s 200、r6s 150
+  (`my.hysteriaClient.downMbps`),gizmo server 端 `bandwidth.up = 250 mbps` 封顶每个 client。
+  两台同时全速、且都丢包超过 20% 时，最坏合计 ~440 Mbps,上行仍留出 ~150。
 - server 端的 `bandwidth.up` 只封顶声明了带宽的 client(`core/server/server.go`),
   不声明的 BBR client 不受限。两台同时用 BBR 跑满时，合计 ~850 Mbps,超过 gizmo 的上行。
 - server `congestion.bbrProfile: conservative` 会崩到 3–47 Mbps。已在 8443 端口上用

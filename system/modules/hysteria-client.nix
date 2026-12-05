@@ -4,6 +4,7 @@
   pkgs,
   ...
 }: let
+  cfg = config.my.hysteriaClient;
   domain = "gizmo.imdomestic.com";
   unit = "hysteria-client.service";
   port = 10808;
@@ -20,39 +21,53 @@
     exec ${lib.getExe pkgs.hysteria} --disable-update-check -c "$RUNTIME_DIRECTORY/config.json" client
   '';
 in {
-  my.dae.preferredSocks = {
-    inherit port;
-    processName = "hysteria";
+  options.my.hysteriaClient.downMbps = lib.mkOption {
+    type = lib.types.nullOr lib.types.ints.positive;
+    default = null;
+    description = ''
+      Brutal rate gizmo sends this client at, whatever the loss; null leaves
+      it to BBR. Uploads stay on BBR. Measurements: docs/services/proxy.md#arm-net-tuning.
+    '';
   };
 
-  sops.secrets."hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
-  sops.templates."hysteria-client.json" = {
-    restartUnits = [unit];
-    content = builtins.toJSON {
-      auth = config.sops.placeholder."hysteria/auth";
-      tls.sni = domain;
-      quic.sockopts.bindInterface = "ppp0";
-      socks5.listen = "127.0.0.1:${toString port}";
+  config = {
+    my.dae.preferredSocks = {
+      inherit port;
+      processName = "hysteria";
     };
-  };
 
-  systemd.services.hysteria-client = {
-    description = "Hysteria2 client to gizmo over public IPv6";
-    wantedBy = ["multi-user.target"];
-    wants = ["network-online.target"];
-    after = ["network-online.target" "pppd-telecom.service" "systemd-resolved.service"];
-    startLimitIntervalSec = 0;
-    serviceConfig = {
-      DynamicUser = true;
-      NoNewPrivileges = true;
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      RuntimeDirectory = "hysteria-client";
-      RuntimeDirectoryMode = "0700";
-      LoadCredential = ["config.json:${config.sops.templates."hysteria-client.json".path}"];
-      ExecStart = start;
-      Restart = "always";
-      RestartSec = "10s";
+    sops.secrets."hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+    sops.templates."hysteria-client.json" = {
+      restartUnits = [unit];
+      content = builtins.toJSON ({
+          auth = config.sops.placeholder."hysteria/auth";
+          tls.sni = domain;
+          quic.sockopts.bindInterface = "ppp0";
+          socks5.listen = "127.0.0.1:${toString port}";
+        }
+        // lib.optionalAttrs (cfg.downMbps != null) {
+          bandwidth.down = "${toString cfg.downMbps} mbps";
+        });
+    };
+
+    systemd.services.hysteria-client = {
+      description = "Hysteria2 client to gizmo over public IPv6";
+      wantedBy = ["multi-user.target"];
+      wants = ["network-online.target"];
+      after = ["network-online.target" "pppd-telecom.service" "systemd-resolved.service"];
+      startLimitIntervalSec = 0;
+      serviceConfig = {
+        DynamicUser = true;
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        RuntimeDirectory = "hysteria-client";
+        RuntimeDirectoryMode = "0700";
+        LoadCredential = ["config.json:${config.sops.templates."hysteria-client.json".path}"];
+        ExecStart = start;
+        Restart = "always";
+        RestartSec = "10s";
+      };
     };
   };
 }
