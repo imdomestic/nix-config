@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B on ninfer-all, behind the Qwen llama-swap gateway. It needs the
-# whole 24 GB GPU, so it loads in turn with Qwen3.8 and Clef.
-# Settings and their measurements: docs/incidents.md#taipan-qwen4-ninfer-all.
+# Qwen4-35B-A3B on upstream NInfer, behind the Qwen llama-swap gateway. It
+# needs the whole 24 GB GPU, so it loads in turn with Qwen3.8 and Clef.
+# Settings and their measurements: docs/incidents.md#taipan-qwen4-upstream.
 {
   config,
   lib,
@@ -12,8 +12,54 @@
   context = 262144;
   stateDirectory = "/var/lib/qwen4";
   modelDirectory = "${stateDirectory}/models";
-  artifact = "Qwen4-35B-A3B-UD-IQ4_XS-ninfer-v3.ninfer";
-  ngramTable = "Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer";
+  artifact = "qwen4_35b_a3b.ninfer";
+  # Built by scripts/build-qwen4-ninfer.sh; upstream publishes no image.
+  image = "localhost/ninfer:qwen4-7475be9";
+  imageArchive = "${stateDirectory}/ninfer-qwen4-7475be9.tar";
+
+  ninferConfig = (pkgs.formats.toml {}).generate "qwen4.toml" {
+    model = {
+      path = "/models/${artifact}";
+      vision = true;
+    };
+    engine = {
+      max_context = context;
+      # The lanes share one KV pool; each extra lane costs ~15 MiB.
+      max_concurrency = 4;
+      kv_dtype = "nvfp4";
+      ple_placement = "auto";
+      context_capacity = "auto";
+      # At 256MiB, four lanes with vision leave the pool short of one 262K request.
+      memory_headroom = "128MiB";
+      prefill_chunk = 1024;
+      cuda_graph = true;
+      max_pending_requests = 16;
+      pending_timeout = "600s";
+    };
+    speculative = {
+      backend = "mtp";
+      draft_tokens = 3;
+      proposal_head = "optimized";
+      # Unlike Qwen3.8, adaptive is no slower at four lanes here.
+      length_policy = "adaptive";
+    };
+    # 512MiB doesn't fit beside 262K.
+    vision.memory_budget = "256MiB";
+    media = {
+      cache_capacity = "256MiB";
+      live_capacity = "2GiB";
+    };
+    generation = {
+      max_tokens = 32768;
+      preserve_thinking = true;
+    };
+    server = {
+      host = "127.0.0.1";
+      inherit port;
+      model_id = model;
+    };
+    logging.request_jsonl = "/logs/${model}.jsonl";
+  };
 
   runner = pkgs.writeShellApplication {
     name = "run-qwen4";
@@ -40,74 +86,66 @@ in {
   ];
 
   virtualisation.oci-containers.containers.qwen4 = {
-    image = "ghcr.io/iamwavecut/ninfer-all:cuda13.4@sha256:30202cd0524c26b18f8ff526d3412ac282b34354a65064c14bbdd1edfdf2ae31";
+    inherit image;
     autoStart = false;
     environment.NO_PROXY = "127.0.0.1,localhost,.inner.imdomestic.com";
     volumes = [
       "${modelDirectory}:/models:ro"
       "${stateDirectory}/logs:/logs"
-      "${stateDirectory}/cache:/cache"
+      "${ninferConfig}:/config.toml:ro"
     ];
-    cmd = [
-      "serve"
-      "/models/${artifact}"
-      "--ngram-table"
-      "/models/${ngramTable}"
-      "--host"
-      "127.0.0.1"
-      "--port"
-      (toString port)
-      "--model-id"
-      model
-      "--max-context"
-      (toString context)
-      "--kv-dtype"
-      "nvfp4"
-      # Sparse-attention KV past this many positions lives in pinned host
-      # memory; without it MTP and vision only fit 160K.
-      "--kv-resident"
-      "32768"
-      "--vision"
-      # The default 16384 costs 670 MiB of workspace; Max sends ~2.4K per image.
-      "--vision-max-merged"
-      "4096"
-      "--preserve-thinking"
-      "--default-max-tokens"
-      "32768"
-      "--request-log-jsonl"
-      "/logs/${model}.jsonl"
-      "--request-log-max-mib"
-      "256"
-    ];
+    cmd = ["ninfer-serve" "--config" "/config.toml"];
     extraOptions = [
       "--device=nvidia.com/gpu=all"
       "--network=host"
       "--ipc=host"
-      # Pinned host KV and staging buffers.
+      # 8.5 GiB of pinned host context.
       "--ulimit=memlock=-1:-1"
+      # The PLE table is read through io_uring, which podman's seccomp profile refuses.
+      "--security-opt=seccomp=unconfined"
     ];
   };
 
   systemd.tmpfiles.rules = [
     "d ${modelDirectory} 0755 root root -"
     "d ${stateDirectory}/logs 0755 root root -"
-    "d ${stateDirectory}/cache 0755 root root -"
   ];
 
-  systemd.services.podman-qwen4 = {
-    after = ["network-online.target" "nvidia-container-toolkit-cdi-generator.service"];
-    requires = ["nvidia-container-toolkit-cdi-generator.service"];
-    serviceConfig.ExecStartPre = map (file: "${pkgs.coreutils}/bin/test -r ${modelDirectory}/${file}") [artifact ngramTable];
+  systemd.services = {
+    qwen4-image-import = {
+      description = "Import the local NInfer image for Qwen4";
+      path = [pkgs.podman];
+      script = ''
+        if podman image exists ${lib.escapeShellArg image}; then
+          exit 0
+        fi
+        if [[ ! -r ${lib.escapeShellArg imageArchive} ]]; then
+          echo "Missing NInfer image archive: ${imageArchive}" >&2
+          exit 1
+        fi
+        podman load --input ${lib.escapeShellArg imageArchive}
+        podman image exists ${lib.escapeShellArg image}
+      '';
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+    };
+    podman-qwen4 = {
+      after = ["network-online.target" "nvidia-container-toolkit-cdi-generator.service" "qwen4-image-import.service"];
+      requires = ["nvidia-container-toolkit-cdi-generator.service" "qwen4-image-import.service"];
+      serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/test -r ${modelDirectory}/${artifact}";
+    };
   };
 
   services.llama-swap.settings.models.${model} = {
     name = model;
-    description = "Qwen4-35B-A3B UD-IQ4_XS on ninfer-all, NVFP4 KV, vision and MTP2";
+    description = "Qwen4-35B-A3B on upstream NInfer, NVFP4 KV, vision, MTP3, four lanes";
     cmd = lib.getExe runner;
     proxy = "http://127.0.0.1:${toString port}";
     checkEndpoint = "/health";
     useModelName = model;
-    # ninfer-all queues up to 16 itself; a lower limit makes llama-swap answer 429.
+    # NInfer queues up to 16 itself; a lower limit makes llama-swap answer 429.
     concurrencyLimit = 16;
     ttl = 0;
     unloadTimeout = 60;

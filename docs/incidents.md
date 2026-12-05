@@ -4,6 +4,42 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-05 · taipan 的 Qwen4 换到上游 NInfer {#taipan-qwen4-upstream}
+
+上游 `7475be9` 的 `neroued/Qwen4-35B-A3B-NInfer`（34.2 GB，含 PLE、MTP、DFlash2）在 24 GB
+卡上能跑：权重 20.3 GiB 进显存，PLE 表 10.9 GiB 从磁盘读，另锁 8.48 GiB 主机内存做 context
+（暂停请求的快照）。和下面的 ninfer-all 比（262K、NVFP4 KV、vision，同样的脚本）：
+
+- prefill 2–3 倍：真实代码 28K 输入 15.9K tok/s、95K 输入 20.5K tok/s（ninfer-all 约 7.3K）；
+  25 万 token 加图 8.8 s。生成单路差不多（360–420 tok/s）。
+- KV 池各路共用，每多一路只多约 15 MiB（工作区和 graph）。4 路每路仍可到 262K，两条 200K 同时
+  进也都答对（超出显存池的部分暂停到主机内存）。4 路合计约 730 tok/s，ninfer-all 4 路要缩上下文、
+  只有 340–350。
+- wikitext 困惑度（同一语料、同样 70,583 token）：NVFP4 KV 6.495、FP8 KV 6.480，比 ninfer-all
+  的 6.418 高约 1.2%。
+
+预算：启动时 KV 池至少要装下一条完整的 262K（1740 MiB 不够，1.86 GiB 够）。vision 吃掉约
+360 MiB，`memory_budget` 只能 256 MiB（512 MiB 放不下）；prefill 分块大于 1024、512K 上下文都放
+不下。开 vision 时多路的工作区再挤掉约 60 MiB，headroom 256 MiB 下池只剩 1.80 GiB，所以
+headroom 降到 128 MiB（启动后剩约 138 MiB）。
+
+投机解码（4 路、vision，四种任务各 1024 token）：MTP 3 自适应单路平均约 370、中文约 310、
+4 路 725–740，最均衡；DFlash2（README 说 Qwen4 只有 MTP，但制品里有，能用）单路平均最高约
+411、代码 476–525，但中文只有 204–269，4 路 596–663。草稿越多并发越亏（7 个固定 4 路接受率
+23%）。Qwen3.8 那边"adaptive 让 4 并发掉一半"在 Qwen4 上没有出现。
+
+误导线索：
+
+1. 放不下显存时报的是 `routed_swiglu CPU: unsupported profile`。规划器先试全部放显存，失败后试
+   专家放 CPU，而这个制品的专家格式没有 CPU kernel，于是报这个。我先当成 bug 打了补丁重编，
+   没用；减掉 vision 或调小预算才看出是放不下。显式 `context_capacity` 时报的才是
+   "Context backing cannot hold the startup working sets"。
+2. `initialize direct read queue: Function not implemented`：podman 默认 seccomp 拦 io_uring，
+   不是内核或驱动问题。
+3. 镜像构建：nvcc 不限并行时 10 GB、12 GB 容器都被 OOM 杀；`--parallel 6` 加 22 GB 才过，
+   要先停 llama-swap（`scripts/build-qwen4-ninfer.sh`）。rootless podman 不认短名
+   `nvidia/cuda`，Dockerfile 补丁改成 `docker.io/`。
+
 ## 2026-12-05 · taipan 上的 Qwen4-35B-A3B：ninfer-all、显存和并发 {#taipan-qwen4-ninfer-all}
 
 选型：官方 NInfer 只支持 32 GB 的 5090（制品约 31.5 GiB，进显存约 21 GiB）；Strata 的 sm_120

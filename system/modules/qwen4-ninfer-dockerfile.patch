@@ -1,0 +1,32 @@
+diff --git a/Dockerfile b/Dockerfile
+index 61d55b1a..87012dd1 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -1,6 +1,6 @@
+ # syntax=docker/dockerfile:1
+ 
+-FROM nvidia/cuda:13.1.2-devel-ubuntu24.04 AS build
++FROM docker.io/nvidia/cuda:13.1.2-devel-ubuntu24.04 AS build
+ 
+ ARG DEBIAN_FRONTEND=noninteractive
+ RUN apt-get update \
+@@ -29,9 +29,9 @@ RUN cmake -S . -B /build -G Ninja \
+         -DNINFER_BUILD_APPS=ON \
+         -DBUILD_TESTING=OFF \
+         -DNINFER_BUILD_BENCHMARKS=OFF \
+-    && cmake --build /build --parallel --target ninfer ninfer-serve
++    && cmake --build /build --parallel 6 --target ninfer ninfer-serve ninfer-perplexity
+ 
+-FROM nvidia/cuda:13.1.2-runtime-ubuntu24.04
++FROM docker.io/nvidia/cuda:13.1.2-runtime-ubuntu24.04
+ 
+ ARG DEBIAN_FRONTEND=noninteractive
+ RUN apt-get update \
+@@ -49,6 +49,7 @@ RUN apt-get update \
+ 
+ COPY --from=build /build/apps/ninfer /usr/local/bin/ninfer
+ COPY --from=build /build/apps/ninfer-serve /usr/local/bin/ninfer-serve
++COPY --from=build /build/apps/ninfer-perplexity /usr/local/bin/ninfer-perplexity
+ COPY --from=build /build/lib/ /usr/local/lib/
+ 
+ WORKDIR /workspace
