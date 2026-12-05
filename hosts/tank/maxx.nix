@@ -237,14 +237,17 @@ in {
             protocol = "chat";
             api_key_file = secret "cliproxy-api-key";
             models = lib.mapAttrs' (id: price:
-              lib.nameValuePair "opencode/${id}" {
-                context_window = cliproxy.opencode.context;
-                max_output = cliproxy.opencode.output;
-                inherit price;
-              }) {
+              lib.nameValuePair "opencode/${id}" ({
+                  context_window = cliproxy.opencode.context;
+                  max_output = cliproxy.opencode.output;
+                }
+                // lib.optionalAttrs (price != null) {inherit price;})) {
               "hy4-flash" = prices.hy4-flash;
               "hy4" = prices.hy4;
               "deepseek-v4.1-flash" = prices.deepseek-flash;
+              # Free on Go, and with no maker's list price to show.
+              "beam-contributor" = null;
+              "iceman-contributor-free" = null;
             };
           };
           # The same cliproxy and key, for the captioner's GPT and Rewind's;

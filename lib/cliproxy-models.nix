@@ -66,6 +66,18 @@
         modalities = ["text" "image"];
         efforts = ["low" "medium" "high" "max"];
       };
+      # 这两个不占 Go 的额度,但上游拿请求训练:Console 的隐私设置里要开着
+      # "Allow paid endpoints that train on request data"。
+      "beam-contributor" = {
+        name = "Beam 1.0 Contributor (OpenCode Go)";
+        modalities = ["text"];
+        efforts = ["low" "medium" "high" "xhigh" "max"];
+      };
+      # 匿名的限时免费模型,没有思考档位。
+      "iceman-contributor-free" = {
+        name = "Iceman Contributor Free (OpenCode Go)";
+        modalities = ["text"];
+      };
     };
   };
 }

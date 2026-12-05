@@ -38,17 +38,17 @@ in {
           # Derive a conversation ID when clients omit one; never share a fixed session.
           x-opencode-session = "$CPA-SESSION-ID";
         };
-        models =
-          lib.mapAttrsToList (id: model: {
+        models = lib.mapAttrsToList (id: model:
+          {
             name = id;
             alias = id;
             display-name = model.name;
             max-context-length = cliproxy.opencode.context;
             input-modalities = model.modalities;
             output-modalities = ["text"];
-            thinking.levels = model.efforts;
-          })
-          cliproxy.opencode.models;
+          }
+          // lib.optionalAttrs (model ? efforts) {thinking.levels = model.efforts;})
+        cliproxy.opencode.models;
       }
     ];
     rewind = {
