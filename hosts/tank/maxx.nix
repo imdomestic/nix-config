@@ -195,7 +195,7 @@ in {
         };
         # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
-          model = "taipan/qwen3.8-27b";
+          model = "taipan/qwen4-35b-a3b";
           effort = "high";
         };
         # The Haskell max's models that see pictures, for /model; maxx
