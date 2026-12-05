@@ -319,7 +319,9 @@ in {
               };
           };
           taipan = {
-            base_url = "http://taipan.inner.imdomestic.com:8000/v1";
+            # Through gizmo: tank ↔ taipan has no path but DERP
+            # (docs/incidents.md#gizmo-peer-relay).
+            base_url = "http://gizmo.inner.imdomestic.com:8100/v1";
             protocol = "chat";
             api_key_file = secret "taipan-api-key";
             models = {

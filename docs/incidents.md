@@ -4,19 +4,27 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
-## 2026-12-05 · tokyo 停租,peer relay 搬到 gizmo {#gizmo-peer-relay}
+## 2026-12-05 · tokyo 停租,Max 到 taipan 改经 gizmo 转发 {#gizmo-peer-relay}
 
 tokyo 没续费,11-22 前后下线。之后悉尼的设备到 tank 又退回 DERP(tank 那头走 syd,
-taipan 那头走 h610):tank → taipan 的 ICMP 往返 1.8–7.3 s,一个 4 token 的请求 1.0–6.3 s,
+taipan 那头走 h610):tank → taipan 的 ICMP 往返 1.8–7.3 s,一个 4 token 的请求 4.9–11.8 s,
 taipan 本机 15 ms。Max 的后台 job 每次调模型都吃这一下。
 
-现有机器里 gizmo 两边都是直连:taipan → gizmo 219 ms、0% 丢包;tank → gizmo 67 ms、8% 丢包
-(移动去日本那段,和当年 tokyo 一样)。h610 当中转不行:taipan → h610 307 ms、17% 丢包。
+找替代的 peer relay,都不成:
 
-gizmo 不是网关:IPv4 在 linwhite 家路由器后面,对称 NAT(`MappingVariesByDestIP: true`)、
-没有 UPnP,外面主动连不进来;IPv6 是 br-lan 上的全局地址。tank 走 IPv6 能到 relay,taipan
-没有 IPv6,要等路由器把 UDP 40000 转给 10.1.2.107 才用得上。`--relay-server-static-endpoints`
-写的 219.104.128.80 是当天的公网地址,换了要跟着改。
+| 候选 | 悉尼那段 | tank 那段 | 为什么不行 |
+|---|---|---|---|
+| gizmo | 219 ms,0% 丢包 | 67 ms,8% | 多户共用一个公网 IP 的 NAT(对称、无 UPnP),路由器改不了,外面连不进 40000 |
+| h610 | 307 ms,17% | 12 ms | 悉尼↔电信丢包 |
+| r6s | 315 ms,42% | 14 ms | 同上,而且 ppp0 是 100.83.x 的运营商级 NAT |
+
+gizmo 上先部署过 relay(2c20c89e,h610 的 grant 同步改到 gizmo):会话分配了,但悉尼那端
+全是 `<no handshake>`(taipan 没有 IPv6),于是撤回。
+
+可用的是两段直连:tank → gizmo、gizmo → taipan 都是 WireGuard 直连,只有 tank ↔ taipan 打不通。
+gizmo 上用 socat 临时转发,同一个请求 0.59–0.88 s(偶尔 1.6 s,是 SYN 丢了等 1 s 重传)。
+正式做成 gizmo 的 nginx 反代(`hosts/gizmo/taipan-qwen-proxy.nix`,对 taipan 保持长连接),
+Max 的 taipan provider 指过去。只有 Max 需要:pi、fx 在悉尼,到 taipan 是局域网。
 
 误导线索:慢的样子像是 Max 或 taipan 的问题;`tailscale status` 里 tokyo 一行
 `offline, last seen 13d ago` 才是原因。

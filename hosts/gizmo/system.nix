@@ -76,13 +76,6 @@ in {
   '') ["vertex" "antigravity"]);
   my.tailscale.bindServices = ["cliproxy"];
   my.tailscale.exitNode = true;
-  # The peer relay between Sydney and tank, after tokyo:
-  # docs/incidents.md#gizmo-peer-relay. Clients reach it on IPv6, or on IPv4
-  # through a UDP 40000 forward on linwhite's router (symmetric NAT, no UPnP).
-  services.tailscale.extraSetFlags = [
-    "--relay-server-port=40000"
-    "--relay-server-static-endpoints=219.104.128.80:40000"
-  ];
   sops.secrets."cliproxy/opencode_api_key" = {
     owner = "cliproxy";
     restartUnits = ["cliproxy.service"];
@@ -298,8 +291,6 @@ in {
       # 端口由各模块自己声明(vlmcsd、ddns-go、telemetry)。
       # tailscale 子网路由和 xray 桥接走策略路由,rpfilter 会误杀。
       checkReversePath = false;
-      # tailscale peer relay.
-      allowedUDPPorts = [40000];
     };
     networkmanager.enable = false;
     useNetworkd = true;

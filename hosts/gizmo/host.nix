@@ -13,7 +13,7 @@
     };
     maxTier = "interactive";
     buildOn = "r6s";
-    modules = [./cliproxy-https.nix ./agy-proxy.nix ./llm-usage.nix ./hysteria.nix];
+    modules = [./cliproxy-https.nix ./agy-proxy.nix ./llm-usage.nix ./hysteria.nix ./taipan-qwen-proxy.nix];
 
     users = {
       nix = {};
