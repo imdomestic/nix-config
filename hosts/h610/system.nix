@@ -10,10 +10,10 @@
   # lanRoutes,两边同源。加一台路由只改 registry,ACL 和 autoApprovers 自动
   # 跟上,不会重演 ci.yml 那种"名单漂了三台没人发现"。
   lanRoutes = lib.unique (lib.concatMap (h: h.lanRoutes) (lib.attrValues config.my.fleet.hosts));
-  # 能用 gizmo 当 peer relay 的设备:hank 常驻悉尼的那些(home DERP 是 syd)。
+  # 能用 tokyo 当 peer relay 的设备:hank 常驻悉尼的那些(home DERP 是 syd)。
   # 只需要发起分配的一端有 grant,所以国内两台之间打不通的(desktop-glr3hee、
-  # gaoji 这些)不会被拉去日本绕一圈,继续走 h610 的 DERP。
-  # 见 docs/incidents.md#sydney-tank-peer-relay、#gizmo-peer-relay。
+  # gaoji 这些)不会被拉去东京绕一圈,继续走 h610 的 DERP。
+  # 见 docs/incidents.md#sydney-tank-peer-relay。
   tsRelayClients = {
     praxic = "100.64.0.9";
     m1elite = "100.64.0.1";
@@ -881,15 +881,15 @@ in {
 
         # 别名 → 节点地址,只给下面的 grant 用。
         hosts =
-          {gizmo-relay = "100.64.0.16/32";}
+          {tokyo-relay = "100.64.0.13/32";}
           // lib.mapAttrs (_: ip: "${ip}/32") tsRelayClients;
 
         # src 能在 dst 上分配 peer relay 端点;对端不需要 grant。relay 本身由
-        # gizmo 的 `--relay-server-port` 打开。
+        # tokyo 的 `--relay-server-port` 打开。
         grants = [
           {
             src = lib.attrNames tsRelayClients;
-            dst = ["gizmo-relay"];
+            dst = ["tokyo-relay"];
             app."tailscale.com/cap/relay" = [{}];
           }
         ];
