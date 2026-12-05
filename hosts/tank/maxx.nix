@@ -34,15 +34,8 @@
     # Existing public-API estimate for Argon/Carbon, not the AGY subscription bill.
     gemini-4 = price 2 0.1 10;
     gemini-4-hydrogen = price 1.5 0.075 7.5;
-    # As docs/home/pi-model-pricing.md has it, checked 2026-10-18.
-    gpt-6-1-sol = price 2 0.1 10;
-    # Checked 2026-11-18, as the same file has it.
-    gpt-6-2-sol = price 2 0.1 10;
+    # As docs/home/pi-model-pricing.md has it, checked 2026-11-18.
     gpt-6-astra = price 10 1 50;
-    # Promotional until 2026-11-30.
-    gpt-5-6-sol = price 4 0.4 20;
-    gpt-5-6-terra = price 2 0.2 12;
-    gpt-5-6-luna = price 0.2 0.02 1.2;
     # Anthropic's, checked 2026-11-30; Haiku's for prompts up to 100K.
     # Writing to the cache costs 1.25 times the input (twice for an hour),
     # which maxx counts as input.
@@ -190,8 +183,8 @@ in {
         # Says what each new picture and sticker shows; the Haskell max's
         # captioner too.
         caption = {
-          model = "cliproxy-responses/gpt-5.6-luna";
-          effort = "high";
+          model = "agy-completions/gemini-3.8-flash-tiered";
+          effort = "medium";
         };
         # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
@@ -253,43 +246,13 @@ in {
               "deepseek-v4.1-flash" = prices.deepseek-flash;
             };
           };
-          # The same cliproxy and key; GPT's reasoning only round-trips
-          # through Responses.
+          # The same cliproxy and key, for Rewind's GPT; its reasoning only
+          # round-trips through Responses.
           cliproxy-responses = {
             base_url = cliproxy.baseUrl;
             protocol = "responses";
             api_key_file = secret "cliproxy-api-key";
             models = {
-              "gpt-6.2-sol" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-6-2-sol;
-              };
-              "gpt-6.1-sol" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-6-1-sol;
-              };
-              "gpt-6-astra" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-6-astra;
-              };
-              "gpt-5.6-sol" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-5-6-sol;
-              };
-              "gpt-5.6-terra" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-5-6-terra;
-              };
-              "gpt-5.6-luna" = {
-                context_window = cliproxy.gpt.context;
-                max_output = cliproxy.gpt.output;
-                price = prices.gpt-5-6-luna;
-              };
               # Rewind's, through cliproxy's Rewind plugin.
               "rewind/gpt-6-astra" = {
                 context_window = cliproxy.rewind.context;
