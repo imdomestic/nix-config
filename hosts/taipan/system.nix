@@ -6,6 +6,7 @@
   imports = [
     ../../system/modules/qwen38-ninfer.nix
     ../../system/modules/clef-ollama.nix
+    ../../system/modules/qwen4-ninfer.nix
   ];
 
   boot = {

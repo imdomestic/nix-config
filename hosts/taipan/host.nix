@@ -19,6 +19,7 @@
         "llama-swap-proxy.service"
         "podman-qwen38-abliterated.service"
         "podman-clef.service"
+        "podman-qwen4.service"
         "nvidia-persistenced.service"
       ];
     };

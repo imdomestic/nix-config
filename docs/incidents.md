@@ -4,6 +4,45 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-05 · taipan 上的 Qwen4-35B-A3B：ninfer-all、显存和并发 {#taipan-qwen4-ninfer-all}
+
+选型：官方 NInfer 只支持 32 GB 的 5090（制品约 31.5 GiB，进显存约 21 GiB）；Strata 的 sm_120
+支持当时没有确认；vLLM/SGLang 最小只有 FP8。ninfer-all（iamwavecut，镜像 `224c1f9`）有
+24 GB 卡上的实测，自带 RTX 5090 D v2 的设备配置，用 WaveCut 转好的 UD-IQ4_XS 制品
+（20.15 GiB）和 IQ4_NL n-gram 表（10.73 GiB，默认从磁盘读）。UD-Q4_K_M 要把专家放内存，
+制品加表超过 30 GiB；Q8_0 两边都放不下。
+
+显存（权重 20.1 GiB，单路，默认 prefill 分块 1024）：
+
+- 默认设置下 MTP、vision、262K 只能三选二。`--vision-max-merged 4096` 把工作区从 1824 MiB
+  降到 1156 MiB；之后 MTP + vision 最大 163,840。分块 512 到 176K、256 到 184K，prefill
+  分别慢约 32%、51%。
+- `--embedding-residency host` 只支持 Qwen3.5 系列；lm_head/嵌入表在制品里已是 Q6_K/Q5_K，
+  `--lm-head-q6` 不省，`--lm-head-q4 --embedding-q4` 反而在 CUDA graph 阶段 OOM。
+- vision 的 `cpu` / `overlay` 放法对 Qwen4 被拒绝（"runs its Vision tower resident on the
+  device only"）。
+- `--kv-resident 32768` 对 Qwen4 生效（帮助里只写了 Flash-Next）：稀疏注意力 KV 放锁页内存
+  （262K 时 1584 MiB），MTP + vision + 262K 剩 554 MiB。512K 能启动但只剩 34–134 MiB，1M OOM。
+
+速度（贪心，NVFP4 KV）：生成 360–420 tok/s（MTP，2 个草稿），不开 MTP 约 245；真实文本
+prefill 约 7,200–7,400 tok/s；259K 长文本加图 prefill 7,523 tok/s、之后生成 334 tok/s。
+3、4 个草稿和下限 0.5/0.7 都不比默认快。wikitext-2 困惑度（70,583 token，上下文 4096）：
+BF16 KV 6.4119、INT8 6.4028、NVFP4 6.4177。
+
+并发不划算：每路预留完整 `--max-context`，KV 池不能共用（`--kv-capacity` 设得比
+路数 × 上下文小就 OOM），2 路最多 64K、4 路 16K。4 路时 MTP 总吞吐 340–350 tok/s，比单路
+420 还低（接受率从约 75% 降到 45–56%），置信度下限、`--adaptive-mtp`、关 n-gram 草稿都
+没用；不开 MTP 4 路 472 tok/s。所以单路。
+
+误导线索：
+
+1. 用"总输入 ÷ 首字延迟"测 prefill，95K 比 26K 还快。两个输入同一开头，95K 那次
+   `prefix_cache_hit_tokens` 有 25,856；请求日志里另有个 `cached_prefix_tokens` 是 0，先看了它。
+2. 全是重复 " neutral" 的长文本测试 prefill 约 9,000 tok/s，比真实文本快约 20%，不能代表实际。
+3. 显式 `--spec mtp` 要同时给 `--draft-tokens`，而且会打开 15 个 n-gram 草稿、下限变成 0；
+   引擎自己选 MTP 时是 2 个草稿、下限 0.5。所以模块里不写 MTP 参数。
+4. 现有 `bench-qwen38-concurrency.py` 的数数任务被 Qwen4 拒绝（不肯输出一万个整数）。
+
 ## 2026-12-04 · encore 的 Hyprland 更新后桌面像卡死 {#encore-hyprland-lua}
 
 用户报告键鼠无反应、屏幕冻结。远程 shell 正常，内存可用约 18 GiB，没有 OOM 或 GPU
