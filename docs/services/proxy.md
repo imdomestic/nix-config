@@ -383,10 +383,13 @@ gizmo 的脚本排在 `network.target` 后、网卡还没起来，RPS 全是 0;r
 单连接上限约 350–400 Mbps,卡在 hysteria 进程本身(~2 核);`GOGC=400` 无差别。
 
 真正的瓶颈是跨境段，不是 CPU 也不是宽带：r5s 国内直连 ~670 Mbps、r6s 0.7–1.6 Gbps,
-gizmo 直连下行 ~830、上行 ~400 Mbps,而 hy2 下载 r5s ~100 Mbps(移动 v6)、r6s 45–55 Mbps
-(电信 v6,到 gizmo RTT 144 ms)。Brutal(client 声明带宽)只多 7–15%:r5s 声明 150/300 都是
-92–105,r6s 声明 80/150 都是 56–59 —— 声明翻倍不涨，是硬顶而不是丢包退避。因为收益小、晚高峰
-容量下降时 Brutal 会持续灌包，且 gizmo 的上行是 linwhite 家的宽带，没有启用。
+gizmo 所在的 linwhite 家是 NURO 光 2G(So-net,AS2527;gizmo 经家里路由器 NAT,2.5G 口),
+Ookla 多连接到东京/千叶 4 个节点：下行 2.07–2.08 Gbps(套餐上限)、上行 ~595 Mbps,v4/v6 一样，
+gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。而 hy2 下载 r5s ~100 Mbps
+(移动 v6)、r6s 45–55 Mbps(电信 v6,到 gizmo RTT 144 ms),只用掉 gizmo 上行的 1/6。
+Brutal(client 声明带宽)只多 7–15%:r5s 声明 150/300 都是 92–105,r6s 声明 80/150 都是
+56–59 —— 声明翻倍不涨，是硬顶而不是丢包退避。因为收益小、晚高峰跨境容量下降时 Brutal 会
+持续灌包，没有启用。
 
 ## 改代理配置前先跑这几个
 
