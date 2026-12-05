@@ -353,6 +353,41 @@ r6s 切换后执行 `resolvectl flush-caches`，测路由器自身和 LAN 的 DN
 （避免把 dae 的旧节点回退误判成 Hysteria2 正常）。测速时同时在 r6s `ppp0` 与 gizmo `br-lan`
 按实际公网 AAAA 抓取双向 UDP 443，并确认 `tailscale0` 没承载这条会话。
 
+## 10. ARM 盒子的网络调优与 Hysteria2 的上限（2026-12-05） {#arm-net-tuning}
+
+`system/modules/net-tuning.nix` 管 r5s、r6s、gizmo、rpi4:每个网卡的硬中断各占一核
+(r6s 只用 A76 的 4–7),RPS/RFS 用其余核,`rmem/wmem_max` 16 MiB、`netdev_budget`
+600,关 irqbalance;作为 Tailscale 出口转发 UDP 的 gizmo、rpi4 上行口开
+`rx-udp-gro-forwarding`。r2s 当天连不上，仍是自己的脚本。
+
+此前各台的手写脚本都没完全生效：r5s 没管 wan0,cpu0 的 `time_squeeze` 3772 次而其他核个位数；
+gizmo 的脚本排在 `network.target` 后、网卡还没起来，RPS 全是 0;r6s 只设了 end0 两个队列之一。
+
+几个坑：
+
+- stmmac(RK 的 GMAC)执行 `ethtool -G` 会重置链路：PPPoE 会断，IRQ 会重新申请、亲和性丢失。
+  ring 大小写在 `.link` 的 `RxBufferSize=`(r5s 的 wan0),不在启动脚本里改。
+- rpi4 的 USB 网卡中断是 xhci 的，挂在 BCM2711 PCIe MSI 解复用之后，写 `smp_affinity`
+  返回 EPERM,只能留在 CPU0。
+- PPPoE 下 `rx-udp-gro-forwarding` 无效(GRO 不解 PPPoE),RPS 在 wan 物理口上按内层流分散即可，
+  ppp0 不再设。
+
+实测(R5S = RK3568 4×A55,gizmo 同款):
+
+| | 调优前 | 调优后 |
+|---|---|---|
+| LAN 上 hy2 单连接，R5S 收(= r5s 作 client 下载) | 342–418 Mbps,一核 100% | ~396 Mbps,最高核 84% |
+| LAN 上 hy2 单连接，R5S 发(= gizmo 作 server) | 358 Mbps | 349–370 Mbps |
+| r5s 经 gizmo 真实下载 ~100 Mbps 时总 CPU(/400%) | 110–140%,cpu0 最高 | 97–146%,四核均匀 |
+
+单连接上限约 350–400 Mbps,卡在 hysteria 进程本身(~2 核);`GOGC=400` 无差别。
+
+真正的瓶颈是跨境段，不是 CPU 也不是宽带：r5s 国内直连 ~670 Mbps、r6s 0.7–1.6 Gbps,
+gizmo 直连下行 ~830、上行 ~400 Mbps,而 hy2 下载 r5s ~100 Mbps(移动 v6)、r6s 45–55 Mbps
+(电信 v6,到 gizmo RTT 144 ms)。Brutal(client 声明带宽)只多 7–15%:r5s 声明 150/300 都是
+92–105,r6s 声明 80/150 都是 56–59 —— 声明翻倍不涨，是硬顶而不是丢包退避。因为收益小、晚高峰
+容量下降时 Brutal 会持续灌包，且 gizmo 的上行是 linwhite 家的宽带，没有启用。
+
 ## 改代理配置前先跑这几个
 
 ```
