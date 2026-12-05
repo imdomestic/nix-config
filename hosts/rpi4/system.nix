@@ -283,18 +283,17 @@
   services.displayManager.gdm.enable = false;
   services.desktopManager.gnome.enable = false;
 
-  # One IRQ per core; RPS leaves out the IRQ's own core. The USB WAN NIC
-  # interrupts as its xhci controller.
+  # The USB WAN NIC interrupts as its xhci controller, behind the BCM2711 PCIe
+  # MSI demux, which stays on CPU0 (smp_affinity: EPERM). end0's IRQ takes
+  # CPU2, and RPS for both runs on the two left over.
   my.netTuning.interfaces = {
     enp1s0u2 = {
-      irqName = "xhci_hcd";
-      irqCpus = "1";
-      rpsCpus = "d";
+      rpsCpus = "a";
       udpGroForwarding = true;
     };
     end0 = {
       irqCpus = "2";
-      rpsCpus = "b";
+      rpsCpus = "a";
     };
   };
 
