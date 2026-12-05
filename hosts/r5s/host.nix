@@ -10,7 +10,7 @@
     lanRoutes = ["192.168.20.0/24"];
     clusterControl = {
       enable = true;
-      manageableUnits = ["tailscaled.service" "prometheus-node-exporter.service" "xray.service" "mihomo.service" "ddns-go.service" "systemd-resolved.service"];
+      manageableUnits = ["tailscaled.service" "prometheus-node-exporter.service" "xray.service" "mihomo.service" "hysteria-client.service" "ddns-go.service" "systemd-resolved.service"];
     };
     sshUser = "root";
     maxTier = "interactive";

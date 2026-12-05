@@ -331,7 +331,7 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
 
 ---
 
-## 9. gizmo Hysteria2 与 r6s 透明代理 {#gizmo-hysteria2}
+## 9. gizmo Hysteria2 与 r6s / r5s 透明代理 {#gizmo-hysteria2}
 
 - `gizmo.imdomestic.com` 由 DDNS 更新 AAAA，服务端仅在 `br-lan` 放行公网侧
   IPv6 UDP 443，不改 TCP 443。证书由现有 Cloudflare DNS-01 签发，客户端按域名验证。
@@ -340,6 +340,9 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
   日本组优先使用回环 SOCKS5 上的 Hysteria2，旧 portal 保留作健康检查回退，也不改其他客户端的 Xray 入口。
   Hysteria 客户端每次启动选公网 AAAA，QUIC 套接字绑定 `ppp0`，dae 对 `pname(hysteria)`
   强制直连；不要只靠域名规则识别纯 UDP 流量。
+- r5s 自 2026-12-05 起同样使用(`system/modules/hysteria-client.nix`)。切换前在 r5s 本机实测：
+  Hysteria2 约 12 MB/s、首字节 0.16–0.26 s;同时段 dae 原 im 组 0.3–3.3 MB/s、0.8–2.2 s,
+  一次 40 s 超时。
 
 切换先做 gizmo：确认关闭临时 `temp-hysteria.service` 后 UDP 443 能被正式服务接管，
 并确认 `nixos-fw` 的 `temp-ports` 无 `udp . 443`、`/tmp/hy2` 已移除。继续前先确认

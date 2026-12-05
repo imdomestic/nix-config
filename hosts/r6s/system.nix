@@ -7,8 +7,8 @@
 }: {
   imports = [
     ./hardware-configuration.nix
-    ./hysteria.nix
     ../../system/modules/dae
+    ../../system/modules/hysteria-client.nix
     ../../system/modules/keyd
   ];
 

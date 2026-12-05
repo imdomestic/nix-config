@@ -6,6 +6,7 @@
 }: {
   imports = [
     ../../system/modules/dae
+    ../../system/modules/hysteria-client.nix
     ../../system/modules/keyd
   ];
 
