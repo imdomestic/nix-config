@@ -38,6 +38,11 @@ in {
       bindPepperFile = "${runtimeDir}/qq-official/bind-pepper";
       hostConfigFile = "${runtimeDir}/qq-official/host.json";
     };
+    # The application and owner IDs live in discord/discord.env on tank.
+    discord = {
+      enable = true;
+      tokenFile = "${runtimeDir}/discord/token";
+    };
     user = "kenneth";
     group = "users";
     stateDirectory = "qq-deepseek-bot";
@@ -142,6 +147,7 @@ in {
         "${runtimeDir}/runtime.env"
         config.sops.templates."gaoji-tank-postgres.env".path
         "${runtimeDir}/qq-official/owner.env"
+        "${runtimeDir}/discord/discord.env"
         modelEnvironment
       ];
       ReadWritePaths = ["/data/services/gaoji" "/data/services/kennethbot-archive"];
