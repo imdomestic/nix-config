@@ -2,7 +2,8 @@
 #
 # Claude 桌面版常驻在一个无头 X 显示上，开机就起（靠 host.nix 里的 linger），
 # 手机 app 派任务给它不需要有人登录 GNOME。要看它的窗口：
-#   ssh -L 5991:localhost:5991 taipan，再用 VNC 连 localhost:5991。
+#   ssh -L 5991:localhost:5991 taipan，再 open vnc://localhost:5991，
+#   密码是 sops -d secrets/clients/claude-vnc.yaml 里的那个。
 {
   config,
   inputs,
@@ -17,7 +18,12 @@
     commandLineArgs = "--password-store=basic";
   };
 in {
+  imports = [./modules/sops];
+
   home.packages = [claude];
+
+  # VNC 认证只用前 8 个字符，macOS 自带的屏幕共享不肯连没有密码的 VNC。
+  sops.secrets."claude_vnc/password".sopsFile = ../../secrets/clients/claude-vnc.yaml;
 
   systemd.user.services = {
     claude-xvfb = {
@@ -54,11 +60,12 @@ in {
       Unit = {
         Description = "VNC view of Claude's headless display, localhost only";
         Requires = ["claude-xvfb.service"];
-        After = ["claude-xvfb.service"];
+        Wants = ["sops-nix.service"];
+        After = ["claude-xvfb.service" "sops-nix.service"];
       };
       Service = {
         ExecStartPre = "${lib.getExe' pkgs.coreutils "sleep"} 2";
-        ExecStart = "${lib.getExe pkgs.x11vnc} -display ${display} -localhost -rfbport 5991 -forever -shared -nopw -quiet";
+        ExecStart = "${lib.getExe pkgs.x11vnc} -display ${display} -localhost -rfbport 5991 -forever -shared -passwdfile ${config.sops.secrets."claude_vnc/password".path} -quiet";
         Restart = "on-failure";
       };
       Install.WantedBy = ["claude-desktop.service"];
