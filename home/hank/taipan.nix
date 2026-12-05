@@ -53,6 +53,8 @@ in {
     claude-desktop = {
       Unit = {
         Description = "Claude desktop, headless";
+        # home-sync 每小时激活一次；新版本等下次重启再用，别打断手机派来的任务。
+        X-RestartIfChanged = false;
         Requires = ["claude-xvfb.service"];
         After = ["claude-xvfb.service"];
       };
