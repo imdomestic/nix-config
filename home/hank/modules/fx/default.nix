@@ -86,16 +86,29 @@ in {
           protocol = "openai-chat-completions";
           base_url = ninferHttps;
           auth.type = "none";
-          reviewer_model = "qwen3.8-27b";
-          title_model = "qwen3.8-27b";
-          model_metadata."qwen3.8-27b" = {
-            context_window = 262144;
-            max_output_tokens = 131072;
-            supports_vision = true;
-            reasoning_efforts = {
-              low.reasoning_effort = "low";
-              medium.reasoning_effort = "medium";
-              high.reasoning_effort = "xhigh";
+          # The model taipan keeps loaded; another would swap it out.
+          reviewer_model = "qwen4-35b-a3b";
+          title_model = "qwen4-35b-a3b";
+          model_metadata = {
+            "qwen3.8-27b" = {
+              context_window = 262144;
+              max_output_tokens = 131072;
+              supports_vision = true;
+              reasoning_efforts = {
+                low.reasoning_effort = "low";
+                medium.reasoning_effort = "medium";
+                high.reasoning_effort = "xhigh";
+              };
+            };
+            "qwen4-35b-a3b" = {
+              context_window = 262144;
+              max_output_tokens = 131072;
+              supports_vision = true;
+              reasoning_efforts = {
+                low.reasoning_effort = "low";
+                medium.reasoning_effort = "medium";
+                high.reasoning_effort = "high";
+              };
             };
           };
         };
