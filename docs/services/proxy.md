@@ -385,11 +385,28 @@ gizmo 的脚本排在 `network.target` 后、网卡还没起来，RPS 全是 0;r
 真正的瓶颈是跨境段，不是 CPU 也不是宽带：r5s 国内直连 ~670 Mbps、r6s 0.7–1.6 Gbps,
 gizmo 所在的 linwhite 家是 NURO 光 2G(So-net,AS2527;gizmo 经家里路由器 NAT,2.5G 口),
 Ookla 多连接到东京/千叶 4 个节点：下行 2.07–2.08 Gbps(套餐上限)、上行 ~595 Mbps,v4/v6 一样，
-gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。而 hy2 下载 r5s ~100 Mbps
-(移动 v6)、r6s 45–55 Mbps(电信 v6,到 gizmo RTT 144 ms),只用掉 gizmo 上行的 1/6。
-Brutal(client 声明带宽)只多 7–15%:r5s 声明 150/300 都是 92–105,r6s 声明 80/150 都是
-56–59 —— 声明翻倍不涨，是硬顶而不是丢包退避。因为收益小、晚高峰跨境容量下降时 Brutal 会
-持续灌包，没有启用。
+gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。
+
+跨境段随时段变化很大。12-05 下午到晚上,hy2 下载 r5s ~100 Mbps(移动 v6)、r6s 45–55 Mbps
+(电信 v6,到 gizmo RTT 144 ms),Brutal 声明翻倍也不涨。12-06 早上 7–8 点(北京时间)
+从 gizmo 本机的 HTTP 源 4 路并发下载 15 s,同时按秒记 gizmo 的 br-lan tx:
+
+| | 下载 | gizmo 实际发出 |
+|---|---|---|
+| r5s BBR | 260–280 Mbps | 405–435 Mbps(1/3 是重传) |
+| r5s Brutal 100 / 150 / 200 / 250 | 92 / 146 / 195 / 243 | 104 / 157 / 210 / 275 |
+| r5s Brutal 300 | 275 | 373 |
+| r6s BBR | 380–405 Mbps | 420–445 Mbps |
+| r6s Brutal 60–250 | 声明值的 96% | 声明值的 105% |
+
+- Brutal 在路径容量以下几乎不丢包，超过后按 loss 补偿最多发到声明值的 1.25 倍
+  (`minAckRate = 0.8`)。固定一个值，早上偏低、晚高峰又是对着拥塞路径持续灌包，所以没有启用。
+- server 端的 `bandwidth.up` 只封顶声明了带宽的 client(`core/server/server.go`),
+  不声明的 BBR client 不受限。两台同时用 BBR 跑满时，合计 ~850 Mbps,超过 gizmo 的上行。
+- server `congestion.bbrProfile: conservative` 会崩到 3–47 Mbps。已在 8443 端口上用
+  standard 对照过，和 443 一样，所以不是端口造成的。
+- 测速源别用 `speed.cloudflare.com`:连续下载几 GB 后，gizmo 的出口 IP 会被 429,
+  只返回 1 字节。早先"大文件只回 1–2 字节"也是这个原因。
 
 ## 改代理配置前先跑这几个
 
