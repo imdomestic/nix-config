@@ -36,6 +36,7 @@
     gemini-4-hydrogen = price 1.5 0.075 7.5;
     # As docs/home/pi-model-pricing.md has it, checked 2026-11-18.
     gpt-6-astra = price 10 1 50;
+    gpt-5-6-luna = price 0.2 0.02 1.2;
     # Anthropic's, checked 2026-11-30; Haiku's for prompts up to 100K.
     # Writing to the cache costs 1.25 times the input (twice for an hour),
     # which maxx counts as input.
@@ -183,8 +184,8 @@ in {
         # Says what each new picture and sticker shows; the Haskell max's
         # captioner too.
         caption = {
-          model = "agy-completions/gemini-3.8-flash-tiered";
-          effort = "medium";
+          model = "cliproxy-responses/gpt-5.6-luna";
+          effort = "high";
         };
         # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
@@ -246,13 +247,18 @@ in {
               "deepseek-v4.1-flash" = prices.deepseek-flash;
             };
           };
-          # The same cliproxy and key, for Rewind's GPT; its reasoning only
-          # round-trips through Responses.
+          # The same cliproxy and key, for the captioner's GPT and Rewind's;
+          # GPT's reasoning only round-trips through Responses.
           cliproxy-responses = {
             base_url = cliproxy.baseUrl;
             protocol = "responses";
             api_key_file = secret "cliproxy-api-key";
             models = {
+              "gpt-5.6-luna" = {
+                context_window = cliproxy.gpt.context;
+                max_output = cliproxy.gpt.output;
+                price = prices.gpt-5-6-luna;
+              };
               # Rewind's, through cliproxy's Rewind plugin.
               "rewind/gpt-6-astra" = {
                 context_window = cliproxy.rewind.context;
