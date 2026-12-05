@@ -32,6 +32,10 @@
       inputs.nix-index-database.nixosModules.default
     ];
 
-    users.hank.ageKey = "age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj";
+    users.hank = {
+      ageKey = "age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj";
+      # 开机就起 user manager，Claude 桌面版不等人登录（home/hank/taipan.nix）。
+      nixos.linger = true;
+    };
   };
 }
