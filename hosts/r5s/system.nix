@@ -8,6 +8,7 @@
     ../../system/modules/dae
     ../../system/modules/hysteria-client.nix
     ../../system/modules/keyd
+    ../../system/modules/net-tuning.nix
   ];
 
   # tank (and Max on it since 2026-09-27) resolves through this gateway:
@@ -167,6 +168,10 @@
         };
         linkConfig = {
           Name = "wan0";
+          # The GMAC's maximum (driver default 512). Set here, before the link is
+          # up: `ethtool -G` resets a stmmac and drops PPPoE.
+          RxBufferSize = 1024;
+          TxBufferSize = 1024;
         };
       };
     };
@@ -249,29 +254,21 @@
     };
   };
 
-  systemd.services.network-rps = {
-    description = "Configure RPS for network interfaces";
-    after = ["network.target"];
-    wantedBy = ["multi-user.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
+  # One IRQ per core; RPS leaves out the IRQ's own core. The flow dissector sees
+  # through PPPoE, so wan0's RPS already spreads by inner flow and ppp0 gets none.
+  my.netTuning.interfaces = {
+    wan0 = {
+      irqCpus = "0";
+      rpsCpus = "e";
     };
-    script = ''
-      echo 32768 > /proc/sys/net/core/rps_sock_flow_entries
-
-      for file in /sys/class/net/enp1s0/queues/rx-*/rps_cpus; do
-        echo f > "$file"
-      done
-
-      for file in /sys/class/net/enP1p17s0/queues/rx-*/rps_cpus; do
-        echo f > "$file"
-      done
-
-      for tx in "$dev"/queues/tx-*; do
-        echo $mask > "$tx/xps_cpus" 2>/dev/null || true
-      done
-    '';
+    enp1s0 = {
+      irqCpus = "1";
+      rpsCpus = "d";
+    };
+    enP1p17s0 = {
+      irqCpus = "2";
+      rpsCpus = "b";
+    };
   };
 
   # The PPPoE login (`user` and `password` lines), read by pppd's `file` below.
@@ -404,7 +401,6 @@
       DNSStubListenerExtra = ["192.168.20.1" "::"];
     };
   };
-  services.irqbalance.enable = true;
   services.openssh = {
     enable = true;
     ports = [22 2200];

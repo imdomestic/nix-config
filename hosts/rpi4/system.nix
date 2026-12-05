@@ -23,6 +23,7 @@
     # 见 docs/incidents.md#syd-jp-relay-beats-direct。
     ../../system/modules/ts-relay
     ../../system/modules/captive-portal
+    ../../system/modules/net-tuning.nix
   ];
 
   boot.loader.grub.enable = false;
@@ -176,7 +177,6 @@
       DNSStubListenerExtra = ["192.168.2.1" "::"];
     };
   };
-  # services.irqbalance.enable = true;
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8156", ATTR{power/control}="on"
   '';
@@ -283,25 +283,18 @@
   services.displayManager.gdm.enable = false;
   services.desktopManager.gnome.enable = false;
 
-  systemd.services.network-tuning = {
-    description = "Optimize Network Performance (RPS)";
-    wantedBy = ["multi-user.target"];
-    wants = ["network-online.target"];
-    after = ["network-online.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = pkgs.writeScript "enable-rps" ''
-        #!${pkgs.bash}/bin/bash
-
-        if [ -d /sys/class/net/enp1s0u2/queues/rx-0 ]; then
-          echo f > /sys/class/net/enp1s0u2/queues/rx-0/rps_cpus
-        fi
-
-        if [ -d /sys/class/net/end0/queues/rx-0 ]; then
-          echo f > /sys/class/net/end0/queues/rx-0/rps_cpus
-        fi
-      '';
+  # One IRQ per core; RPS leaves out the IRQ's own core. The USB WAN NIC
+  # interrupts as its xhci controller.
+  my.netTuning.interfaces = {
+    enp1s0u2 = {
+      irqName = "xhci_hcd";
+      irqCpus = "1";
+      rpsCpus = "d";
+      udpGroForwarding = true;
+    };
+    end0 = {
+      irqCpus = "2";
+      rpsCpus = "b";
     };
   };
 

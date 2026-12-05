@@ -14,6 +14,7 @@
 in {
   imports = [
     ../../system/modules/keyd
+    ../../system/modules/net-tuning.nix
     ../../system/modules/vlmcsd
     ../../system/modules/cliproxy
     inputs.agy-proxy.nixosModules.agy-proxy
@@ -219,12 +220,7 @@ in {
       "net.core.default_qdisc" = "fq";
       "net.ipv4.tcp_congestion_control" = "bbr";
 
-      # 增加 backlog 防止丢包
-      "net.core.netdev_max_backlog" = 16384;
-
       # 增加 TCP 缓冲区大小 (针对千兆/2.5G网络)
-      "net.core.rmem_max" = 16777216;
-      "net.core.wmem_max" = 16777216;
       "net.ipv4.tcp_rmem" = "4096 87380 16777216";
       "net.ipv4.tcp_wmem" = "4096 16384 16777216";
 
@@ -367,23 +363,22 @@ in {
     };
   };
 
-  systemd.services.enable-rps = {
-    description = "Enable RPS for network interfaces";
-    wantedBy = ["multi-user.target"];
-    after = ["network.target"];
-    script = ''
-      for dev in enp1s0 enP1p17s0 wan0; do
-        if [ -d "/sys/class/net/$dev/queues" ]; then
-          for rx in /sys/class/net/$dev/queues/rx-*; do
-            # f 对应二进制 1111，表示允许 CPU 0-3 处理
-            echo f > "$rx/rps_cpus"
-          done
-        fi
-      done
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
+  # br-lan is the uplink and enP1p17s0 carries it. One IRQ per core; RPS
+  # leaves out the IRQ's own core.
+  my.netTuning.interfaces = {
+    enP1p17s0 = {
+      irqCpus = "1";
+      rpsCpus = "d";
+      udpGroForwarding = true;
+    };
+    enp1s0 = {
+      irqCpus = "2";
+      rpsCpus = "b";
+      udpGroForwarding = true;
+    };
+    wan0 = {
+      irqCpus = "3";
+      rpsCpus = "7";
     };
   };
 
