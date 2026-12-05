@@ -34,6 +34,22 @@ in {
       };
     };
 
+    # 登录时 Claude 会在这块显示上开浏览器；没有窗口管理器就切不到它前面。
+    claude-wm = {
+      Unit = {
+        Description = "Window manager for Claude's headless display";
+        Requires = ["claude-xvfb.service"];
+        After = ["claude-xvfb.service"];
+      };
+      Service = {
+        Environment = ["DISPLAY=${display}"];
+        ExecStartPre = "${lib.getExe' pkgs.coreutils "sleep"} 2";
+        ExecStart = lib.getExe' pkgs.icewm "icewm";
+        Restart = "on-failure";
+      };
+      Install.WantedBy = ["claude-desktop.service"];
+    };
+
     claude-desktop = {
       Unit = {
         Description = "Claude desktop, headless";
