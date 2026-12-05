@@ -24,6 +24,21 @@
     };
   };
 
+  # Compressed RAM first, then disk. The inference engines' pinned host
+  # memory stays resident either way; this is for everything else.
+  zramSwap = {
+    enable = true;
+    memoryPercent = 25;
+    priority = 100;
+  };
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 16 * 1024;
+      priority = 10;
+    }
+  ];
+
   networking = {
     networkmanager.enable = false;
     useDHCP = false;
