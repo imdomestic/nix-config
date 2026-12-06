@@ -343,6 +343,14 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
 - r5s 自 2026-12-05 起同样使用(`system/modules/hysteria-client.nix`)。切换前在 r5s 本机实测：
   Hysteria2 约 12 MB/s、首字节 0.16–0.26 s;同时段 dae 原 im 组 0.3–3.3 MB/s、0.8–2.2 s,
   一次 40 s 超时。
+- 2026-12-06 起客户端在 UDP 20000–29999 上跳端口(默认 30 s 一跳),gizmo 用 nft 把这段
+  重定向到 443(`lib/hysteria-gizmo.nix`),443 本身仍可直连。linwhite 家的路由器对 gizmo 的
+  入站 v6 UDP 不分端口一律放行，能挡住其他端口的只有 gizmo 自己的防火墙。
+- 不带认证的 HTTP/3 请求会被反代到 `www.yahoo.co.jp`。伪装站点要选大陆直连能打开的：同日从
+  r5s(移动)和 r6s(电信)直连实测,yahoo.co.jp、nhk.or.jp、jma.go.jp、japan.go.jp、
+  sony.co.jp、global.toyota 都是 200;rakuten.co.jp、amazon.co.jp、nikkei.com 超时，
+  uniqlo.com、tabelog.com 返回 403。实测方法：把 curl 复制成名为 `hysteria` 的文件，
+  借 dae 的 `pname(hysteria)` 规则绕过代理，再用 `--doh-url https://223.5.5.5/dns-query` 解析。
 
 切换先做 gizmo：确认关闭临时 `temp-hysteria.service` 后 UDP 443 能被正式服务接管，
 并确认 `nixos-fw` 的 `temp-ports` 无 `udp . 443`、`/tmp/hy2` 已移除。继续前先确认
