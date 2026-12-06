@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  domain = "gizmo.imdomestic.com";
+  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts;
   unit = "hysteria-server.service";
   order = "acme-order-renew-${domain}.service";
   certDir = "/var/lib/acme/${domain}";
@@ -55,6 +55,14 @@ in {
         # Per client: caps whatever Brutal rate a client declares, so the
         # clients together stay well under the home line's ~595 Mbps uplink.
         bandwidth.up = "250 mbps";
+        # What a prober that is not a client sees over HTTP/3.
+        masquerade = {
+          type = "proxy";
+          proxy = {
+            url = "https://www.yahoo.co.jp/";
+            rewriteHost = true;
+          };
+        };
       };
     };
   };
@@ -63,6 +71,16 @@ in {
   networking.firewall.extraInputRules = ''
     iifname "br-lan" meta nfproto ipv6 udp dport 443 accept
   '';
+  # Port hopping. The input rule above sees the redirected port, 443.
+  networking.nftables.tables.hysteria-hop = {
+    family = "ip6";
+    content = ''
+      chain prerouting {
+        type nat hook prerouting priority dstnat;
+        iifname "br-lan" udp dport ${toString hopPorts.from}-${toString hopPorts.to} redirect to :443
+      }
+    '';
+  };
 
   systemd.services.hysteria-server = {
     description = "Hysteria2 server";

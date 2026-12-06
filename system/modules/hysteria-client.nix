@@ -5,7 +5,7 @@
   ...
 }: let
   cfg = config.my.hysteriaClient;
-  domain = "gizmo.imdomestic.com";
+  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts;
   unit = "hysteria-client.service";
   port = 10808;
   start = pkgs.writeShellScript "hysteria-client-start" ''
@@ -17,7 +17,7 @@
       exit 1
     fi
     umask 077
-    ${lib.getExe pkgs.jq} --arg server "[$addr]:443" '.server = $server' "$CREDENTIALS_DIRECTORY/config.json" > "$RUNTIME_DIRECTORY/config.json"
+    ${lib.getExe pkgs.jq} --arg server "[$addr]:${toString hopPorts.from}-${toString hopPorts.to}" '.server = $server' "$CREDENTIALS_DIRECTORY/config.json" > "$RUNTIME_DIRECTORY/config.json"
     exec ${lib.getExe pkgs.hysteria} --disable-update-check -c "$RUNTIME_DIRECTORY/config.json" client
   '';
 in {
