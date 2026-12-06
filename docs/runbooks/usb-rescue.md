@@ -1,9 +1,10 @@
 # x86_64 救援U盘
 
 `nixosConfigurations.x86_64-rescue` 提供用于 encore、seraph 和其他 x86_64
-机器的 NixOS 救援与安装系统。UEFI 和传统 BIOS 均通过 GRUB 启动。
-系统包含通用硬件驱动及固件，根目录位于内存，安装介质以只读方式挂载。
-本地磁盘的分区、文件系统和固件启动项由维护操作显式管理。
+机器的 NixOS 救援与安装系统。构建出的标准 USB 镜像使用 GRUB；encore 当前实机介质
+的 UEFI ESP 已改为 systemd-boot，BIOS GRUB 路径保留。系统包含通用硬件驱动及固件，
+根目录位于内存，安装介质以只读方式挂载。本地磁盘的分区、文件系统和固件启动项由
+维护操作显式管理。
 
 ## 网络与登录
 
@@ -91,14 +92,19 @@ UEFI、BIOS、SSH 公钥登录、有线 DHCP、DNS、Wi-Fi 配置及维护工具
 
 ## 当前介质
 
-encore 上插着的 ELECOM MF-DAU3（序列号 `07083421BA974624`）是 2026-10-04 写入的版本，
-EFI 分区 UUID `9CC9-7992`、PARTUUID `89a6b4ed-7286-4a3a-a33c-6f244d79ad71`，
-encore 固件的 `Boot0001` 按这个 PARTUUID 找它。磁盘镜像 SHA-256 为
-`2a1df2ff43a04a4fa93b682b2480ae4070fdb15fe2302167431ad3eb223d0f25`，
-第三分区的救援数据 ISO 为
-`27ac7ebf30cf770d7028e6a6ff1154bd253ebbb7e8bfc4b0250f53e5f62051ad`。
-镜像和旧介质备份在 Mac 仓库的 `.work/usb-rescue/`（不进 Git）。
+encore 上插着的 ELECOM MF-DAU3（序列号 `07083421BA974624`）于 2026-12-06 更新：
 
-U 盘适用于 Linux 驱动支持的 x86_64 机器；UEFI 启动需要关闭 Secure Boot。
-已在 encore（UEFI，实机）和 seraph（UEFI，实机）上启动过。各机器的分区与启动项见
-[encore](../hosts/encore.md)、[seraph](../hosts/seraph.md)。
+- p1 ESP：UUID `9CC9-7992`、PARTUUID `89a6b4ed-7286-4a3a-a33c-6f244d79ad71`。
+  UEFI fallback 使用 systemd-boot，`loader.conf` 默认 `rescue.conf`、等待 5 秒；
+  encore 固件的 `Boot0001` 指向该 ESP。救援 kernel/initrd 位于 ESP 的 `/boot/`。
+- p2 BIOS boot 分区与 GRUB 文件保留，BIOS 路径仍由 GRUB 启动。
+- p3 PARTUUID `473d1620-bb7d-4d9d-b2e5-c44637af7e55`，1.5 GiB ISO9660，label
+  `NIXOS_RESCUE`，系统版本 `26.11.20261202.24fa04f`。其中包含 Wi-Fi 凭据；
+  NetworkManager profile 服务现在显式等待 `/iso/installer-network.env` 挂载。
+  当前 ISO SHA-256：`fd666b15fb4d56337fab00f49cd4a26f3d6672d79c0a55852b48ac9ce0d0c6d5`。
+
+标准 `usbImageBuilder` 仍生成 GRUB-based 镜像；重新整盘写入后需重新应用 encore 的
+systemd-boot UEFI overlay。此次更新前 ESP 和 ISO 分区的原始备份，以及当前含凭据的
+ISO，保存在 encore 的 WD 盘 `/mnt/wd/`（不进 Git，按含 Wi-Fi 凭据的介质保护）。
+U 盘适用于 Linux 驱动支持的 x86_64 机器；UEFI 启动需要关闭 Secure Boot。各机器的
+分区与启动项见 [encore](../hosts/encore.md)、[seraph](../hosts/seraph.md)。
