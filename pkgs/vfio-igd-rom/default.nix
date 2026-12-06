@@ -26,7 +26,7 @@ in
       runHook preInstall
       mkdir -p "$out"
       EfiRom -f 0x8086 -i 0x64a0 \
-        -e Build/VfioIgdPkg/RELEASE_GCC5/X64/IgdAssignmentDxe.efi \
+        -e Build/VfioIgdPkg/RELEASE_GCC/X64/IgdAssignmentDxe.efi \
         -o "$out/igd-64a0.rom"
       install -Dm644 ${source}/LICENSE "$out/share/licenses/vfio-igd-rom/LICENSE"
       runHook postInstall
