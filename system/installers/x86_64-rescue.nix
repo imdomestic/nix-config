@@ -17,6 +17,9 @@ in {
   networking.hostName = "nixos-rescue";
   networking.networkmanager.settings.main.no-auto-default = "*";
   networking.networkmanager.wifi.powersave = false;
+  # ensureProfiles 的 EnvironmentFile 在 /iso 上；显式等介质挂载，避免启动过早时
+  # 环境文件缺失导致整个 profile provisioning 失败(Wi-Fi 不会自动连接)。
+  systemd.services.NetworkManager-ensure-profiles.unitConfig.RequiresMountsFor = "/iso/installer-network.env";
   networking.networkmanager.ensureProfiles = {
     # Wi-Fi 凭据在本机写入 ISO，构建和 Git 仓库只包含变量名称。
     environmentFiles = ["/iso/installer-network.env"];

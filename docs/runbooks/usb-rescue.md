@@ -51,8 +51,10 @@ xorriso -indev base.iso -outdev nixos-rescue.iso \
   -boot_image any replay
 ```
 
-NetworkManager 从 `/iso/installer-network.env` 读取凭据。最终镜像和U盘
-包含这些凭据，需要与原有安装介质一样妥善保管。
+NetworkManager 从 `/iso/installer-network.env` 读取凭据。救援系统显式让
+`NetworkManager-ensure-profiles.service` 等待该文件所在的 `/iso` 挂载，避免开机竞态
+让凭据文件不可读、Wi-Fi profile 创建失败。最终镜像和U盘包含这些凭据，需要与原有
+安装介质一样妥善保管。
 
 构建磁盘镜像生成工具，再将包含凭据的 ISO 放入标准 GPT 磁盘镜像：
 
