@@ -214,7 +214,14 @@ build_all() {
     for d in "${todo[@]}"; do
       jq -r --arg d "$d" '.[] | select(.drv == $d) | "- \(.kind) `\(.name)` does not build"' "$g/changes.json"
     done
-    grep -oE "builder for '[^']+' failed[^;]*" "$g/build.err" | sort -u | head -5 | while read -r line; do
+    # Older Nix says "builder for '…' failed"; newer ones "Cannot build
+    # '…'." with "Reason: builder failed" on the next line ("1 dependency
+    # failed" marks the ones that only waited on it).
+    {
+      grep -oE "builder for '[^']+' failed[^;]*" "$g/build.err"
+      grep -A1 -E "Cannot build '[^']+'" "$g/build.err" | grep -B1 "Reason: builder failed" |
+        grep -oE "Cannot build '[^']+'"
+    } | sort -u | head -5 | while read -r line; do
       d=$(grep -oE "/nix/store/[^']+\.drv" <<<"$line")
       printf '\n`%s`\n\n```\n%s\n```\n' "$line" "$(nix log "$d" 2>/dev/null | tail -25)"
     done
