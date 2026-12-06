@@ -152,7 +152,6 @@ in {
         timeout_seconds = 45;
         thinking = "disabled";
         aliases = ["qwen" "qwen27b"];
-        fallback_profiles = ["gpt-6-luna" "gpt-6.1-sol" "deepseek"];
         capabilities = {
           tools = true;
           forced_tool_choice = false;
