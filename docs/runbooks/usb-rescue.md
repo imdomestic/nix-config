@@ -99,9 +99,12 @@ encore 上插着的 ELECOM MF-DAU3（序列号 `07083421BA974624`）于 2026-12-
   encore 固件的 `Boot0001` 指向该 ESP。救援 kernel/initrd 位于 ESP 的 `/boot/`。
 - p2 BIOS boot 分区与 GRUB 文件保留，BIOS 路径仍由 GRUB 启动。
 - p3 PARTUUID `473d1620-bb7d-4d9d-b2e5-c44637af7e55`，1.5 GiB ISO9660，label
-  `NIXOS_RESCUE`，系统版本 `26.11.20261202.24fa04f`。其中包含 Wi-Fi 凭据；
-  NetworkManager profile 服务现在显式等待 `/iso/installer-network.env` 挂载。
-  当前 ISO SHA-256：`fd666b15fb4d56337fab00f49cd4a26f3d6672d79c0a55852b48ac9ce0d0c6d5`。
+  `NIXOS_RESCUE`，系统版本 `26.11.20261202.24fa04f`（内核 6.18.66）。其中包含
+  Wi-Fi 凭据；NetworkManager profile 服务显式等待 `/iso/installer-network.env`
+  挂载，避免启动过早时凭据缺失导致 Wi-Fi 不自动连接。镜像自带 bcachefs 内核模块
+  （树外，`boot.extraModulePackages` + `kernelModules` 启动加载）与 `bcachefs-tools`
+  （`mkfs.bcachefs` 等），可在离线状态下创建/挂载/迁移 bcachefs 根。
+  当前 ISO SHA-256：`863c34f5b45d032e75dcbc477b8a0e10c749c2a02152d84fe987a55831c6b3ec`。
 
 标准 `usbImageBuilder` 仍生成 GRUB-based 镜像；重新整盘写入后需重新应用 encore 的
 systemd-boot UEFI overlay。此次更新前 ESP 和 ISO 分区的原始备份，以及当前含凭据的
