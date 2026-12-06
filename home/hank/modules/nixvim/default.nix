@@ -252,9 +252,26 @@ in {
       # pkgs.vimPlugins.kanso-nvim
       # 只装不启用,手动 :colorscheme defaulx 试用。
       inputs.defaulx.packages.${pkgs.stdenv.hostPlatform.system}.default
+      (pkgs.vimUtils.buildVimPlugin {
+        pname = "nvim-osc7577";
+        version = "0-unstable-2026-11-26";
+        src = pkgs.fetchFromGitHub {
+          owner = "jeffrom";
+          repo = "nvim-osc7577";
+          rev = "fed5752f1249723f73495e7fc36ae6feff011002";
+          hash = "sha256-MDeYcc+/dZai8I1fmfPH7/2V6NqbQKvxvcW7CzSwieU=";
+        };
+        meta.homepage = "https://github.com/jeffrom/nvim-osc7577";
+      })
     ];
 
     globals = {
+      # nixvim 的 `nvim` 是 wrapper 脚本，不设 cmd 时 nvim-osc7577 会用 realpath
+      # 比对失败而上报裸 neovim-unwrapped，导致恢复时丢失全部 nixvim 配置。
+      osc7577 = {
+        cmd = "nvim";
+      };
+
       clipboard = {
         name = "OSC 52";
         copy = {

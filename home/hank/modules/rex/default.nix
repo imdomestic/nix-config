@@ -271,6 +271,15 @@ in {
           error("focused pane is not in this session's layout", 0)
         end,
       }
+
+      -- Program Resume (OSC 7577): trust nvim-osc757's `nvim -S <session file>`.
+      local state = os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")
+      rex.set("resume.trust", {
+        nvim = {
+          command = { "nvim", "-S", rex.match.under(state .. "/nvim/osc7577") },
+          flags = { ["-S"] = { "drop", values = 1 } },
+        },
+      })
     '';
   };
 
