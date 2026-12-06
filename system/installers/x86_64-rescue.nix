@@ -95,6 +95,7 @@ in {
   };
 
   environment.systemPackages = with pkgs; [
+    bcachefs-tools
     efibootmgr
     gptfdisk
     ntfs3g
@@ -104,6 +105,10 @@ in {
   nix.settings.experimental-features = ["nix-command" "flakes"];
   time.timeZone = "Asia/Tokyo";
   boot.kernelParams = ["console=ttyS0,115200" "console=tty0"];
+  # bcachefs 是树外模块：显式声明模块包并在启动时加载，救援系统才能
+  # mkfs/挂载/迁移 bcachefs 根；工具随系统自带，离线也能用。
+  boot.extraModulePackages = [pkgs.linuxPackages.bcachefs];
+  boot.kernelModules = ["bcachefs"];
   boot.zfs.forceImportRoot = false;
   boot.loader.timeout = lib.mkForce 5;
   boot.loader.grub.memtest86.enable = lib.mkForce false;
