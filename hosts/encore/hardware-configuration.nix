@@ -13,9 +13,13 @@
   boot.kernelModules = ["kvm-intel"];
   boot.extraModulePackages = [];
 
+  # 根在 nvme0n1p5 的单 target bcachefs 上(由 ext4 原位重建)。
+  # 必须写 UUID= 形式:mount.bcachefs 靠它扫成员设备(tank/h310 同模式)。
+  # UUID 是占位符,mkfs.bcachefs 之后回填真实值。
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/bdc34b56-b2e1-4ba4-a860-362ad7dc5bb3";
-    fsType = "ext4";
+    device = "UUID=00000000-0000-0000-0000-000000000000";
+    fsType = "bcachefs";
+    options = ["noatime"];
   };
 
   fileSystems."/boot" = {

@@ -47,21 +47,16 @@ in {
     "vm.watermark_scale_factor" = 125; # 提前启动后台回收
   };
 
-  # 双重 Swap 防线：优先走 12 GiB 高速 zram 压缩内存，再以 8 GiB 物理磁盘 Swapfile 兜底
+  # bcachefs 没有 swapfile 支持(tank/h310 同处理):8 GiB 磁盘 swapfile 去掉,
+  # 只留 zram 压缩交换。
   zramSwap = {
     enable = true;
     memoryPercent = 50; # 约 11.5~12 GiB
     algorithm = "zstd";
-    priority = 100; # 优先换入 zram
+    priority = 100;
   };
 
-  swapDevices = [
-    {
-      device = "/var/lib/swapfile";
-      size = 8 * 1024; # 8 GiB
-      priority = 10; # 低优先级，仅在 zram 耗尽时溢出到磁盘
-    }
-  ];
+  swapDevices = [];
 
   # 限制 Nix 构建并发为最大全大核
   # i7-12700H (6P + 8E): 单包内部最大 12 线程（吃满全部 6 个 P-Core 性能大核）
@@ -93,6 +88,10 @@ in {
       efiSysMountPoint = "/efi";
     };
   };
+
+  # 根在 bcachefs 上:initrd 需要 bcachefs 模块。linuxPackages_latest 带预构建模块
+  # (docs/decisions.md#latest-kernel),声明文件系统即可,不用手动加内核模块。
+  boot.initrd.supportedFilesystems = ["bcachefs"];
 
   networking = {
     networkmanager = {
@@ -169,6 +168,8 @@ in {
       enable = true;
       capSysAdmin = true; # GNOME Wayland 的 KMS 屏幕捕获需要此权限。
     };
+    # 根也在 bcachefs 上了,月度 scrub 校验一遍 checksum(tank 同)。
+    bcachefs.autoScrub.enable = true;
     avahi = {
       enable = true;
       openFirewall = true;
