@@ -247,6 +247,7 @@ in {
               "deepseek-v4.1-flash" = prices.deepseek-flash;
               # Free on Go, and with no maker's list price to show.
               "beam-contributor" = null;
+              "muse-spark-1.3-contributor" = null;
               "iceman-contributor-free" = null;
             };
           };

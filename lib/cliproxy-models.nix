@@ -73,6 +73,13 @@
         modalities = ["text"];
         efforts = ["low" "medium" "high" "xhigh" "max"];
       };
+      # 同样是 contributor 端点,上游拿请求训练。看得了图;思考档位不收 none
+      # (2026-12-06 实测)。
+      "muse-spark-1.3-contributor" = {
+        name = "Muse Spark 1.3 Contributor (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["minimal" "low" "medium" "high" "xhigh" "max"];
+      };
       # 匿名的限时免费模型,没有思考档位。
       "iceman-contributor-free" = {
         name = "Iceman Contributor Free (OpenCode Go)";
