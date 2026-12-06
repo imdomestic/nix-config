@@ -111,7 +111,7 @@
         # Oneshots and timers triggered at boot settle first.
         machine.sleep(30)
         machine.succeed("${probe}/bin/fleet-probe > /tmp/probe.json")
-        machine.copy_from_vm("/tmp/probe.json", "")
+        machine.copy_from_machine("/tmp/probe.json", "")
         snap = json.loads(machine.succeed("cat /tmp/probe.json"))
         allowed = set(json.loads('${builtins.toJSON (lib.attrNames allowed)}'))
         unexpected = sorted((set(snap["failed"]) | set(snap["restarting"])) - allowed)
