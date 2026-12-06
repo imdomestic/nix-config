@@ -40,6 +40,14 @@ hm-dry host user:
   home-manager switch -b backup --flake .#"hosts/{{host}}/{{user}}" --dry-run
 
 # -------- Flake & tooling --------
+# Print a fleet overview (hosts, placements, users) from registry metadata.
+fleet *args:
+  ./scripts/fleet.py {{args}}
+
+# Inspect one host: resolved metadata, auto-enabled flags, system & home module chains.
+inspect host *args:
+  ./scripts/fleet.py --host "{{host}}" {{args}}
+
 # Evaluate every system and home (or only those of the given hosts), one nix
 # process per target. Not `nix flake check`: in one process the GC makes the
 # whole fleet take 25+ minutes on all cores (docs/incidents.md#flake-check-gc-thrash).

@@ -7,6 +7,7 @@
   ...
 }: let
   hostModules = import ../_lib/host-modules.nix {inherit config lib;};
+  fleetPlan = import ../_lib/fleet-plan.nix {inherit lib;};
 
   mkSystemConfig = hostName: host: let
     sysman = host.systemManager;
@@ -19,12 +20,7 @@
         ++ [
           {nixpkgs.hostPlatform = lib.mkDefault host.system;}
         ]
-        ++ sysman.modules
-        # hosts/<name>/system-manager.nix loads by name, after the listed modules.
-        ++ (let
-          f = host.dir + "/system-manager.nix";
-        in
-          lib.optional (builtins.pathExists f) f);
+        ++ map (e: e.module) (fleetPlan.systemManagerEntries host);
       inherit (sysman) overlays;
       specialArgs = {
         inherit inputs;
