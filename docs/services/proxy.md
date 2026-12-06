@@ -390,7 +390,10 @@ gizmo 的脚本排在 `network.target` 后、网卡还没起来，RPS 全是 0;r
 
 单连接上限约 350–400 Mbps,卡在 hysteria 进程本身(~2 核);`GOGC=400` 无差别。
 
-真正的瓶颈是跨境段，不是 CPU 也不是宽带：r5s 国内直连 ~670 Mbps、r6s 0.7–1.6 Gbps,
+真正的瓶颈是跨境段，不是 CPU 也不是宽带。12-06 早上 8 点半用 Ookla 直连实测(二进制改名成
+`hysteria`,绕过 dae):r5s 移动 ~1 Gbps / 104 Mbps,下行受 wan0 的千兆口限制;r6s 电信
+2.26 Gbps / 114 Mbps。同一时间经 hy2 测东京、千叶的节点，下行正好被 Brutal 声明值封顶
+(r5s 188/200,r6s 147/150),上行(BBR)105–122 Mbps,等于国内宽带的上行。
 gizmo 所在的 linwhite 家是 NURO 光 2G(So-net,AS2527;gizmo 经家里路由器 NAT,2.5G 口),
 Ookla 多连接到东京/千叶 4 个节点：下行 2.07–2.08 Gbps(套餐上限)、上行 ~595 Mbps,v4/v6 一样，
 gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。
