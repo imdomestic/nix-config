@@ -173,7 +173,7 @@ in {
       owners_file = secret "owners";
       llm = {
         default = {
-          model = "agy-completions/gemini-3.8-flash-tiered";
+          model = "cliproxy/opencode/deepseek-v4.1-flash";
           effort = "medium";
         };
         # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
