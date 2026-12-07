@@ -10,6 +10,10 @@
 in {
   imports = [(inputs.nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix")];
 
+  # installation-cd-minimal.nix (channel.nix) pins the nixpkgs registry to "path";
+  # force it so it doesn't conflict with the flake's nix-registry.nix ("github").
+  nix.registry.nixpkgs.to.type = lib.mkForce "path";
+
   # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
   fileSystems."/" = {
     device = "UUID=eeb7233a-bd7e-440e-a098-b3750dfbe0da";
