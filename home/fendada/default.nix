@@ -90,6 +90,8 @@ in {
       programs.starship = {
         enable = true;
         enableZshIntegration = true;
+        # Avoid probing every language tool under slow /mnt/c (drvfs) on each prompt.
+        settings.format = "$directory$git_branch$git_status$line_break$character";
       };
 
       programs.direnv = {
