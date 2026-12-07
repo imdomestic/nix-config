@@ -10,6 +10,7 @@
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAVka3wlxrH8v1fFxiTGxd8cnoAtbLyWDrb5xibOtDg4 linwhite@linwhite.top"
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6G+ioInToTcwGDI+Tnoq5/X/GpmEucCilJH6pkZOdJ 1823215739@qq.com" # fendada
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAhXv+E5zF8pdF9SqxGMc21iAZYOuxPgP5rEx1DbtAsK 3526452465@qq.com" # kenneth
+  "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAJZkkwAM4vo5Utbwjm/WkTzgZuzpG7LKQpqSbxZhPpLS4oh/L//ydLVpSrddn2oCfNJ/jsR7/Zm5cMiyw4J4ROMegrrFtOiVdzcwbjEq1Ckp6RGbdDAjayCgrCeah43/A== kenneth@kenneth" # kenneth p384
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP1Di9E4SJsZnzwdarzU4ZUvCVxRddW91/nNyO+t4l4O user@b850" # kenneth b850
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILRsPjDGS7IFHaRBpSGE+Cv/QsmPwy3+K1X1ayxxO8Ah 1823215739@qq.com" # 7945hx
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMS1EJ44RHe9nmRqGwz/b/lih+KNxyJwvPaAtCRLRJTZ genisys@HUAWEI-MateBook-Pro.local"
