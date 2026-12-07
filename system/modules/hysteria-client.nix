@@ -42,7 +42,15 @@ in {
       content = builtins.toJSON ({
           auth = config.sops.placeholder."hysteria/auth";
           tls.sni = domain;
-          quic.sockopts.bindInterface = "ppp0";
+          quic = {
+            sockopts.bindInterface = "ppp0";
+            # quic-go's 8 / 20 MiB flow-control windows held r6s near 230 Mbps once
+            # the loaded RTT to gizmo grew; 3x those gained ~30%, more gained nothing.
+            initStreamReceiveWindow = 26843545;
+            maxStreamReceiveWindow = 26843545;
+            initConnReceiveWindow = 67108864;
+            maxConnReceiveWindow = 67108864;
+          };
           socks5.listen = "127.0.0.1:${toString port}";
         }
         // lib.optionalAttrs (cfg.downMbps != null) {
