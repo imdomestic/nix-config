@@ -412,9 +412,20 @@ gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。
 
 - Brutal 在路径容量以下几乎不丢包，超过后按 loss 补偿最多发到声明值的 1.25 倍
   (`minAckRate = 0.8`)。固定一个值，早上会偏低，晚高峰又会对着拥塞路径持续灌包。
-  12-06 起仍然启用了 Brutal,因为早上 BBR 的数字是全天最乐观的:r5s 200、r6s 150
-  (`my.hysteriaClient.downMbps`),gizmo server 端 `bandwidth.up = 250 mbps` 封顶每个 client。
-  两台同时全速、且都丢包超过 20% 时，最坏合计 ~440 Mbps,上行仍留出 ~150。
+  12-07 晚高峰(20:15)复测后：r5s 用 Brutal 250,r6s 回到 BBR(`my.hysteriaClient.downMbps`);
+  gizmo server 的 `bandwidth.up = 250 mbps` 封顶每个声明了带宽的 client。
+- 12-07 20:15(北京时间)晚高峰，同样的方法(gizmo 背景流量 ~1 Mbps):
+
+  | | 下载 | gizmo 实际发出 |
+  |---|---|---|
+  | r5s BBR(跳端口 / 固定 443) | 13、189 / 244 | 22、269 / 357 |
+  | r5s Brutal 80 / 120 / 160 / 200 / 250 | 76 / 116 / 155 / 180–191 / 237 | 107 / 166 / 202 / 254 / 316 |
+  | r6s BBR(跳端口 / 固定 443) | 176–181 / 160 | 237–245 / 216 |
+  | r6s Brutal 50 / 80 / 120 / 150 / 200 / 250 | 47 / 70 / 96 / 109–119 / 132 / 165 | 62 / 93 / 128 / 148 / 175 / 217 |
+
+  晚高峰丢包 25–30%(早上约 8%),但容量没有掉：r5s 仍能跑到 ~240。12-05 下午到晚上的
+  ~100 / ~55 是单连接、以 Cloudflare 为源测的，偏低可能来自测法，也可能是那天的线路。r6s 上 Brutal 实际发出的量不超过
+  声明值，下载只有声明值的 66–75%,不如 BBR。跳端口和固定 443 没有可见差别。
 - server 端的 `bandwidth.up` 只封顶声明了带宽的 client(`core/server/server.go`),
   不声明的 BBR client 不受限。两台同时用 BBR 跑满时，合计 ~850 Mbps,超过 gizmo 的上行。
 - server `congestion.bbrProfile: conservative` 会崩到 3–47 Mbps。已在 8443 端口上用
