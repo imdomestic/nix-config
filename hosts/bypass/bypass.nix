@@ -1,0 +1,115 @@
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
+}: let
+  # Main (encore) XBOOTLDR partition, shared for kexec transitions.
+  mainXbootldr = "/dev/disk/by-uuid/4519-E12D";
+in {
+  imports = [(inputs.nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix")];
+
+  # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
+  fileSystems."/" = {
+    device = "UUID=eeb7233a-bd7e-440e-a098-b3750dfbe0da";
+    fsType = "bcachefs";
+    options = ["noatime"];
+  };
+
+  # bcachefs support: kernel module + tools, so this system can create/mount/migrate
+  # bcachefs roots (its own and, e.g., seraph's).
+  boot.kernelModules = ["bcachefs"];
+  boot.extraModulePackages = [pkgs.linuxPackages.bcachefs];
+  boot.initrd.supportedFilesystems = ["bcachefs"];
+
+  environment.systemPackages = with pkgs; [
+    nix
+    git
+    bcachefs-tools
+    kexec-tools
+    util-linux
+    kubectl
+  ];
+
+  networking.hostName = "nixos-bypass";
+  networking.useDHCP = lib.mkDefault true;
+
+  # Wi-Fi (same network as encore). Credentials live in an env file on this root.
+  networking.networkmanager = {
+    enable = true;
+    settings.main.no-auto-default = "*";
+    wifi.powersave = false;
+    ensureProfiles = {
+      environmentFiles = ["/var/lib/NetworkManager/bypass-wifi.env"];
+      profiles.bypass-wifi = {
+        connection = {
+          id = "bypass-wifi";
+          type = "wifi";
+          autoconnect = true;
+          autoconnect-retries = 0;
+        };
+        wifi = {
+          mode = "infrastructure";
+          ssid = "$BYPASS_WIFI_SSID";
+        };
+        wifi-security = {
+          key-mgmt = "wpa-psk";
+          psk = "$BYPASS_WIFI_PASSWORD";
+        };
+        ipv4.method = "auto";
+      };
+    };
+  };
+
+  services.openssh = {
+    enable = true;
+    settings = {
+      PermitRootLogin = "prohibit-password";
+      PasswordAuthentication = false;
+    };
+  };
+  users.users.root.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAVka3wlxrH8v1fFxiTGxd8cnoAtbLyWDrb5xibOtDg4 linwhite@linwhite.top"
+  ];
+
+  # kexec back to the MAIN NixOS (seraph/encore/...): discover the host's XBOOTLDR
+  # (a vfat partition carrying nixos boot entries, on a non-bcachefs disk), parse its
+  # most-recent entry, and kexec it. This makes the bypass system host-agnostic.
+  system.activationScripts.kexec-to-main = {
+    text = ''
+      #!/usr/bin/env bash
+      set -euo pipefail
+      # 1. Find the main XBOOTLDR: a vfat partition with loader/entries/nixos-*.conf.
+      scan=/tmp/mainboot-scan; mkdir -p "$scan"
+      main_dev=""
+      for dev in /dev/sd* /dev/nvme*n*p*; do
+        [ -b "$dev" ] || continue
+        [ "$(blkid -s TYPE -o value "$dev" 2>/dev/null)" = "vfat" ] || continue
+        if mount -o ro "$dev" "$scan" 2>/dev/null; then
+          if ls "$scan"/loader/entries/nixos-*.conf >/dev/null 2>&1; then
+            main_dev="$dev"; umount "$scan"; break
+          fi
+          umount "$scan" 2>/dev/null || true
+        fi
+      done
+      [ -n "$main_dev" ] || { echo "no main XBOOTLDR found" >&2; exit 1; }
+      MB=/mnt/mainboot; mkdir -p "$MB"
+      mountpoint -q "$MB" || mount "$main_dev" "$MB"
+      # 2. Most recent main nixos entry (exclude windows).
+      entry=$(ls -t "$MB"/loader/entries/nixos-*.conf 2>/dev/null | grep -v windows | head -1)
+      [ -n "$entry" ] || { echo "no main nixos boot entry in $MB" >&2; exit 1; }
+      linux_rel=$(sed -n 's/^linux //p' "$entry")
+      initrd_rel=$(sed -n 's/^initrd //p' "$entry")
+      options=$(sed -n 's/^options //p' "$entry")
+      kernel="$MB/$linux_rel"; initrd="$MB/$initrd_rel"
+      [ -f "$kernel" ] || { echo "kernel missing: $kernel" >&2; exit 1; }
+      [ -f "$initrd" ] || { echo "initrd missing: $initrd" >&2; exit 1; }
+      echo "kexec -> main ($main_dev): $kernel"
+      echo "  options: $options"
+      kexec -l "$kernel" --append "$options" --initrd "$initrd"
+      kexec -e
+    '';
+    interpreter = pkgs/bash;
+  };
+}
