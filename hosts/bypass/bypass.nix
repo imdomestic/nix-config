@@ -87,9 +87,28 @@ in {
 
   networking.hostName = "nixos-bypass";
 
-  # The main host uses NetworkManager on its Realtek Ethernet NIC. Let NM create
-  # its normal wired DHCP profile; don't import installer Wi-Fi credentials/config.
-  networking.networkmanager.enable = lib.mkForce true;
+  # The main host uses NetworkManager on its Realtek Ethernet NIC. Install an
+  # explicit DHCP profile and disable NM's implicit default profile, so headless
+  # reachability does not depend on auto-profile creation.
+  networking.networkmanager = {
+    enable = lib.mkForce true;
+    settings.main.no-auto-default = "*";
+    ensureProfiles.profiles.bypass-ethernet = {
+      connection = {
+        id = "bypass-ethernet";
+        type = "ethernet";
+        interface-name = "enp11s0";
+        autoconnect = true;
+        autoconnect-priority = 100;
+        autoconnect-retries = 0;
+      };
+      ipv4 = {
+        method = "auto";
+        dhcp-client-id = "mac";
+      };
+      ipv6.method = "auto";
+    };
+  };
 
   # mDNS so the bypass system is reachable as nixos-bypass.local after kexec.
   services.avahi.enable = true;
