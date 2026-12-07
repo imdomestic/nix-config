@@ -99,7 +99,10 @@ in {
         prefixLength = 24;
       }
     ];
-    ipv4.gateway = "10.1.2.1";
+  };
+  networking.defaultGateway = {
+    address = "10.1.2.1";
+    interface = "enp11s0";
   };
   networking.nameservers = ["10.1.2.1"];
 
