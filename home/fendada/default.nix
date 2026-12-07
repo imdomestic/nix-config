@@ -72,6 +72,19 @@ in {
           ls = "eza --icons";
         };
         initContent = ''
+          # WSL's many drvfs PATH entries slow command lookup while Zsh highlights typed input.
+          if [[ -n "$WSL_DISTRO_NAME" && -n "$WSLPATH" ]]; then
+            typeset -U path
+            path=(''${path:#/mnt/*})
+            path+=(/mnt/c/Windows)
+            path+=(/mnt/c/Windows/System32)
+            path+=(/mnt/c/Windows/System32/WindowsPowerShell/v1.0)
+            path+=("/mnt/c/Users/Fendada/AppData/Local/Programs/Microsoft VS Code/bin")
+            winpath() {
+              path+=(''${(s/:/)WSLPATH})
+            }
+          fi
+
           proxy() {
             export http_proxy="http://127.0.0.1:7892"
             export https_proxy="$http_proxy"
