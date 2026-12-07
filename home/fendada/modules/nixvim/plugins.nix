@@ -35,8 +35,12 @@ in {
           # intro page, so drop that section and keep banner + key list (which
           # is what the Windows config, where lazy.nvim exists, effectively shows).
           sections = [
-            { section = "header"; }
-            { section = "keys"; gap = 1; padding = 1; }
+            {section = "header";}
+            {
+              section = "keys";
+              gap = 1;
+              padding = 1;
+            }
           ];
         };
         image.enabled = true;
