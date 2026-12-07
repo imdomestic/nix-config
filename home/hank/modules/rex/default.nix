@@ -9,6 +9,46 @@
   fonts = lib.toList ghostty.settings.font-family;
   zenId = "custom-F26A132B-4D31-47EB-87D9-24AED11165C4";
   pearlId = "custom-26E5B310-00BF-40B2-98BC-0268B1FCC6EF";
+  # Fixed so activation updates the same themes instead of adding new ones.
+  evergardenIds = {
+    evergarden-winter = "custom-2F9F4B9D-C6B1-4683-8C97-CFC7687009C0";
+    evergarden-fall = "custom-AEA91E97-B2FE-4EF2-B367-04E0DBC0147A";
+    evergarden-spring = "custom-374B3C8A-AA15-4111-9C66-B88E56427AD9";
+    evergarden-summer = "custom-0709E0D3-106F-4462-8F43-EAFCF5068B29";
+    evergarden-lunar = "custom-7100C448-1F81-4BF0-BCBA-641B36BF19A2";
+  };
+  # Roles from evergardentheme/ghostty's ghostty.tera (green accent, as in nixvim);
+  # colors from the shared palette, which is newer than that repo's generated themes.
+  evergarden = lib.mapAttrsToList (slug: pal: {
+    id = evergardenIds.${slug};
+    inherit (pal) name appearance;
+    colors = with pal.colors; {
+      background = base;
+      foreground = text;
+      cursor-color = green;
+      cursor-text = crust;
+      selection-background = surface1;
+      selection-foreground = text;
+      palette = lib.imap0 (index: hex: "${toString index}=${hex}") [
+        surface1
+        red
+        green
+        yellow
+        blue
+        pink
+        aqua
+        subtext0
+        overlay1
+        red
+        green
+        yellow
+        blue
+        pink
+        aqua
+        subtext1
+      ];
+    };
+  }) (import ../palettes/evergarden.nix);
   rexCliDir = "${config.home.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS";
   # tmux-style copy mode: the pane's scrollback in a read-only nvim.
   copyMode = pkgs.writeShellScript "rex-copy-mode" ''
@@ -36,7 +76,7 @@
       -c 'xnoremap <buffer> y "+y<Cmd>qa!<CR>' \
       -- "$file"
   '';
-  themeSource = pkgs.writeText "rex-themes.json" (builtins.toJSON [
+  kanso = [
     {
       id = zenId;
       name = "Kanso Zen";
@@ -74,7 +114,8 @@
         ];
       };
     }
-  ]);
+  ];
+  themeSource = pkgs.writeText "rex-themes.json" (builtins.toJSON (kanso ++ evergarden));
 in {
   imports = [./module.nix];
 
@@ -409,7 +450,8 @@ in {
             "background": color(last("background")),
             "foreground": color(last("foreground")),
             "cursor": color(last("cursor-color")),
-            "cursorText": color(last("background")),
+            "cursorText": color(last(
+                "cursor-text" if "cursor-text" in colors else "background")),
             "selectionBackground": color(last("selection-background")),
             "selectionForeground": color(last("selection-foreground")),
             "ansi": [None] * 16,

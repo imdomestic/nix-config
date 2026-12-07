@@ -46,6 +46,16 @@ Import; the Nix module keeps their IDs so activation updates those themes
 rather than creating duplicates. Updating defaults through Home Manager on
 another Mac may require reopening the Rex client before its appearance refreshes.
 
+On 2026-12-07 the five Evergarden variants (Winter, Fall, Spring, Summer,
+Lunar) were added as further custom themes, with IDs fixed in the module. Their
+colors come from `home/hank/modules/palettes/evergarden.nix`, shared with nixvim
+and pi; which color goes where (ANSI 0–15, cursor, selection) follows
+[evergardentheme/ghostty](https://github.com/evergardentheme/ghostty/blob/5a814f683d69b4cf2279ecdbdda23b6aa0e81515/ghostty.tera)
+with the green accent nixvim uses. That repository's generated themes predate
+the current palette (Summer most of all), so they are not copied. Lunar has no
+upstream terminal port and uses the same roles. Kanso stays the selected dark
+and light theme; pick an Evergarden one in Settings → Themes.
+
 Use `just hm-dry <host> hank` to review a home generation, and
 `just hm <host> hank` when activating it. A system rebuild does not apply this
 module. Rex remains separately installed; this module does not install the app.
