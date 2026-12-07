@@ -65,14 +65,16 @@ in {
 
   # bcachefs support: latest kernel + its matching out-of-tree module + tools, so
   # this system can create/mount/migrate bcachefs roots (its own and, e.g., seraph's).
-  boot.kernelModules = ["bcachefs"];
+  boot.kernelModules = ["bcachefs" "r8169"];
   boot.extraModulePackages = [pkgs.linuxPackages_latest.bcachefs];
   boot.initrd.supportedFilesystems = ["bcachefs"];
   # Explicitly put the bcachefs module INTO the initrd (availableKernelModules =
   # copy into initrd; kernelModules = load it there). extraModulePackages alone only
   # feeds the running system's module tree, not the initrd.
-  boot.initrd.availableKernelModules = ["bcachefs"];
-  boot.initrd.kernelModules = ["bcachefs"];
+  # Also preload the host's RTL8126 driver (handled by r8169) in case early userspace
+  # or recovery access needs Ethernet before the full system reaches multi-user.
+  boot.initrd.availableKernelModules = ["bcachefs" "r8169"];
+  boot.initrd.kernelModules = ["bcachefs" "r8169"];
 
   environment.systemPackages = with pkgs; [
     nix
