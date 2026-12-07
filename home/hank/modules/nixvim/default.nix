@@ -1707,20 +1707,47 @@ in {
         end,
       })
 
-      require("evergarden").setup({
-        theme = {
-          variant = "winter",
-          accent = "green",
-        },
-        editor = {
-          transparent_background = false,
-        },
-        style = {
-          types = {},
-          keyword = {},
-          search = { "reverse", "bold" },
-          incsearch = { "reverse", "bold" },
-        },
+      -- 跟终端明暗走:Nvim 0.12 收到 DEC 2031 切换通知会重查 OSC 11,但它据此改
+      -- 'background' 的 autocmd 在配色设过 background 后就删了,所以自己接。改
+      -- 'background' 会让 Nvim 重载当前配色,variant 就在重载前按它挑。
+      vim.api.nvim_create_autocmd("ColorSchemePre", {
+        group = vim.api.nvim_create_augroup("evergarden-variant", { clear = true }),
+        pattern = "evergarden",
+        callback = function()
+          require("evergarden").setup({
+            theme = {
+              variant = vim.o.background == "light" and "summer" or "winter",
+              accent = "green",
+            },
+            editor = {
+              transparent_background = false,
+            },
+            style = {
+              types = {},
+              keyword = {},
+              search = { "reverse", "bold" },
+              incsearch = { "reverse", "bold" },
+            },
+          })
+        end,
+      })
+      vim.api.nvim_create_autocmd("TermResponse", {
+        group = vim.api.nvim_create_augroup("background-follows-terminal", { clear = true }),
+        nested = true,
+        callback = function(ev)
+          local r, g, b = ev.data.sequence:match("^\27%]11;rgb:(%x+)/(%x+)/(%x+)")
+          if not r then
+            return
+          end
+          local function channel(hex)
+            return tonumber(hex, 16) / (16 ^ #hex - 1)
+          end
+          local luminance = 0.299 * channel(r) + 0.587 * channel(g) + 0.114 * channel(b)
+          local background = luminance < 0.5 and "dark" or "light"
+          if vim.o.background ~= background then
+            vim.o.background = background
+          end
+        end,
       })
       vim.cmd.colorscheme("evergarden")
     '';

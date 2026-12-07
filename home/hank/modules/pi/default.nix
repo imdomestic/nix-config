@@ -47,6 +47,8 @@ in {
       ${lib.escapeShellArg "${config.home.homeDirectory}/.pi/agent/settings.json"} \
       ${lib.escapeShellArg (builtins.toJSON {
       showHardwareCursor = true;
+      # 浅色在前、深色在后;pi 收到终端的明暗切换通知会自己换。
+      theme = "evergarden-summer/evergarden-winter";
       terminal.images = "kitty";
       compaction.enabled = true;
     })}
