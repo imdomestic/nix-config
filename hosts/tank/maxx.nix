@@ -38,11 +38,11 @@
     gpt-6-astra = price 10 1 50;
     gpt-5-6-luna = price 0.2 0.02 1.2;
     # Anthropic's, checked 2026-11-30; Haiku's for prompts up to 100K.
-    # Writing to the cache costs 1.25 times the input (twice for an hour),
-    # which maxx counts as input.
-    claude-opus-5-5 = price 4 0.2 20;
-    claude-sonnet-5-5 = price 2 0.1 10;
-    claude-haiku-5-5 = price 0.1 0.01 0.5;
+    # `written` is the cache write: twice the input for the hour that
+    # cache_ttl = "1h" below asks for (1.25 times for five minutes).
+    claude-opus-5-5 = price 4 0.2 20 // {written = 8;};
+    claude-sonnet-5-5 = price 2 0.1 10 // {written = 4;};
+    claude-haiku-5-5 = price 0.1 0.01 0.5 // {written = 0.2;};
     # DeepSeek's peak rate; off-peak is half.
     deepseek-flash = price 0.3 0.006 1.2;
     # Tencent's, as OpenCode Go bills them against its allowance (2026-12-04).
