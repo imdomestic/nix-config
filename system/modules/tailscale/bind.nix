@@ -28,7 +28,12 @@ in {
       # multi-user.target is not ordered after them and does not wait on the
       # loop (docs/incidents.md#tailnet-units-hold-boot). The rest restores
       # what DefaultDependencies would have added.
-      unitConfig.DefaultDependencies = false;
+      unitConfig = {
+        DefaultDependencies = false;
+        # Without it PrivateTmp= falls back to "disconnected", whose /tmp a
+        # non-root service cannot enter (the exporters' WorkingDirectory).
+        RequiresMountsFor = ["/tmp" "/var/tmp"];
+      };
       requires = ["sysinit.target"];
       after = ["sysinit.target" "basic.target" "tailscaled.service" "tailscaled-set.service"];
       wants = ["tailscaled.service" "tailscaled-set.service"];

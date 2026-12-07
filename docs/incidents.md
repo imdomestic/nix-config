@@ -23,6 +23,12 @@ ExecStartPre 加了 `-`（9fb55f01）。在 tank 上测 simple / notify-reload�
 600 s 前后，漏掉了之前每次的 "Failed to start"。
 
 真正的修法在 `system/modules/tailscale/bind.nix` 和 `system/modules/rex-login-server.nix`。
+
+第一版（2c522d33）部署到 tank 后，alertmanager、node/ping exporter 每次启动都
+`status=200/CHDIR`：systemd 257 起，`DefaultDependencies=no` 的单元里 `PrivateTmp=yes`
+退化成 `disconnected`，这个 /tmp 非 root 进不去，而 exporter 的 `WorkingDirectory=/tmp`。
+补上 `RequiresMountsFor=/tmp /var/tmp` 就恢复成普通的私有 /tmp（tank 上用 systemd-run 验证）。
+smoke 测试没发现，因为它恰好不启动这些单元。
 smoke 测试仍不启动 bindServices 单元（`tests/lib.nix`）：它们反复解析主机的 MagicDNS 名，
 会把 nscd 的 8 个 worker 占满，nscd 自己退出。真机掉出 tailnet 时也可能这样，没处理。
 

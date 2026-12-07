@@ -27,7 +27,11 @@ in {
       serviceConfig.ExecStartPre = "${lib.getExe' config.services.tailscale.package "tailscale"} wait --timeout 30s";
       # As for my.tailscale.bindServices: its restarts off the tailnet must not
       # hold multi-user.target (docs/incidents.md#tailnet-units-hold-boot).
-      unitConfig.DefaultDependencies = false;
+      unitConfig = {
+        DefaultDependencies = false;
+        # Keeps PrivateTmp= connected, as in tailscale/bind.nix.
+        RequiresMountsFor = ["/tmp" "/var/tmp"];
+      };
       requires = ["sysinit.target"];
       after = ["sysinit.target" "basic.target"];
       conflicts = ["shutdown.target"];
