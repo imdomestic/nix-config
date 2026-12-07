@@ -307,6 +307,65 @@ in {
     "Workspace.terminalCursorBlinkUsesCustomInterval" = false;
     "Workspace.terminalOptionKeyBehavior" = "actsAsAlt";
     "Workspace.terminalUsesDisplayP3" = false;
+    "Workspace.terminalCopyOnSelect" = true;
+    "Workspace.terminalFontSmoothing" = true;
+    "Workspace.terminalImproveTextContrast" = true;
+    "Workspace.terminalPaddingColor" = "extend";
+    "Workspace.terminalPaddingX" = 8.0;
+    "Workspace.terminalPaddingY" = 8.0;
+    "Workspace.terminalSmoothScrolling" = true;
+    "Workspace.terminalUseThemePalette" = false;
+
+    "Workspace.interfaceStyle" = "blendTheme";
+    "Workspace.animationStyle" = "snappy";
+    "Workspace.appIcon" = "default";
+    "Workspace.appIconVisibility" = "dockOnly";
+    "Workspace.shellIconTheme" = "default";
+    "Workspace.cursorShader" = "warp";
+    "Workspace.cursorShadersEnabled" = false;
+    "Workspace.windowTransparencyPercent" = 0;
+    "Workspace.showsSpecularHighlights" = true;
+    "Workspace.usesAdvancedCustomization" = false;
+    "Workspace.usesInactiveWindowStyles" = false;
+    "Workspace.usesStandardInactiveWindowPaneStyles" = false;
+
+    "Workspace.sidebarPosition" = "left";
+    "Workspace.tabBarEdge" = "top";
+    "Workspace.tabStyle" = "horizontal";
+    "Workspace.tabsFillAvailableSpace" = false;
+    "Workspace.tabIconCount" = 3;
+    "Workspace.tabIconTintMode" = "off";
+    "Workspace.activityGrouping" = "priority";
+
+    "Workspace.paneDensity" = "comfortable";
+    "Workspace.paneHeaderVisibility" = "always";
+    "Workspace.showsPaneHeaders" = true;
+    "Workspace.showsActivePaneBorder" = true;
+    "Workspace.activePaneBorderOpacity" = 1.0;
+    "Workspace.inactivePaneFadeMode" = "none";
+    "Workspace.prefersSampledPaneRim" = false;
+    "Workspace.tintsPanesWithProgramBackground" = false;
+    "Workspace.usesPaneGlass" = false;
+
+    "Workspace.experiments.isAdvancedAppearanceEnabled" = true;
+    "Workspace.experiments.reflectsHighlightedEdges" = false;
+    "Workspace.experiments.usesNewQuickSwitcher" = true;
+
+    # AeroSpace's alt-enter drives the app through the CLI (docs/home/rex.md).
+    "rex.client.remoteControl" = true;
+    "rex.agents.names-sessions" = true;
+    "rex.developer-mode-enabled" = true;
+    "rex.server.run-mode" = "bundled";
+    "rex.server.automatic-restart-enabled" = true;
+    "rex.server.block-plugin-reload-enabled" = false;
+    # praxic reaches the tailnet through rex-tailnet-relay, not Rex's own tsnet.
+    "rex.server.tailnet-enabled" = false;
+    "rex.server.web-client-origin-patterns" = ["https://rex.superlogical.com"];
+
+    RexAppUpdateChannel = "preview";
+    RexAppUpdateAutomation = "notify";
+    SUAutomaticallyUpdate = false;
+    SUEnableAutomaticChecks = true;
   };
 
   # defaults' native module cannot encode NSData; merge only this JSON-data key.

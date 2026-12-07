@@ -30,6 +30,17 @@ No original application configuration file is copied into this repository.
 | Alt+i quick terminal | No matching global quick-terminal action found; not rebound to another action |
 | Shell integration, clipboard policy, click-to-move, TERM, auto-update | Application-specific behavior; no unverified mapping added |
 
+On 2026-12-07 the rest of the Settings choices then present in the domain
+were added at their values on praxic: terminal padding, copy on select and
+rendering, window, tab and pane styling, the experiments, the Rex Server
+switches (Remote Control among them) and the preview update channel.
+Activation writes them each time, so a change made in Settings lasts only
+until the next home switch. Left to Rex: the appearance selector, the
+sidebar's collapsed state, window frames, the quick terminal's session,
+recent paths, onboarding and shortcut prompts, the saved hosts
+(`RexSync.servers`, `overlay/hosts/everywhere.json`, which carry Rex's own
+IDs), and `~/.config/rex/ssh_config`, which `rex terminfo setup` writes.
+
 Kanso Zen and Kanso Pearl were first imported through Rex's Settings → Themes →
 Import; the Nix module keeps their IDs so activation updates those themes
 rather than creating duplicates. Updating defaults through Home Manager on
