@@ -57,7 +57,10 @@
   gemini = model: aliases: (agy model aliases) // {max_input_tokens = agyGemini.context;};
   # OpenCode Go's models, through cliproxy as opencode/<model>; /model lists
   # them under "opencode".
-  opencode = model: aliases: proxy "opencode/${model}" aliases;
+  # Same trap as gpt above: without a window gaoji assumes 128k.
+  opencode = model: aliases:
+    (proxy "opencode/${model}" aliases)
+    // {max_input_tokens = cliproxy.opencode.context;};
   # The model ID is the thinking preset, so no reasoning_effort. Argon thinks
   # silently for up to ~110 s, hence the long timeout.
   gemini4 = family: level: context: aliases:
