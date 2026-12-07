@@ -16,7 +16,7 @@ in {
 
   # installation-cd-minimal.nix enables ZFS, whose kernel module is broken for the
   # latest kernel; the bypass system doesn't use ZFS, so disable it.
-  filesystems.zfs.enable = lib.mkForce false;
+  fileSystems.zfs.enable = lib.mkForce false;
 
   # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
   fileSystems."/" = {
