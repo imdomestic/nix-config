@@ -17,10 +17,11 @@ in {
     options = ["noatime"];
   };
 
-  # bcachefs support: kernel module + tools, so this system can create/mount/migrate
-  # bcachefs roots (its own and, e.g., seraph's).
+  # bcachefs support: latest kernel + its matching out-of-tree module + tools, so this
+  # system can create/mount/migrate bcachefs roots (its own and, e.g., seraph's).
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.kernelModules = ["bcachefs"];
-  boot.extraModulePackages = [pkgs.linuxPackages.bcachefs];
+  boot.extraModulePackages = [pkgs.linuxPackages_latest.bcachefs];
   boot.initrd.supportedFilesystems = ["bcachefs"];
 
   environment.systemPackages = with pkgs; [
