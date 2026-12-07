@@ -11,6 +11,9 @@
   home = {
     packages = [
       pkgs.gnumake
+      # 本仓库的 just 菜谱和 nh 靠它们切换配置。
+      pkgs.just
+      pkgs.nh
       pkgs.nodejs
       pkgs.pnpm
       pkgs.subversion

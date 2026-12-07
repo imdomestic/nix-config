@@ -42,6 +42,41 @@
       fi
     done
     unset conda_root
+
+    # Rex 终端:rex 命令进 PATH,并用 OSC 7 / OSC 133 报告目录和每条命令的起止。
+    if [[ -n "''${REX_BIN_DIR:-}" ]]; then
+      path=("$REX_BIN_DIR" $path)
+    fi
+
+    if [[ $TERM_PROGRAM == rex ]]; then
+      typeset -gi __rex_cmd_ran=0
+      __rex_osc7() {
+        emulate -L zsh
+        setopt extendedglob
+        local LC_ALL=C
+        builtin printf '\e]7;file://%s%s\e\\' "$HOST" \
+          "''${PWD//(#m)([^@-Za-z&-;_~])/%''${(l:2::0:)$(([##16]#MATCH))}}"
+      }
+      __rex_precmd() {
+        local ret=$?
+        if (( __rex_cmd_ran )); then
+          builtin printf '\e]133;D;%d\a' $ret
+          __rex_cmd_ran=0
+        fi
+        __rex_osc7
+        builtin printf '\e]133;A\a'
+        [[ $PS1 == *$'\e]133;B\a'* ]] || PS1+=$'%{\e]133;B\a%}'
+        return $ret
+      }
+      __rex_preexec() {
+        __rex_cmd_ran=1
+        builtin printf '\e]133;C\a'
+      }
+      # 放在最前面,$? 才还是上一条命令的退出码。
+      precmd_functions=(__rex_precmd $precmd_functions)
+      preexec_functions+=(__rex_preexec)
+      export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+    fi
   '';
 
   programs.claude-code = {
