@@ -14,5 +14,13 @@
     rendezvous = "realm.hy2.io";
     token = "public";
     port = 30443;
+    # For mihomo, which has no default. IPv4-only names: it waits for an IPv6
+    # socket's STUN to time out (6.5 s) on an IPv4-only network unless no
+    # server has an AAAA record. Several, so it can predict a symmetric NAT.
+    stunServers = [
+      "stun.sip.us:3478"
+      "global.stun.twilio.com:3478"
+      "stun.voip.blackberry.com:3478"
+    ];
   };
 }

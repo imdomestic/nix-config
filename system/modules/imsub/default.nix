@@ -128,6 +128,7 @@ with lib; let
     + clashHysteria hysteriaBrutal.name "  down: \"${hysteriaBrutal.down}\"\n"
     + "\n"
     # server and port are required, but the realm lookup decides the address.
+    # handshake-timeout: the punch can outlast mihomo's 5 s dial deadline.
     + indent "  " ''
       - name: ${hysteriaRealm}
         type: hysteria2
@@ -138,11 +139,14 @@ with lib; let
         skip-cert-verify: false
         alpn:
           - h3
+        handshake-timeout: 30
         realm-opts:
           enable: true
           server-url: https://${gizmo.realm.rendezvous}
           token: ${gizmo.realm.token}
           realm-id: "${s."hysteria/realm"}"
+          stun-servers:
+      ${concatMapStringsSep "\n" (x: "      - ${x}") gizmo.realm.stunServers}
     '';
   egernProxies =
     concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
