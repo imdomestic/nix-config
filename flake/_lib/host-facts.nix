@@ -31,6 +31,12 @@
     description = "The machine is in mainland China: Nix (and Homebrew on macOS) go through the SJTU mirror first.";
   };
 
+  operators = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Create the `max` and `gaoji` fleet operator accounts (passwordless sudo). Off on a personal machine no bot should operate.";
+  };
+
   lanRoutes = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default = [];
