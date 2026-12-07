@@ -82,6 +82,10 @@ in {
   networking.hostName = "nixos-bypass";
   networking.useDHCP = lib.mkDefault true;
 
+  # mDNS so the bypass system is reachable as nixos-bypass.local (from the Mac)
+  # after a kexec, without needing to discover its DHCP-assigned LAN IP.
+  services.avahi.enable = true;
+
   # Wi-Fi (same network as encore). Credentials live in an env file on this root.
   networking.networkmanager = {
     enable = true;
