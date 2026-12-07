@@ -26,10 +26,21 @@ with lib; let
   sec = node: field: s."imdomestic/${node.secret}/${field}";
 
   # HY2 belongs only to subscriptions; im-nodes.nix remains the shared VLESS table.
-  hysteria = {
+  hysteria = let
+    gizmo = import ../../../lib/hysteria-gizmo.nix;
+  in {
     name = "imdomestic-gizmo-hy2";
-    host = "gizmo.imdomestic.com";
+    host = gizmo.domain;
     port = 443;
+    hopPorts = "${toString gizmo.hopPorts.from}-${toString gizmo.hopPorts.to}";
+    hopInterval = 30;
+  };
+  # Clash only, and only in the manual group: Brutal sends 300 Mbps whatever the
+  # Mac's link takes, so url-test must not pick it on a slow network. Egern has
+  # no download declaration (its `bandwidth` is the upload).
+  hysteriaBrutal = {
+    name = "imdomestic-gizmo-hy2-brutal300";
+    down = "300 Mbps";
   };
   tags = map (n: "imdomestic-${n.name}") nodes ++ [hysteria.name];
 
@@ -89,21 +100,29 @@ with lib; let
   '';
 
   # clash 的 proxies 是 2 空格缩进的列表,egern 的顶格。
+  clashHysteria = name: extra:
+    indent "  " (''
+        - name: ${name}
+          type: hysteria2
+          ip-version: ipv6
+          server: ${hysteria.host}
+          port: ${toString hysteria.port}
+          ports: "${hysteria.hopPorts}"
+          hop-interval: "${toString hysteria.hopInterval}"
+          password: "${s."hysteria/auth"}"
+          sni: ${hysteria.host}
+          skip-cert-verify: false
+          alpn:
+            - h3
+      ''
+      + extra);
   clashProxies =
     concatMapStringsSep "\n" (n: indent "  " (clashProxy n)) nodes
     + "\n"
-    + indent "  " ''
-      - name: ${hysteria.name}
-        type: hysteria2
-        ip-version: ipv6
-        server: ${hysteria.host}
-        port: ${toString hysteria.port}
-        password: "${s."hysteria/auth"}"
-        sni: ${hysteria.host}
-        skip-cert-verify: false
-        alpn:
-          - h3
-    '';
+    + clashHysteria hysteria.name ""
+    + "\n"
+    # mihomo reads anything but "<n> Mbps"-style as 0, which is BBR.
+    + clashHysteria hysteriaBrutal.name "  down: \"${hysteriaBrutal.down}\"\n";
   egernProxies =
     concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
     + "\n"
@@ -112,6 +131,8 @@ with lib; let
           name: ${hysteria.name}
           server: ${hysteria.host}
           port: ${toString hysteria.port}
+          port_hopping: "${hysteria.hopPorts}"
+          port_hopping_interval: ${toString hysteria.hopInterval}
           auth: "${s."hysteria/auth"}"
           sni: ${hysteria.host}
           skip_tls_verify: false
@@ -144,7 +165,7 @@ with lib; let
         no_resolve: true
   '') ["::1/128" "fc00::/7" "fe80::/10" "ff00::/8"];
 
-  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") tags;
+  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name]);
   egernTags = concatMapStringsSep "\n" (t: "    - ${t}") tags;
 
   clashJpTags = concatMapStringsSep "\n" (t: "      - ${t}") jpTags;
