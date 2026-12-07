@@ -23,45 +23,43 @@
 
     globals = {
       mapleader = " ";
-      maplocalleader = "\\";
+      maplocalleader = " ";
+      have_nerd_font = true;
     };
 
     opts = {
       number = true;
+      relativenumber = true;
       mouse = "a";
       showmode = false;
+      clipboard = "unnamedplus";
       breakindent = true;
       undofile = true;
       ignorecase = true;
       smartcase = true;
-      signcolumn = "yes:1";
-      updatetime = 125;
+      signcolumn = "yes";
+      updatetime = 250;
       timeoutlen = 300;
       splitright = true;
       splitbelow = true;
+      tabstop = 4;
+      shiftwidth = 4;
+      softtabstop = 4;
+      list = true;
       inccommand = "split";
       cursorline = true;
       scrolloff = 10;
-      laststatus = 3;
-      fillchars.eob = " ";
-      cmdheight = 0;
+      confirm = true;
     };
 
-    colorschemes.kanagawa = {
+    colorschemes.tokyonight = {
       enable = true;
       settings = {
-        compile = false;
-        undercurl = true;
-        commentStyle.italic = true;
-        keywordStyle.italic = true;
-        statementStyle.bold = true;
-        transparent = false;
-        dimInactive = false;
-        terminalColors = true;
-        theme = "wave";
-        background = {
-          dark = "wave";
-          light = "lotus";
+        style = "moon";
+        transparent = true;
+        styles = {
+          sidebars = "transparent";
+          floats = "transparent";
         };
       };
     };
@@ -69,7 +67,6 @@
     plugins.treesitter = {
       enable = true;
       highlight.enable = true;
-      indent.enable = true;
       grammarPackages = with config.programs.nixvim.plugins.treesitter.package.builtGrammars; [
         bash
         c
@@ -96,5 +93,11 @@
         yaml
       ];
     };
+
+    extraConfigLuaPost = ''
+      require("mini.statusline").section_location = function()
+        return "%2l:%-2v"
+      end
+    '';
   };
 }
