@@ -1,4 +1,4 @@
-# kenneth 在 alex 上的东西:原来那台 Mac 的 Homebrew 软件和 shell 钩子。
+# kenneth 在自己这台 Mac(主机名 kenneth,原名 alex)上的东西:原来那台 Mac 的 Homebrew 软件和 shell 钩子。
 {
   lib,
   pkgs,

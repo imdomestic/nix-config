@@ -1,5 +1,5 @@
 {inputs, ...}: {
-  hosts.alex = {
+  hosts.kenneth = {
     system = "aarch64-darwin";
     kind = "darwin";
     inChina = true;

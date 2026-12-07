@@ -663,7 +663,7 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
 - **sshd takes keys only** (`system/modules/ssh/policy.nix`, in the base
   profile; macOS gets the same as an sshd_config.d drop-in). On tailnet
   addresses port 22 is Tailscale SSH and never reaches sshd.
-- **Determinate hosts** (`praxic`, `aegis`, `alex`) set `nix.enable = false`,
+- **Determinate hosts** (`praxic`, `aegis`, `kenneth`) set `nix.enable = false`,
   which drops nix-darwin's entire nix module — `nix.settings` and `nix.registry`
   evaluate to nothing, with no error. `system/modules/nix-settings.nix` and
   `nix-registry.nix` detect this and route the same values to
