@@ -4,8 +4,7 @@
   ...
 }: {
   imports = [
-    ../../system/modules/qwen38-ninfer.nix
-    ../../system/modules/clef-ollama.nix
+    ../../system/modules/llama-swap-gateway.nix
     ../../system/modules/qwen4-ninfer.nix
   ];
 
@@ -71,9 +70,7 @@
   services.xserver.videoDrivers = ["nvidia"];
   nixpkgs.config.allowUnfree = true;
 
-  services.qwen38Ninfer = {
-    enable = true;
-  };
+  services.llamaSwapGateway.enable = true;
 
   # The native node receives its own Tailscale identity on first boot. The
   # inference gateway discovers that address at runtime and binds only to it.

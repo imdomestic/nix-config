@@ -95,9 +95,10 @@
         })
       (localQwen
         // {
+          # The Qwen3.8 profile's ID, so bootstrap moves an unedited profile to Qwen4.
           id = "fleet-qwen-swift";
-          name = "Qwen3.8 27B Swift · taipan";
-          model = "qwen3.8-27b";
+          name = "Qwen4 35B-A3B · taipan";
+          model = "qwen4-35b-a3b";
         })
       (agy
         // {

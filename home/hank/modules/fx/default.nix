@@ -80,7 +80,7 @@ in {
                 ["rewind2" "rewind3" "rewind4"]))
             rewindModels;
         };
-        # 网关不验 key。Qwen3.8 的模板只认 low / medium / xhigh(high 当 xhigh)。
+        # 网关不验 key。
         # fx 要求 max_output_tokens 小于 context_window。
         ninfer = {
           protocol = "openai-chat-completions";
@@ -90,16 +90,6 @@ in {
           reviewer_model = "qwen4-35b-a3b";
           title_model = "qwen4-35b-a3b";
           model_metadata = {
-            "qwen3.8-27b" = {
-              context_window = 262144;
-              max_output_tokens = 131072;
-              supports_vision = true;
-              reasoning_efforts = {
-                low.reasoning_effort = "low";
-                medium.reasoning_effort = "medium";
-                high.reasoning_effort = "xhigh";
-              };
-            };
             "qwen4-35b-a3b" = {
               context_window = 262144;
               max_output_tokens = 131072;

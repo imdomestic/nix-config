@@ -155,7 +155,7 @@ in {
     package = inputs.llm-agents.packages.${system}.opencode2;
 
     settings = {
-      model = "ninfer/qwen3.8-27b";
+      model = "ninfer/qwen4-35b-a3b";
       # 只启用已有 V2 入口的插件，见 docs/decisions.md#opencode-v2-migration。
       plugins = [
         "opencode-supermemory@2.0.17"
@@ -210,8 +210,8 @@ in {
         name = "NInfer";
         options.baseURL = "http://taipan.inner.imdomestic.com:8000/v1";
         models = {
-          "qwen3.8-27b" = {
-            name = "qwen3.8-27b";
+          "qwen4-35b-a3b" = {
+            name = "qwen4-35b-a3b";
             limit = {
               context = 262144;
               output = 32768;

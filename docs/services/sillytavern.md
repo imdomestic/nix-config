@@ -43,7 +43,7 @@ HTTP 流量在 Tailnet 的 WireGuard 隧道内传输；没有启用 Funnel、公
 | --- | --- |
 | Bonsai Hikari / Bonsai 2 | seraph 本机的两个 27B 模型，174080 上下文；互斥加载 |
 | Blitz FP4 / Prose F451 / Sage 12B | seraph 本机的 3 个多模态 GGUF 模型（65536 / 49152 / 49152 上下文），与 Bonsai 互斥加载 |
-| Qwen3.8 Swift / Aligned | taipan 的两个 27B 模型，262144 上下文；主机需启动到 NixOS |
+| Qwen4 35B-A3B · taipan | taipan 的 Qwen4，262144 上下文；主机需启动到 NixOS |
 | agy · Gemini 3.8 Flash | agy-proxy 的 Chat 入口，本机模型代理 `/agy/v1/` 加 key；可选其他 Gemini |
 | CLIProxy · 全部模型 | 动态读取 CLIProxy 的 `/v1/models`，过滤 Rewind；默认 GPT 6.1 Sol，没有 Gemini |
 | CLIProxy · GPT / Claude / DeepSeek | 同一网关的常用模型快捷连接；仍可在模型下拉框选择其他模型 |
@@ -52,8 +52,7 @@ HTTP 流量在 Tailnet 的 WireGuard 隧道内传输；没有启用 Funnel、公
 
 CLIProxy 的新模型会随重新连接 / 刷新模型列表出现，不需要修改 Nix 列出每个模型。
 网关目录也包含 `gpt-image-*`、Imagen 等生图模型；它们**不是 Chat Completion
-对话模型**，不能当成聊天模型选择。Clef 的 `/v1/systemone` 决策接口也不是聊天
-接口，因此没有创建一个看似可用但实际上不兼容的连接。
+对话模型**，不能当成聊天模型选择。
 
 **Rewind 不接入本实例。** 它是[有使用条件的提供商](../rewind.md#usage-conditions)，
 在共享模型资料中标记 `conditional = true`。本实例不保留 Rewind 连接或预设，

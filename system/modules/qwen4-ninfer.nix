@@ -1,5 +1,4 @@
-# Qwen4-35B-A3B on upstream NInfer, behind the Qwen llama-swap gateway. It
-# needs the whole 24 GB GPU, so it loads in turn with Qwen3.8 and Clef.
+# Qwen4-35B-A3B on upstream NInfer, behind the llama-swap gateway.
 # Settings and their measurements: docs/incidents.md#taipan-qwen4-upstream.
 {
   config,
@@ -40,7 +39,7 @@
       backend = "mtp";
       draft_tokens = 3;
       proposal_head = "optimized";
-      # Unlike Qwen3.8, adaptive is no slower at four lanes here.
+      # Adaptive is no slower than fixed at four lanes here.
       length_policy = "adaptive";
     };
     # 512MiB doesn't fit beside 262K.
@@ -80,8 +79,8 @@
 in {
   assertions = [
     {
-      assertion = config.services.qwen38Ninfer.enable;
-      message = "Qwen4 uses the Qwen llama-swap gateway to share the 24 GB GPU.";
+      assertion = config.services.llamaSwapGateway.enable;
+      message = "Qwen4 is served through the llama-swap gateway.";
     }
   ];
 

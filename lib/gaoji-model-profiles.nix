@@ -148,10 +148,10 @@ in {
         protocol = "openai-chat";
         base_url = "http://taipan.inner.imdomestic.com:8000/v1";
         api_key_required = false;
-        model = "qwen3.8-27b";
+        model = "qwen4-35b-a3b";
         timeout_seconds = 45;
         thinking = "disabled";
-        aliases = ["qwen" "qwen27b"];
+        aliases = ["qwen" "qwen4"];
         capabilities = {
           tools = true;
           forced_tool_choice = false;

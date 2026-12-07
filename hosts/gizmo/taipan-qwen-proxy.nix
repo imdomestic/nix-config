@@ -3,7 +3,7 @@
 # docs/incidents.md#gizmo-peer-relay.
 {config, ...}: let
   port = 8100;
-  # The Qwen llama-swap gateway: services.qwen38Ninfer.gatewayPort on taipan.
+  # The llama-swap gateway: services.llamaSwapGateway.port on taipan.
   taipan = "${config.my.fleet.hosts.taipan.tsName}:8000";
 in {
   my.tailscale.bindServices = ["nginx"];

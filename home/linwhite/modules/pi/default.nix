@@ -138,12 +138,6 @@ in {
               cost = free;
             }) [
             {
-              id = "qwen3.8-27b";
-              name = "Qwen3.8 27B · Groupwise INT · 262K · Vision 8K · MTP3";
-              contextWindow = 262144;
-              maxTokens = 131072;
-            }
-            {
               id = "qwen4-35b-a3b";
               name = "Qwen4 35B-A3B · NVFP4 KV · 262K · Vision · MTP3";
               contextWindow = 262144;

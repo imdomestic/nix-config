@@ -11,6 +11,30 @@
 
 ---
 
+## 2026-12-07 · taipan 只留 Qwen4，下掉 Qwen3.8 和 Clef {#taipan-qwen4-only}
+
+按用户要求，taipan 的 llama-swap 只对外提供 `qwen4-35b-a3b`。
+`qwen3.8-27b`（Swift-1.5 ablation，`podman-qwen38-abliterated`）连同它的 NInfer 配置、
+模板和构建 / 下载脚本删掉；原来挂在 `qwen38-ninfer.nix` 上的 llama-swap 和网关拆成
+`system/modules/llama-swap-gateway.nix`，会话目录从 `/var/lib/qwen38/llama-swap-proxy`
+改到 `/var/lib/llama-swap-proxy`。各账号 pi / OpenCode / fx、Max、SillyTavern、Lumiverse、
+gaoji 里的 Qwen3.8 都换成或删成 Qwen4；SillyTavern 和 Lumiverse 沿用旧连接 ID，好让
+引导把未改过的连接迁到 Qwen4，而不是留下一个指向不存在模型的孤儿。
+
+WSL 自己的 Qwen3.8（`hosts/wsl/system.nix`）是另一台机器，不受影响，
+`scripts/build-qwen38-ninfer.sh`、`test-qwen38-kv-cache.py`、`bench-qwen38-concurrency.py`
+因此留着。
+
+Clef 27B（`clef-27b`，Ollama 容器 `podman-clef`，`/v1/systemone` 决策接口）同时删掉：
+下掉前 14 天的 llama-swap 日志里没有一次 Clef 请求，仓库里也没有客户端指向它。
+它的模块、runbook（`docs/services/clef.md`）、验收脚本和 llama-swap 的 systemone
+补丁一并删除。
+
+taipan 上 `/var/lib/qwen38/` 的权重和镜像（约 85 GB）、`/var/lib/clef-ollama` 的
+Ollama 模型不由配置管理，留在原处；要恢复哪一档就从 git 历史里把模块找回来。
+
+---
+
 ## 2026-12-04 · 钉在分支上的主机 {#pinned-hosts}
 
 registry 里写了 `pinnedTo` 的主机，系统从那个分支构建和部署，不跟 main。哪台钉在哪、为什么，

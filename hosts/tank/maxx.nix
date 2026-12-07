@@ -298,10 +298,6 @@ in {
             protocol = "chat";
             api_key_file = secret "taipan-api-key";
             models = {
-              "qwen3.8-27b" = {
-                context_window = 262144;
-                price = prices.local;
-              };
               "qwen4-35b-a3b" = {
                 context_window = 262144;
                 price = prices.local;

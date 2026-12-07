@@ -26,7 +26,7 @@ for level in ['low', 'medium', 'high', 'xhigh']:
     assert provider['models'][f'gemini-4-hydrogen-{level}']['video']
 assert provider['models']['gemini-3.8-flash-tiered']['video']
 assert llm['default'] == {'model': 'agy-completions/gemini-3.8-flash-tiered', 'effort': 'medium'}
-assert llm['job'] == {'model': 'taipan/qwen3.8-27b', 'effort': 'high'}
+assert llm['job'] == {'model': 'taipan/qwen4-35b-a3b', 'effort': 'high'}
 job_provider, job_model = llm['job']['model'].split('/', 1)
 assert llm['providers'][job_provider]['protocol'] == 'chat'
 assert llm['providers'][job_provider]['base_url'] == 'http://taipan.inner.imdomestic.com:8000/v1'

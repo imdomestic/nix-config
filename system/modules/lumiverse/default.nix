@@ -42,7 +42,7 @@
       (connection "sage-12b" "Sage 12B · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "sage-12b")
       (connection "agy" "agy · Gemini" "http://127.0.0.1:8002/agy/v1" "gemini-3.8-flash-tiered")
       (connection "cliproxy" "CLIProxy · 对话模型" "http://127.0.0.1:8002/cliproxy/v1" "gpt-6.1-sol")
-      (connection "qwen-swift" "Qwen3.8 27B Swift · taipan" (endpoint placements.qwen-ninfer) "qwen3.8-27b")
+      (connection "qwen-swift" "Qwen4 35B-A3B · taipan" (endpoint placements.qwen-ninfer) "qwen4-35b-a3b")
       (connection "small-qwen" "Qwen3.5 4B · h610" (endpoint placements.small-qwen) "qwen3.5-4b-q4_k_m")
       (connection "ollama" "Ollama · tank" (endpoint placements.ollama) "qwen3:8b")
     ];

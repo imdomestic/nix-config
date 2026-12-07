@@ -7,9 +7,9 @@
   ...
 }: let
   domain = config.my.host.tsName;
-  cfg = config.services.qwen38Ninfer;
+  cfg = config.services.llamaSwapGateway;
   # The gateway binds the tailnet IPv4 address only, which is what the name resolves to here.
-  upstream = "http://${domain}:${toString cfg.gatewayPort}";
+  upstream = "http://${domain}:${toString cfg.port}";
   orderUnit = "acme-order-renew-${domain}.service";
   verifyCertificate = pkgs.writeShellScript "ninfer-https-certificate-ready" ''
     set -eu
@@ -24,7 +24,7 @@ in {
   assertions = [
     {
       assertion = cfg.enable;
-      message = "NInfer HTTPS requires services.qwen38Ninfer.";
+      message = "NInfer HTTPS requires services.llamaSwapGateway.";
     }
   ];
 
