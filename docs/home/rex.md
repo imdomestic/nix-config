@@ -155,13 +155,12 @@ variable was set keeps its own verdict until it restarts. Inside tmux in Rex,
 rules apply. The mod that draws math and pictures this way:
 [claude-code-mods.md](claude-code-mods.md#inline-media).
 
-## Opening Rex from AeroSpace
+## Quick terminal on alt-enter
 
-`alt-enter` asks the Rex app for a new window, which comes with a new session,
-then brings Rex to the front. This needs **Remote Control** under Rex Server in
-Rex's settings; without it, or when Rex is not running, the CLI call fails and
-`alt-enter` only opens or raises Rex. The previous binding launched kitty,
-which was not installed.
+`alt+enter` is bound to `client.quick_terminal.toggle` in `init.lua`, which
+shows or hides Rex's quick terminal over any app. Until 2026-12-07 AeroSpace
+held `alt-enter` and used it to ask Rex, through the CLI and Remote Control,
+for a new window; AeroSpace no longer binds the key, so Rex can register it.
 
 ## Tailnet access on praxic {#tailnet-access}
 

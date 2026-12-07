@@ -193,6 +193,8 @@ in {
         "ctrl+b>shift+;" = bind "client.palette.toggle";
         "ctrl+b>d" = bind "client.window.close";
         "ctrl+b>r" = bind "client.config.reload";
+        # A single chord, not a ctrl+b sequence: only chords work from other apps.
+        "alt+enter" = bind "client.quick_terminal.toggle";
         "ctrl+b>ctrl+b" = {
           action = "pane.send_key";
           args.key = "ctrl+b";
@@ -351,7 +353,7 @@ in {
     "Workspace.experiments.reflectsHighlightedEdges" = false;
     "Workspace.experiments.usesNewQuickSwitcher" = true;
 
-    # AeroSpace's alt-enter drives the app through the CLI (docs/home/rex.md).
+    # Lets `rex -C <client>` drive the app from a shell.
     "rex.client.remoteControl" = true;
     "rex.agents.names-sessions" = true;
     "rex.developer-mode-enabled" = true;
