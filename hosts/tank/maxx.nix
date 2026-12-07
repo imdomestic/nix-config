@@ -122,6 +122,14 @@ in {
         owner = "maxx";
         restartUnits = ["maxx.service"];
       };
+      # OpenCode Go's own key, the same one cliproxy's opencode-go entry
+      # has: Max reaches OpenCode directly, see the opencode provider.
+      "maxx/opencode-api-key" = {
+        sopsFile = ../../secrets/hosts/tank-max.yaml;
+        key = "opencode-go-api-key";
+        owner = "maxx";
+        restartUnits = ["maxx.service"];
+      };
       # Anthropic's API, its own key.
       "maxx/anthropic-api-key" = {
         sopsFile = ../../secrets/hosts/tank-max.yaml;
@@ -173,7 +181,7 @@ in {
       owners_file = secret "owners";
       llm = {
         default = {
-          model = "cliproxy/opencode/deepseek-v4.1-flash";
+          model = "opencode/deepseek-v4.1-flash";
           effort = "medium";
         };
         # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
@@ -231,17 +239,24 @@ in {
                 price = prices.gemini-4;
               });
           };
-          # OpenCode Go, through cliproxy's opencode/ prefix.
-          cliproxy = {
-            base_url = cliproxy.baseUrl;
-            protocol = "chat";
-            api_key_file = secret "cliproxy-api-key";
-            models = lib.mapAttrs' (id: price:
-              lib.nameValuePair "opencode/${id}" ({
-                  context_window = cliproxy.opencode.context;
-                  max_output = cliproxy.opencode.output;
-                }
-                // lib.optionalAttrs (price != null) {inherit price;})) {
+          # OpenCode Go, directly and over Responses, not through cliproxy.
+          # Over Chat Completions OpenCode dropped Muse's tool arguments:
+          # about a third of a turn's first calls came as `{}`, often under
+          # a `default.` name (2026-12-07), and none did over Responses.
+          # Muse is native there; the other Go models come back intact,
+          # their reasoning as a summary. cliproxy turns a Responses
+          # request for an openai-compatibility entry back into Chat, so
+          # Max can't go through it.
+          opencode = {
+            base_url = cliproxy.opencode.baseUrl;
+            protocol = "responses";
+            api_key_file = secret "opencode-api-key";
+            models = lib.mapAttrs (_: price:
+              {
+                context_window = cliproxy.opencode.context;
+                max_output = cliproxy.opencode.output;
+              }
+              // lib.optionalAttrs (price != null) {inherit price;}) {
               "hy4-flash" = prices.hy4-flash;
               "hy4" = prices.hy4;
               "deepseek-v4.1-flash" = prices.deepseek-flash;

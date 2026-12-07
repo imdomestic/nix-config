@@ -173,6 +173,11 @@ Hydrogen 目录删了，cliproxy 启动前把 `auths/antigravity-*.json` 挪进 
 DeepSeek V4.1 Flash（`lib/cliproxy-models.nix`），目前只有 Max 列出它们。DeepSeek 由欧美以外的机房
 提供，要在 OpenCode Console 的隐私设置里选 Global 区域才能用。
 
+2026-12-07 起 Max 不再经过 CLIProxy，直接用 Responses 连 OpenCode Go（`hosts/tank/maxx.nix` 的 `opencode`，
+key 在 `tank-max.yaml` 的 `opencode-go-api-key`）。走 Chat 时 OpenCode 会丢掉 Muse 的工具参数：一轮的第一次
+调用约三分之一只剩 `{}`；走 Responses 就没有这个问题。CLIProxy 会把 openai-compatibility 入口的 Responses
+请求转回 Chat，所以绕不开它。CLIProxy 的 `opencode-go` 入口还留给其他客户端用。
+
 ---
 
 ## 2026-11-28 · taipan 的 Qwen 只留 Swift，去掉 aligned 和 fast {#taipan-qwen-swift-only}
