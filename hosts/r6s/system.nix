@@ -14,8 +14,9 @@
   ];
 
   my.dae.foreignDnsOverTcp = true;
-  # No my.hysteriaClient.downMbps: on this line BBR beats Brutal at every hour
-  # measured (docs/services/proxy.md#arm-net-tuning).
+  # Level with BBR at the evening peak, short of it in the morning; gizmo holds
+  # both clients to 450 together: docs/services/proxy.md#arm-net-tuning.
+  my.hysteriaClient.downMbps = 300;
   my.dae.bootstrapDomains = ["api.cloudflare.com" "controlplane.tailscale.com"];
   services.dae.openFirewall.enable = false;
   my.tailscale.exitNode = true;

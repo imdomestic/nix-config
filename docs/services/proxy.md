@@ -412,8 +412,10 @@ gizmo CPU 有余(2026-12-06 早上测;单连接 curl 只有 ~830 / ~400)。
 
 - Brutal 在路径容量以下几乎不丢包，超过后按 loss 补偿最多发到声明值的 1.25 倍
   (`minAckRate = 0.8`)。固定一个值，早上会偏低，晚高峰又会对着拥塞路径持续灌包。
-  12-07 晚高峰(20:15)复测后：r5s 用 Brutal 250,r6s 回到 BBR(`my.hysteriaClient.downMbps`);
-  gizmo server 的 `bandwidth.up = 250 mbps` 封顶每个声明了带宽的 client。
+  12-07 晚上起两台都用 Brutal 300(`my.hysteriaClient.downMbps`),能多拿一点是一点。
+  gizmo 上有两道上限:server 的 `bandwidth.up = 400 mbps` 封顶每个 client 的声明值;
+  `hysteria-shaper.service` 在 br-lan 出口用 HTB 把 hy2 发给 client 的流量合计限在 450 Mbps,
+  按源端口 443 和 20000–29999 匹配(跳端口的回包到 tc 时源端口已还原)。
 - 12-07 20:15(北京时间)晚高峰，同样的方法(gizmo 背景流量 ~1 Mbps):
 
   | | 下载 | gizmo 实际发出 |

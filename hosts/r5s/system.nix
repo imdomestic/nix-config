@@ -14,9 +14,9 @@
   # tank (and Max on it since 2026-09-27) resolves through this gateway:
   # docs/incidents.md#tank-browser-poisoned-dns.
   my.dae.foreignDnsOverTcp = true;
-  # Holds ~240 Mbps morning and evening, where BBR swings from 13 to 270 and
-  # resends a third: docs/services/proxy.md#arm-net-tuning. gizmo caps it at 250.
-  my.hysteriaClient.downMbps = 250;
+  # The path tops out at 250-280 Mbps; 300 takes what is left of it, and gizmo
+  # holds both clients to 450 together: docs/services/proxy.md#arm-net-tuning.
+  my.hysteriaClient.downMbps = 300;
   # ddns-go must reach Cloudflare's API even while the proxy is down.
   my.dae.bootstrapDomains = ["api.cloudflare.com"];
   my.tailscale.exitNode = true;

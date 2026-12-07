@@ -82,6 +82,35 @@ in {
     '';
   };
 
+  # All of what the server sends its clients, together: Brutal ignores loss,
+  # so two clients at 300 Mbps would send up to 750 of the home line's ~595
+  # Mbps uplink. Hopped replies leave with their 2xxxx source port restored.
+  systemd.services.hysteria-shaper = let
+    dev = "br-lan";
+    device = "sys-subsystem-net-devices-br\\x2dlan.device";
+    tc = "${pkgs.iproute2}/bin/tc";
+  in {
+    description = "Cap Hysteria2's egress to its clients at 450 Mbps";
+    wantedBy = [device "multi-user.target"];
+    bindsTo = [device];
+    after = [device];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStop = "-${tc} qdisc del dev ${dev} root";
+    };
+    script = ''
+      ${tc} qdisc del dev ${dev} root 2>/dev/null || true
+      ${tc} qdisc add dev ${dev} root handle 1: htb default 10
+      ${tc} class add dev ${dev} parent 1: classid 1:10 htb rate 10gbit
+      ${tc} class add dev ${dev} parent 1: classid 1:20 htb rate 450mbit ceil 450mbit
+      ${tc} qdisc add dev ${dev} parent 1:10 fq_codel
+      ${tc} qdisc add dev ${dev} parent 1:20 fq_codel
+      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 1 flower ip_proto udp src_port 443 classid 1:20
+      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 2 flower ip_proto udp src_port ${toString hopPorts.from}-${toString hopPorts.to} classid 1:20
+    '';
+  };
+
   systemd.services.hysteria-server = {
     description = "Hysteria2 server";
     wantedBy = ["multi-user.target"];
