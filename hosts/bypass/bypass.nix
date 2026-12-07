@@ -87,36 +87,25 @@ in {
   networking.hostName = "nixos-bypass";
   networking.useDHCP = lib.mkDefault true;
 
-  # mDNS so the bypass system is reachable as nixos-bypass.local (from the Mac)
-  # after a kexec, without needing to discover its DHCP-assigned LAN IP.
+  # mDNS so the bypass system is reachable as nixos-bypass.local (from the Mac).
   services.avahi.enable = true;
 
-  # Wi-Fi (same network as encore). Credentials live in an env file on this root.
-  networking.networkmanager = {
-    enable = true;
-    settings.main.no-auto-default = "*";
-    wifi.powersave = false;
-    ensureProfiles = {
-      environmentFiles = ["/var/lib/NetworkManager/bypass-wifi.env"];
-      profiles.bypass-wifi = {
-        connection = {
-          id = "bypass-wifi";
-          type = "wifi";
-          autoconnect = true;
-          autoconnect-retries = 0;
-        };
-        wifi = {
-          mode = "infrastructure";
-          ssid = "$BYPASS_WIFI_SSID";
-        };
-        wifi-security = {
-          key-mgmt = "wpa-psk";
-          psk = "$BYPASS_WIFI_PASSWORD";
-        };
-        ipv4.method = "auto";
-      };
-    };
+  # Static IP on the host's Ethernet (enp11s0) for reliable reachability after a
+  # kexec (the bypass system is headless). Gateway/DNS = the LAN router (10.1.2.1).
+  networking.interfaces.enp11s0 = {
+    ipv4.addresses = [
+      {
+        address = "10.1.2.199";
+        prefixLength = 24;
+      }
+    ];
+    ipv4.gateway = "10.1.2.1";
   };
+  networking.nameservers = ["10.1.2.1"];
+
+  # Plain systemd-networkd (static + DHCP fallback); disable NetworkManager — the
+  # host uses Ethernet, and NM's Wi-Fi profile only adds a failure surface.
+  networking.networkmanager.enable = lib.mkForce false;
 
   services.openssh = {
     enable = true;
