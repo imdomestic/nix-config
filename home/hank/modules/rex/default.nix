@@ -9,6 +9,18 @@
   fonts = lib.toList ghostty.settings.font-family;
   zenId = "custom-F26A132B-4D31-47EB-87D9-24AED11165C4";
   pearlId = "custom-26E5B310-00BF-40B2-98BC-0268B1FCC6EF";
+  inkId = "custom-99DD54E1-8476-4C31-B1A9-C0553E1F0CF1";
+  mistId = "custom-107BF5B9-6578-486B-94AC-EA9135F21192";
+  zen = ghostty.themes.${last ghostty.settings.theme};
+  # Ink and Mist differ from Zen only in these three colors:
+  # https://github.com/webhooked/kanso.nvim/tree/1afbbb449aa0254823dbe1932e3cbb51886ff9fe/extras/ghostty
+  kansoDark = background: selection:
+    zen
+    // {
+      inherit background;
+      selection-background = selection;
+      palette = ["0=${background}"] ++ lib.tail zen.palette;
+    };
   # Fixed so activation updates the same themes instead of adding new ones.
   evergardenIds = {
     evergarden-winter = "custom-2F9F4B9D-C6B1-4683-8C97-CFC7687009C0";
@@ -81,7 +93,19 @@
       id = zenId;
       name = "Kanso Zen";
       appearance = "dark";
-      colors = ghostty.themes.${last ghostty.settings.theme};
+      colors = zen;
+    }
+    {
+      id = inkId;
+      name = "Kanso Ink";
+      appearance = "dark";
+      colors = kansoDark "#14171d" "#3E424A";
+    }
+    {
+      id = mistId;
+      name = "Kanso Mist";
+      appearance = "dark";
+      colors = kansoDark "#23262D" "#43464E";
     }
     {
       id = pearlId;

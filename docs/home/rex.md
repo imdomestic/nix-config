@@ -46,6 +46,12 @@ Import; the Nix module keeps their IDs so activation updates those themes
 rather than creating duplicates. Updating defaults through Home Manager on
 another Mac may require reopening the Rex client before its appearance refreshes.
 
+Kanso Ink and Kanso Mist were added the same day. Upstream's Ghostty ports
+([extras/ghostty](https://github.com/webhooked/kanso.nvim/tree/1afbbb449aa0254823dbe1932e3cbb51886ff9fe/extras/ghostty))
+differ from Zen only in the background, ANSI 0 and the selection background,
+so the module derives them from the Ghostty Zen theme; all four Kanso themes
+match those files exactly.
+
 On 2026-12-07 the five Evergarden variants (Winter, Fall, Spring, Summer,
 Lunar) were added as further custom themes, with IDs fixed in the module. Their
 colors come from `home/hank/modules/palettes/evergarden.nix`, shared with nixvim
