@@ -14,9 +14,9 @@ in {
   # force it so it doesn't conflict with the flake's nix-registry.nix ("github").
   nix.registry.nixpkgs.to.type = lib.mkForce "path";
 
-  # The flake's system modules pull in a ZFS kernel module that is marked broken for
-  # the latest kernel; the bypass system doesn't need ZFS, so just warn.
-  problems.handlers."zfs.broken" = "warn";
+  # installation-cd-minimal.nix enables ZFS, whose kernel module is broken for the
+  # latest kernel; the bypass system doesn't use ZFS, so disable it.
+  filesystems.zfs.enable = lib.mkForce false;
 
   # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
   fileSystems."/" = {
