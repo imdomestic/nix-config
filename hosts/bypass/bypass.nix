@@ -69,6 +69,11 @@ in {
   boot.kernelModules = ["bcachefs"];
   boot.extraModulePackages = [pkgs.linuxPackages_latest.bcachefs];
   boot.initrd.supportedFilesystems = ["bcachefs"];
+  # Explicitly put the bcachefs module INTO the initrd (availableKernelModules =
+  # copy into initrd; kernelModules = load it there). extraModulePackages alone only
+  # feeds the running system's module tree, not the initrd.
+  boot.initrd.availableKernelModules = ["bcachefs"];
+  boot.initrd.kernelModules = ["bcachefs"];
 
   environment.systemPackages = with pkgs; [
     nix
