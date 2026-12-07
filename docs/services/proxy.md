@@ -351,6 +351,23 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
   sony.co.jp、global.toyota 都是 200;rakuten.co.jp、amazon.co.jp、nikkei.com 超时，
   uniqlo.com、tabelog.com 返回 403。实测方法：把 curl 复制成名为 `hysteria` 的文件，
   借 dae 的 `pname(hysteria)` 规则绕过代理，再用 `--doh-url https://223.5.5.5/dns-query` 解析。
+- **IPv4 只能靠 Hysteria Realms 打洞(2026-12-08 起)。** gizmo 的 IPv4 在 linwhite 家
+  NURO 标配的 NSD-G1000T 后面：没有端口转发可设，也不支持 UPnP/NAT-PMP/PCP。好在这层 NAT 的映射与目的地址无关
+  (endpoint-independent),打洞容易。所以 gizmo 另跑一个 `hysteria-realm` 服务：同一套认证、证书和
+  限速，在公共 rendezvous `realm.hy2.io` 登记，本地端口固定为 UDP 30443(防火墙两个协议族都放行，
+  450 Mbps 的总限速也覆盖它)。realm 名字放在 sops 的 `hysteria/realm`:谁知道这个名字，谁就能查到 gizmo 的地址。
+  - **只给 Clash,只进手动组。** Egern 文档里没有 realm 支持。实测(都只走 IPv4):
+    - 悉尼(Superloop):这台 Mac 1.7–2 s 连上，Google 0.48 s,吞吐 86–105 Mbps。
+    - 国内晚高峰(22:15):r5s/r6s 都在运营商级 NAT 后面，3–10 s 也能打通，但吞吐只有 0–8 Mbps;
+      同时段绕过代理直连东京 Vultr 的 IPv4 也只有 0–1 Mbps,而同时段 IPv6 的 hy2 有 212–297 Mbps。
+      所以在国内只有 IPv4 的网络上，还是走 VLESS 的 portal。
+  - **mihomo 的两个坑。**
+    - 它没有默认 STUN 服务器，不写 `stun-servers` 会直接报 `no STUN servers resolved`。
+    - sing-quic 会同时开 v4 和 v6 两个套接字，并等两边的 STUN 都结束。在没有 IPv6 的网络上，
+      只要列表里有带 AAAA 记录的服务器(例如 stun.nextcloud.com),v6 那边就要等 0.5+2+4 s 的重试超时，
+      连接要 8 s。mihomo 1.19.34 也没有暴露 sing-quic 的 `IPVersion`,写 `ip-version: ipv4` 不管用。
+    - 所以 STUN 列表只用没有 AAAA 记录的服务器(`lib/hysteria-gizmo.nix`),并设 `handshake-timeout: 30`,
+      免得打洞慢的时候撞上 mihomo 5 s 的拨号超时。
 
 切换先做 gizmo：确认关闭临时 `temp-hysteria.service` 后 UDP 443 能被正式服务接管，
 并确认 `nixos-fw` 的 `temp-ports` 无 `udp . 443`、`/tmp/hy2` 已移除。继续前先确认
