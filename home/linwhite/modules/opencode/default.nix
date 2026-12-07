@@ -225,11 +225,10 @@ in {
       };
     };
 
-    # 当前 HM 只提供 tui；V2 首次启动将其与运行时偏好迁移到自管的 cli.json。
-    tui = {
-      theme = "evergarden-winter";
-      plugin = [];
-      keybinds.editor_open = "ctrl+g";
+    # V2 不再读 tui.json，终端设置只认 cli.json。
+    cli = {
+      theme.name = "evergarden-winter";
+      keybinds."prompt.editor" = "ctrl+g";
     };
     themes = {
       "evergarden-winter".theme = evergardenWinter;
@@ -237,7 +236,6 @@ in {
     };
   };
 
-  # Homes last activated before 44c00a2f (2026-10-18) left a real tui.json, and
-  # often a tui.json.backup, which makes Home Manager refuse to link over it.
-  xdg.configFile."opencode/tui.json".force = true;
+  # V2 迁移时写出的 cli.json 是真文件，HM 要覆盖它才能接管。
+  xdg.configFile."opencode/cli.json".force = true;
 }
