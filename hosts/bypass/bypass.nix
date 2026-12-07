@@ -89,6 +89,7 @@ in {
     text = ''
       #!/usr/bin/env bash
       set -euo pipefail
+      export PATH="$deps/bin:$PATH"
       # 1. Find the main XBOOTLDR: a vfat partition with loader/entries/nixos-*.conf.
       scan=/tmp/mainboot-scan; mkdir -p "$scan"
       main_dev=""
@@ -119,6 +120,6 @@ in {
       kexec -l "$kernel" --append "$options" --initrd "$initrd"
       kexec -e
     '';
-    interpreter = pkgs/bash;
+    deps = [pkgs.kexec-tools pkgs.util-linux pkgs.gnu-sed];
   };
 }
