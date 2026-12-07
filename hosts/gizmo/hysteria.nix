@@ -54,7 +54,7 @@ in {
         ];
         # Caps the Brutal rate a client declares (sent at up to 1.25x under
         # loss) against the home line's ~595 Mbps uplink; BBR clients are not capped.
-        bandwidth.up = "250 mbps";
+        bandwidth.up = "400 mbps";
         # What a prober that is not a client sees over HTTP/3.
         masquerade = {
           type = "proxy";
