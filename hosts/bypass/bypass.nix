@@ -46,15 +46,10 @@
     kexec -e
   '';
 in {
-  imports = [(inputs.nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal-new-kernel-no-zfs.nix")];
-
-  # installation-cd-minimal.nix (channel.nix) pins the nixpkgs registry to "path";
-  # force it so it doesn't conflict with the flake's nix-registry.nix ("github").
-  nix.registry.nixpkgs.to.type = lib.mkForce "path";
-
-  # installation-cd-minimal.nix enables ZFS, whose kernel module is broken for the
-  # latest kernel; the bypass system doesn't use ZFS, so disable it.
-  fileSystems.zfs.enable = lib.mkForce false;
+  # Do not import an installation-ISO module here: it overrides / with tmpfs and
+  # requires /iso + nix-store.squashfs, which caused the bypass boot to enter emergency
+  # mode. Select the current kernel explicitly instead.
+  boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
   fileSystems."/" = {
@@ -63,9 +58,8 @@ in {
     options = ["noatime"];
   };
 
-  # bcachefs support: the no-zfs new-kernel base sets boot.kernelPackages (latest);
-  # add the matching out-of-tree bcachefs module + tools so this system can
-  # create/mount/migrate bcachefs roots (its own and, e.g., seraph's).
+  # bcachefs support: latest kernel + its matching out-of-tree module + tools, so
+  # this system can create/mount/migrate bcachefs roots (its own and, e.g., seraph's).
   boot.kernelModules = ["bcachefs"];
   boot.extraModulePackages = [pkgs.linuxPackages_latest.bcachefs];
   boot.initrd.supportedFilesystems = ["bcachefs"];
@@ -85,30 +79,13 @@ in {
   ];
 
   networking.hostName = "nixos-bypass";
-  networking.useDHCP = lib.mkDefault true;
 
-  # mDNS so the bypass system is reachable as nixos-bypass.local (from the Mac).
+  # The main host uses NetworkManager on its Realtek Ethernet NIC. Let NM create
+  # its normal wired DHCP profile; don't import installer Wi-Fi credentials/config.
+  networking.networkmanager.enable = lib.mkForce true;
+
+  # mDNS so the bypass system is reachable as nixos-bypass.local after kexec.
   services.avahi.enable = true;
-
-  # Static IP on the host's Ethernet (enp11s0) for reliable reachability after a
-  # kexec (the bypass system is headless). Gateway/DNS = the LAN router (10.1.2.1).
-  networking.interfaces.enp11s0 = {
-    ipv4.addresses = [
-      {
-        address = "10.1.2.199";
-        prefixLength = 24;
-      }
-    ];
-  };
-  networking.defaultGateway = {
-    address = "10.1.2.1";
-    interface = "enp11s0";
-  };
-  networking.nameservers = ["10.1.2.1"];
-
-  # Plain systemd-networkd (static + DHCP fallback); disable NetworkManager — the
-  # host uses Ethernet, and NM's Wi-Fi profile only adds a failure surface.
-  networking.networkmanager.enable = lib.mkForce false;
 
   services.openssh = {
     enable = true;
