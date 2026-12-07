@@ -98,9 +98,9 @@
               inherit (nixos.${hostName}.pkgs.stdenv.hostPlatform) system;
               secrets = testSecrets hostName {};
             })
-            # They wait for a tailnet address that never comes, holding
-            # multi-user.target through every restart and keeping nscd's
-            # workers busy resolving the host's MagicDNS name.
+            # They wait for a tailnet address that never comes, failing on
+            # every try and keeping nscd's workers busy resolving the host's
+            # MagicDNS name until nscd gives up.
             ({config, ...}: {
               systemd.services = lib.genAttrs config.my.tailscale.bindServices (_: {wantedBy = lib.mkVMOverride [];});
             })

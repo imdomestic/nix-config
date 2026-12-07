@@ -4,6 +4,28 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-07 · 不在 tailnet 上时，绑 tailnet 地址的单元拖住 multi-user.target {#tailnet-units-hold-boot}
+
+flake-updater 第一次跑，smoke-h310 的 VM 到 539 s 才到 multi-user.target。VM 不在 tailnet 上，
+`my.tailscale.bindServices` 的单元（node/ping exporter，每次 ExecStartPre 最多等 125 s）和
+rex-login-server（每次 `tailscale wait` 30 s）都在重启循环里。
+
+原因：target 的启动任务要等它 After= 的单元都没有任务才算完成，而且只在别的任务结束时
+重新检查。target 会自动给它 Wants 的单元加 After=（除非那个单元 `DefaultDependencies=no`）。
+几个单元的重试互相错开，空窗就碰不上。在 tank（systemd 262.2）上用临时单元复现：两个
+节奏不同的循环单元让 target 等了 24 s；同样两个加上 `DefaultDependencies=no`（手动补回
+sysinit/basic/shutdown 那几条）后 2 s 就 active，单元照样在后台重试。只有一个循环单元时
+不挡 target。
+
+误导线索：先以为是 26.11 的 systemd 在自动重启之间保留了启动任务，于是给 rex 的
+ExecStartPre 加了 `-`（9fb55f01）。在 tank 上测 simple / notify-reload、always / on-failure，
+每次失败任务都会结束，重启另开新任务；`-` 什么也没改变，已撤掉。看 VM 日志时只看了
+600 s 前后，漏掉了之前每次的 "Failed to start"。
+
+真正的修法在 `system/modules/tailscale/bind.nix` 和 `system/modules/rex-login-server.nix`。
+smoke 测试仍不启动 bindServices 单元（`tests/lib.nix`）：它们反复解析主机的 MagicDNS 名，
+会把 nscd 的 8 个 worker 占满，nscd 自己退出。真机掉出 tailnet 时也可能这样，没处理。
+
 ## 2026-12-05 · tokyo 停租,Max 到 taipan 改经 gizmo 转发 {#gizmo-peer-relay}
 
 tokyo 没续费,11-22 前后下线。之后悉尼的设备到 tank 又退回 DERP(tank 那头走 syd,

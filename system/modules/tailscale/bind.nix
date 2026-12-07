@@ -24,8 +24,16 @@ in {
       }
     ];
     systemd.services = lib.genAttrs cfg.bindServices (_: {
-      after = ["tailscaled.service" "tailscaled-set.service"];
+      # Off the tailnet these retry for good; without default dependencies
+      # multi-user.target is not ordered after them and does not wait on the
+      # loop (docs/incidents.md#tailnet-units-hold-boot). The rest restores
+      # what DefaultDependencies would have added.
+      unitConfig.DefaultDependencies = false;
+      requires = ["sysinit.target"];
+      after = ["sysinit.target" "basic.target" "tailscaled.service" "tailscaled-set.service"];
       wants = ["tailscaled.service" "tailscaled-set.service"];
+      conflicts = ["shutdown.target"];
+      before = ["shutdown.target"];
       serviceConfig = {
         ExecStartPre = lib.mkBefore [check];
         RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK"];
