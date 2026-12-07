@@ -27,7 +27,18 @@ in {
     snacks = {
       enable = true;
       settings = {
-        dashboard.enabled = true;
+        dashboard = {
+          enabled = true;
+          # The default "startup" section unconditionally requires lazy.nvim's
+          # `lazy.stats`, which a nixvim setup does not ship. Without lazy.nvim
+          # the dashboard errors during UIEnter and Neovim falls back to its
+          # intro page, so drop that section and keep banner + key list (which
+          # is what the Windows config, where lazy.nvim exists, effectively shows).
+          sections = [
+            { section = "header"; }
+            { section = "keys"; gap = 1; padding = 1; }
+          ];
+        };
         image.enabled = true;
         picker = {
           enabled = true;
