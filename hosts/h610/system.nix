@@ -821,6 +821,17 @@ in {
 
   services.headscale = {
     enable = true;
+    # 0.29.8: on 0.29.7, Tailscale v1.106+ clients (iOS updated first) can't
+    # reach older peers (juanfont/headscale#3724). Drop once the pin's nixpkgs has it.
+    package = pkgs.headscale.overrideAttrs (_: rec {
+      version = "0.29.8";
+      src = pkgs.fetchFromGitHub {
+        owner = "juanfont";
+        repo = "headscale";
+        tag = "v${version}";
+        hash = "sha256-hb57o443dOI0PL0BiatIO0LjvjH5dOgjPXGNLCg8p0c=";
+      };
+    });
     address = "127.0.0.1";
     port = 8080;
     settings = {
