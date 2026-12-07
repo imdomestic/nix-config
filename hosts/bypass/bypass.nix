@@ -5,8 +5,46 @@
   inputs,
   ...
 }: let
-  # Main (encore) XBOOTLDR partition, shared for kexec transitions.
-  mainXbootldr = "/dev/disk/by-uuid/4519-E12D";
+  # Tools the kexec-to-main service needs, bundled into one env so the script can
+  # reference them by a single store path.
+  kexecTools = pkgs.buildEnv {
+    name = "kexec-to-main-tools";
+    paths = [pkgs.bash pkgs.kexec-tools pkgs.util-linux pkgs.gnused pkgs.findutils];
+  };
+  kexecToMainScript = pkgs.writeScript "kexec-to-main.sh" ''
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="${kexecTools}/bin:$PATH"
+    # 1. Find the main XBOOTLDR: a vfat partition with loader/entries/nixos-*.conf.
+    scan=/tmp/mainboot-scan; mkdir -p "$scan"
+    main_dev=""
+    for dev in /dev/sd* /dev/nvme*n*p*; do
+      [ -b "$dev" ] || continue
+      [ "$(blkid -s TYPE -o value "$dev" 2>/dev/null)" = "vfat" ] || continue
+      if mount -o ro "$dev" "$scan" 2>/dev/null; then
+        if ls "$scan"/loader/entries/nixos-*.conf >/dev/null 2>&1; then
+          main_dev="$dev"; umount "$scan"; break
+        fi
+        umount "$scan" 2>/dev/null || true
+      fi
+    done
+    [ -n "$main_dev" ] || { echo "no main XBOOTLDR found" >&2; exit 1; }
+    MB=/mnt/mainboot; mkdir -p "$MB"
+    mountpoint -q "$MB" || mount "$main_dev" "$MB"
+    # 2. Most recent main nixos entry (exclude windows).
+    entry=$(ls -t "$MB"/loader/entries/nixos-*.conf 2>/dev/null | grep -v windows | head -1)
+    [ -n "$entry" ] || { echo "no main nixos boot entry in $MB" >&2; exit 1; }
+    linux_rel=$(sed -n 's/^linux //p' "$entry")
+    initrd_rel=$(sed -n 's/^initrd //p' "$entry")
+    options=$(sed -n 's/^options //p' "$entry")
+    kernel="$MB/$linux_rel"; initrd="$MB/$initrd_rel"
+    [ -f "$kernel" ] || { echo "kernel missing: $kernel" >&2; exit 1; }
+    [ -f "$initrd" ] || { echo "initrd missing: $initrd" >&2; exit 1; }
+    echo "kexec -> main ($main_dev): $kernel"
+    echo "  options: $options"
+    kexec -l "$kernel" --append "$options" --initrd "$initrd"
+    kexec -e
+  '';
 in {
   imports = [(inputs.nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal-new-kernel-no-zfs.nix")];
 
@@ -82,44 +120,19 @@ in {
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAVka3wlxrH8v1fFxiTGxd8cnoAtbLyWDrb5xibOtDg4 linwhite@linwhite.top"
   ];
 
-  # kexec back to the MAIN NixOS (seraph/encore/...): discover the host's XBOOTLDR
-  # (a vfat partition carrying nixos boot entries, on a non-bcachefs disk), parse its
-  # most-recent entry, and kexec it. This makes the bypass system host-agnostic.
-  system.activationScripts.kexec-to-main = {
-    text = ''
-      #!/usr/bin/env bash
-      set -euo pipefail
-      export PATH="$deps/bin:$PATH"
-      # 1. Find the main XBOOTLDR: a vfat partition with loader/entries/nixos-*.conf.
-      scan=/tmp/mainboot-scan; mkdir -p "$scan"
-      main_dev=""
-      for dev in /dev/sd* /dev/nvme*n*p*; do
-        [ -b "$dev" ] || continue
-        [ "$(blkid -s TYPE -o value "$dev" 2>/dev/null)" = "vfat" ] || continue
-        if mount -o ro "$dev" "$scan" 2>/dev/null; then
-          if ls "$scan"/loader/entries/nixos-*.conf >/dev/null 2>&1; then
-            main_dev="$dev"; umount "$scan"; break
-          fi
-          umount "$scan" 2>/dev/null || true
-        fi
-      done
-      [ -n "$main_dev" ] || { echo "no main XBOOTLDR found" >&2; exit 1; }
-      MB=/mnt/mainboot; mkdir -p "$MB"
-      mountpoint -q "$MB" || mount "$main_dev" "$MB"
-      # 2. Most recent main nixos entry (exclude windows).
-      entry=$(ls -t "$MB"/loader/entries/nixos-*.conf 2>/dev/null | grep -v windows | head -1)
-      [ -n "$entry" ] || { echo "no main nixos boot entry in $MB" >&2; exit 1; }
-      linux_rel=$(sed -n 's/^linux //p' "$entry")
-      initrd_rel=$(sed -n 's/^initrd //p' "$entry")
-      options=$(sed -n 's/^options //p' "$entry")
-      kernel="$MB/$linux_rel"; initrd="$MB/$initrd_rel"
-      [ -f "$kernel" ] || { echo "kernel missing: $kernel" >&2; exit 1; }
-      [ -f "$initrd" ] || { echo "initrd missing: $initrd" >&2; exit 1; }
-      echo "kexec -> main ($main_dev): $kernel"
-      echo "  options: $options"
-      kexec -l "$kernel" --append "$options" --initrd "$initrd"
-      kexec -e
-    '';
-    deps = ["kexec-tools" "util-linux" "gnused"];
+  # kexec back to the MAIN NixOS: a manually-triggered oneshot service.
+  #   systemctl start kexec-to-main
+  # It discovers the host's XBOOTLDR (a vfat partition carrying nixos boot entries),
+  # loads its most-recent entry, and kexecs into it — host-agnostic.
+  systemd.services.kexec-to-main = {
+    description = "kexec into the main NixOS system (from the main XBOOTLDR)";
+    enable = false;
+    wantedBy = ["multi-user.target"];
+    after = ["local-fs.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = ["${kexecToMainScript}"];
+    };
   };
 }
