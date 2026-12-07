@@ -50,6 +50,11 @@ in {
   # requires /iso + nix-store.squashfs, which caused the bypass boot to enter emergency
   # mode. Select the current kernel explicitly instead.
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  # This host is entered only through kexec and has no firmware-visible bootloader.
+  boot.loader.grub.enable = lib.mkForce false;
+  boot.loader.systemd-boot.enable = lib.mkForce false;
+  boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
+  system.stateVersion = "26.11";
 
   # Root on the WD bcachefs disk (whole-disk, label BYPASSROOT).
   fileSystems."/" = {
