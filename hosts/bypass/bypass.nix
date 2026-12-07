@@ -120,6 +120,6 @@ in {
       kexec -l "$kernel" --append "$options" --initrd "$initrd"
       kexec -e
     '';
-    deps = [pkgs.kexec-tools pkgs.util-linux pkgs.gnused];
+    deps = ["kexec-tools" "util-linux" "gnused"];
   };
 }
