@@ -26,9 +26,8 @@ with lib; let
   sec = node: field: s."imdomestic/${node.secret}/${field}";
 
   # HY2 belongs only to subscriptions; im-nodes.nix remains the shared VLESS table.
-  hysteria = let
-    gizmo = import ../../../lib/hysteria-gizmo.nix;
-  in {
+  gizmo = import ../../../lib/hysteria-gizmo.nix;
+  hysteria = {
     name = "imdomestic-gizmo-hy2";
     host = gizmo.domain;
     port = 443;
@@ -42,6 +41,10 @@ with lib; let
     name = "imdomestic-gizmo-hy2-brutal300";
     down = "300 Mbps";
   };
+  # Clash only (Egern has no realms), manual group only: for IPv4-only networks
+  # abroad. China's IPv4 path to Japan collapses at the evening peak, where the
+  # VLESS portals are the IPv4 route (docs/services/proxy.md#gizmo-hysteria2).
+  hysteriaRealm = "imdomestic-gizmo-hy2-realm";
   tags = map (n: "imdomestic-${n.name}") nodes ++ [hysteria.name];
 
   # **每个出口一个自动测速组,两个出口之间只手动切。** 自动组只比延迟,而这
@@ -122,7 +125,25 @@ with lib; let
     + clashHysteria hysteria.name ""
     + "\n"
     # mihomo reads anything but "<n> Mbps"-style as 0, which is BBR.
-    + clashHysteria hysteriaBrutal.name "  down: \"${hysteriaBrutal.down}\"\n";
+    + clashHysteria hysteriaBrutal.name "  down: \"${hysteriaBrutal.down}\"\n"
+    + "\n"
+    # server and port are required, but the realm lookup decides the address.
+    + indent "  " ''
+      - name: ${hysteriaRealm}
+        type: hysteria2
+        server: ${hysteria.host}
+        port: ${toString gizmo.realm.port}
+        password: "${s."hysteria/auth"}"
+        sni: ${hysteria.host}
+        skip-cert-verify: false
+        alpn:
+          - h3
+        realm-opts:
+          enable: true
+          server-url: https://${gizmo.realm.rendezvous}
+          token: ${gizmo.realm.token}
+          realm-id: "${s."hysteria/realm"}"
+    '';
   egernProxies =
     concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
     + "\n"
@@ -165,7 +186,7 @@ with lib; let
         no_resolve: true
   '') ["::1/128" "fc00::/7" "fe80::/10" "ff00::/8"];
 
-  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name]);
+  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name hysteriaRealm]);
   egernTags = concatMapStringsSep "\n" (t: "    - ${t}") tags;
 
   clashJpTags = concatMapStringsSep "\n" (t: "      - ${t}") jpTags;
@@ -520,6 +541,7 @@ in {
     sops.secrets =
       {
         "hysteria/auth".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
+        "hysteria/realm".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
       }
       // listToAttrs (concatMap (node:
         map (field: {

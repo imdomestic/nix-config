@@ -4,10 +4,71 @@
   pkgs,
   ...
 }: let
-  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts;
-  unit = "hysteria-server.service";
+  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts realm;
+  units = ["hysteria-server.service" "hysteria-realm.service"];
   order = "acme-order-renew-${domain}.service";
   certDir = "/var/lib/acme/${domain}";
+  p = config.sops.placeholder;
+
+  settings = {
+    tls = {
+      cert = "${certDir}/fullchain.pem";
+      key = "${certDir}/key.pem";
+    };
+    auth = {
+      type = "password";
+      password = p."hysteria/auth";
+    };
+    # This is an internet exit, not an entry to the LAN or Tailnet.
+    acl.inline = map (cidr: "reject(${cidr})") [
+      "0.0.0.0/8"
+      "10.0.0.0/8"
+      "100.64.0.0/10"
+      "127.0.0.0/8"
+      "169.254.0.0/16"
+      "172.16.0.0/12"
+      "192.168.0.0/16"
+      "::/128"
+      "::1/128"
+      "fc00::/7"
+      "fe80::/10"
+    ];
+    # Caps the Brutal rate a client declares (sent at up to 1.25x under
+    # loss) against the home line's ~595 Mbps uplink; BBR clients are not capped.
+    bandwidth.up = "400 mbps";
+    # What a prober that is not a client sees over HTTP/3.
+    masquerade = {
+      type = "proxy";
+      proxy = {
+        url = "https://www.yahoo.co.jp/";
+        rewriteHost = true;
+      };
+    };
+  };
+
+  # A realm listener replaces the normal one, so it is a server of its own.
+  server = description: template: {
+    inherit description;
+    wantedBy = ["multi-user.target"];
+    wants = ["network-online.target" order];
+    after = ["network-online.target" order];
+    startLimitIntervalSec = 0;
+    serviceConfig = {
+      DynamicUser = true;
+      SupplementaryGroups = ["hysteria"];
+      AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+      CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      LoadCredential = ["config.json:${config.sops.templates.${template}.path}"];
+      # ACME generates a temporary self-signed certificate before the first order.
+      ExecStartPre = "${lib.getExe pkgs.openssl} verify -CAfile ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt -verify_hostname ${domain} -untrusted ${certDir}/chain.pem ${certDir}/cert.pem";
+      ExecStart = "${lib.getExe pkgs.hysteria} --disable-update-check -c %d/config.json server";
+      Restart = "on-failure";
+      RestartSec = "15s";
+    };
+  };
 in {
   users.groups.hysteria = {};
   security.acme.certs.${domain} = {
@@ -15,10 +76,13 @@ in {
     dnsResolver = "1.1.1.1:53";
     environmentFile = config.sops.templates."hysteria-acme.env".path;
     group = "hysteria";
-    reloadServices = [unit];
+    reloadServices = units;
   };
 
-  sops.secrets."hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+  sops.secrets = {
+    "hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+    "hysteria/realm".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+  };
   sops.templates = {
     "hysteria-acme.env" = {
       content = ''
@@ -27,49 +91,24 @@ in {
       restartUnits = [order];
     };
     "hysteria-server.json" = {
-      restartUnits = [unit];
-      content = builtins.toJSON {
-        listen = "[::]:443";
-        tls = {
-          cert = "${certDir}/fullchain.pem";
-          key = "${certDir}/key.pem";
-        };
-        auth = {
-          type = "password";
-          password = config.sops.placeholder."hysteria/auth";
-        };
-        # This is an internet exit, not an entry to the LAN or Tailnet.
-        acl.inline = map (cidr: "reject(${cidr})") [
-          "0.0.0.0/8"
-          "10.0.0.0/8"
-          "100.64.0.0/10"
-          "127.0.0.0/8"
-          "169.254.0.0/16"
-          "172.16.0.0/12"
-          "192.168.0.0/16"
-          "::/128"
-          "::1/128"
-          "fc00::/7"
-          "fe80::/10"
-        ];
-        # Caps the Brutal rate a client declares (sent at up to 1.25x under
-        # loss) against the home line's ~595 Mbps uplink; BBR clients are not capped.
-        bandwidth.up = "400 mbps";
-        # What a prober that is not a client sees over HTTP/3.
-        masquerade = {
-          type = "proxy";
-          proxy = {
-            url = "https://www.yahoo.co.jp/";
-            rewriteHost = true;
-          };
-        };
-      };
+      restartUnits = ["hysteria-server.service"];
+      content = builtins.toJSON (settings // {listen = "[::]:443";});
+    };
+    # lport fixes the punched socket's port, for the firewall and the shaper.
+    "hysteria-realm.json" = {
+      restartUnits = ["hysteria-realm.service"];
+      content = builtins.toJSON (settings
+        // {
+          listen = "realm://${realm.token}@${realm.rendezvous}/${p."hysteria/realm"}?lport=${toString realm.port}";
+        });
     };
   };
 
-  # br-lan is the public uplink, despite its name. Do not open TCP or IPv4.
+  # br-lan is the public uplink, despite its name. Do not open TCP. IPv4
+  # reaches gizmo only through the hole the realm server punches in the NAT.
   networking.firewall.extraInputRules = ''
     iifname "br-lan" meta nfproto ipv6 udp dport 443 accept
+    iifname "br-lan" udp dport ${toString realm.port} accept
   '';
   # Port hopping. The input rule above sees the redirected port, 443.
   networking.nftables.tables.hysteria-hop = {
@@ -108,29 +147,11 @@ in {
       ${tc} qdisc add dev ${dev} parent 1:20 fq_codel
       ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 1 flower ip_proto udp src_port 443 classid 1:20
       ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 2 flower ip_proto udp src_port ${toString hopPorts.from}-${toString hopPorts.to} classid 1:20
+      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 3 flower ip_proto udp src_port ${toString realm.port} classid 1:20
+      ${tc} filter add dev ${dev} parent 1: protocol ip prio 4 flower ip_proto udp src_port ${toString realm.port} classid 1:20
     '';
   };
 
-  systemd.services.hysteria-server = {
-    description = "Hysteria2 server";
-    wantedBy = ["multi-user.target"];
-    wants = ["network-online.target" order];
-    after = ["network-online.target" order];
-    startLimitIntervalSec = 0;
-    serviceConfig = {
-      DynamicUser = true;
-      SupplementaryGroups = ["hysteria"];
-      AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
-      CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
-      NoNewPrivileges = true;
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      LoadCredential = ["config.json:${config.sops.templates."hysteria-server.json".path}"];
-      # ACME generates a temporary self-signed certificate before the first order.
-      ExecStartPre = "${lib.getExe pkgs.openssl} verify -CAfile ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt -verify_hostname ${domain} -untrusted ${certDir}/chain.pem ${certDir}/cert.pem";
-      ExecStart = "${lib.getExe pkgs.hysteria} --disable-update-check -c %d/config.json server";
-      Restart = "on-failure";
-      RestartSec = "15s";
-    };
-  };
+  systemd.services.hysteria-server = server "Hysteria2 server" "hysteria-server.json";
+  systemd.services.hysteria-realm = server "Hysteria2 server for IPv4 clients, via Hysteria Realms" "hysteria-realm.json";
 }

@@ -7,4 +7,12 @@
     from = 20000;
     to = 29999;
   };
+  # Hysteria Realms: a second server that punches through linwhite's NAT for
+  # IPv4-only clients (docs/services/proxy.md#gizmo-hysteria2). The realm name,
+  # `hysteria/realm`, is a secret: whoever knows it can look up gizmo's address.
+  realm = {
+    rendezvous = "realm.hy2.io";
+    token = "public";
+    port = 30443;
+  };
 }
