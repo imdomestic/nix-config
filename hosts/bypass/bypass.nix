@@ -8,7 +8,7 @@
   # Main (encore) XBOOTLDR partition, shared for kexec transitions.
   mainXbootldr = "/dev/disk/by-uuid/4519-E12D";
 in {
-  imports = [(inputs.nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix")];
+  imports = [(inputs.nixpkgs + "/nixos/modules/installer/imports/common.nix")];
 
   # installation-cd-minimal.nix (channel.nix) pins the nixpkgs registry to "path";
   # force it so it doesn't conflict with the flake's nix-registry.nix ("github").
