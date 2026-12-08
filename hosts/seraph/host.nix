@@ -10,6 +10,7 @@
       ../../system/modules/sudo-pwfeedback.nix
       ./compute.nix
       ./vex-agent.nix
+      ./root-migration.nix
       ../../system/modules/linwhite-smb/nixos.nix
       ../../system/modules/bonsai-conversion.nix
       ../../system/modules/bonsai-ninfer.nix

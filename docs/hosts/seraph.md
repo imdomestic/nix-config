@@ -43,6 +43,9 @@ NixOS 装在 Samsung 970 EVO Plus 2 TB 上，从原 D 盘划出 750 GiB：
 | 3 | 2 GiB | FAT32，`BOOTMS7E56`，UUID `8DC1-C232` | `/boot`（Linux ESP） |
 | 4 | 748 GiB | ext4，`NIXOSMS7E56` | NixOS 根 |
 
+根正在从 ext4 搬到 bcachefs，p4 之后会分成 bcachefs 和 64 GiB swap 两个分区，
+进度和布局见 [bcachefs 根迁移](../runbooks/seraph-bcachefs-root.md)。
+
 Windows 的 ESP 在另一块（Predator）NVMe 上，UUID `8C8A-383D`，挂载到 `/windows-efi`。
 NVMe 编号在两次启动间会变，挂载和引导一律用 UUID。
 
