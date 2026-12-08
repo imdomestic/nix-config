@@ -137,6 +137,14 @@ in {
         owner = "maxx";
         restartUnits = ["maxx.service"];
       };
+      # The last of web_search's Exa keys, the one it reaches last, for
+      # Max's own calls of Exa's API through the forwarder.
+      "maxx/api-exa-key" = {
+        sopsFile = ../../secrets/hosts/tank-max.yaml;
+        key = "api-exa-key";
+        owner = "maxx";
+        restartUnits = ["maxx.service"];
+      };
       # The Haskell max's Bungie application key, for the read-only
       # forwarder; its OAuth client id and secret stay unused.
       "maxx/bungie-api-key" = {
@@ -377,6 +385,22 @@ in {
           secret_file = secret "github-git-auth";
           headers.Authorization = "Basic {secret}";
           about = "git 的 HTTPS，带着 maxxagent 的认证：推到你的仓库或 fork 用 git push http://127.0.0.1:7777/api/github-git/maxxagent/仓库.git 分支；clone、fetch 公开仓库直接用 https://github.com。";
+        };
+        # Exa's own API, for what web_search's query and limit can't say.
+        # Every call is paid; research tasks are left out, as they cost the
+        # most.
+        exa = {
+          base_url = "https://api.exa.ai";
+          secret_file = secret "api-exa-key";
+          headers.x-api-key = "{secret}";
+          allow = [
+            "POST /search"
+            "POST /contents"
+            "POST /findSimilar"
+            "POST /answer"
+          ];
+          per_hour = 60;
+          about = "Exa 搜索的原生 API（web_search 用的就是它），要 web_search 的 query 和 limit 说不了的东西时用：POST /search 可以限定站点（includeDomains、excludeDomains）、发布时间（startPublishedDate、endPublishedDate）、类别（category，如 news、research paper、github）、条数，contents 里要 text 或 highlights 就连正文一起拿回；POST /findSimilar 找和某个网址相似的页面；POST /contents 取给定网址的正文；POST /answer 直接要一个带出处的回答。文档 https://docs.exa.ai 。每次调用都花钱，一般的搜索用 web_search。";
         };
         # Public reads only: no player logs in, so nothing private and no
         # moving or equipping items. The two POSTs are searches.
