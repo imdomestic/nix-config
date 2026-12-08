@@ -140,7 +140,10 @@
         };
       };
 
-    config.name = lib.mkDefault name;
+    config = {
+      name = lib.mkDefault name;
+      operators = lib.mkDefault (lib.elem "server" config.roles);
+    };
   });
 
   # Invariants nothing else would catch: each fails silently at runtime.

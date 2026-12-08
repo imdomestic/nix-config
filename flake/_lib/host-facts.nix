@@ -33,8 +33,8 @@
 
   operators = lib.mkOption {
     type = lib.types.bool;
-    default = true;
-    description = "Create the `max` and `gaoji` fleet operator accounts (passwordless sudo). Off on a personal machine no bot should operate.";
+    defaultText = lib.literalExpression ''lib.elem "server" roles'';
+    description = "Create the `max` and `gaoji` fleet operator accounts (passwordless sudo). On by default only for servers; bots have no business on a desktop or a laptop.";
   };
 
   lanRoutes = lib.mkOption {
