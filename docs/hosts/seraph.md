@@ -41,10 +41,13 @@ NixOS 装在 Samsung 970 EVO Plus 2 TB 上，从原 D 盘划出 750 GiB：
 | 1 | 约 181 GiB | NTFS，UUID `7CBC355ABC35105E` | D 盘 |
 | 2 | 约 932 GiB | NTFS，UUID `20FCF685ED4F0BEA` | 数据分区 |
 | 3 | 2 GiB | FAT32，`BOOTMS7E56`，UUID `8DC1-C232` | `/boot`（Linux ESP） |
-| 4 | 748 GiB | ext4，`NIXOSMS7E56` | NixOS 根 |
+| 4 | 684 GiB | bcachefs，`seraph-root`，UUID `a97d74ba-17f1-4cb3-b182-00734ea591be` | NixOS 根 |
+| 6 | 64 GiB | swap，`seraph-swap` | Bonsai 转换用的交换分区 |
 
-根正在从 ext4 搬到 bcachefs，p4 之后会分成 bcachefs 和 64 GiB swap 两个分区，
-进度和布局见 [bcachefs 根迁移](../runbooks/seraph-bcachefs-root.md)。
+根 12-08 从 ext4 搬到了 bcachefs（没有 p5：搬家时临时用过），过程见
+[bcachefs 根迁移](../runbooks/seraph-bcachefs-root.md)。bcachefs 没有 swapfile 支持，
+所以 swap 是单独的分区。k3s 的 kubelet 在 bcachefs 根上要关掉 rootfs 检查，见
+`docs/incidents.md#k3s-bcachefs-rootfs`。
 
 Windows 的 ESP 在另一块（Predator）NVMe 上，UUID `8C8A-383D`，挂载到 `/windows-efi`。
 NVMe 编号在两次启动间会变，挂载和引导一律用 UUID。

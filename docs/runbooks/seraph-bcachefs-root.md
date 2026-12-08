@@ -1,6 +1,7 @@
 # seraph：根从 ext4 搬到 bcachefs
 
-2026-12 进行中。临时配置在 `hosts/seraph/root-migration.nix`，搬完删掉。
+2026-12-08 完成。迁移期间的临时配置（`hosts/seraph/root-migration.nix`：initrd sshd、缩 ext4 和试启动
+bcachefs 的两个 specialisation）已删掉，见 git 历史（`4d06578b`、`006808cf`）。
 
 ## 为什么这样搬
 
@@ -96,7 +97,13 @@ UUID `a97d74ba-17f1-4cb3-b182-00734ea591be`，挂在 `/mnt/newroot`。
    `hardware-configuration.nix`、删掉 specialisation，再 `nixos-rebuild boot` 让它成为默认。
    然后立刻删掉 encore 上的 KEEP 备份。
 
-## 3. 合成一个分区（在线）
+## 3. 合成一个分区（在线）——12-08 完成
+
+18:25–18:33 JST，脚本在 `/root/seraph-migration/step4-merge.sh`、`step4-resume.sh`。
+`evacuate` 搬 232G 用了 6.5 分钟（500–900 MB/s）。系统 PATH 里没有 `sgdisk`，第一遍在改分区表前停下，
+数据已经搬完，换成 nix store 里的 sgdisk 续上。合并后重启一次，从单个 684 GiB 分区正常启动。
+旧的 ext4 系统代（52–55）已删除。
+
 
 新根跑稳之后：删掉旧 p4，原位置建 300 GiB 的新分区，`bcachefs device add`，
 `bcachefs device evacuate` p5，`bcachefs device remove` p5，删掉 p5，把 p4 扩到 p6
