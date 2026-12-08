@@ -45,7 +45,15 @@ ESP 上的 `/boot/seraph-gpt-before-shrink.bin`（`sgdisk --load-backup` 可恢�
   ssh -J hank@gizmo -p 2222 root@10.1.2.194
   ```
 
-## 1. 缩小 ext4（离线，在 initrd 里）
+## 1. 缩小 ext4（离线，在 initrd 里）——12-08 完成
+
+12-08 11:40–11:49 JST：`e2fsck` 只优化了 extent 树，`resize2fs` 挪了约 144 GiB，
+总共 9 分钟；之后只读 `e2fsck` 干净，p5、p6 建好，swap 启用。shrink-root 那一项已经
+从配置里删掉；下面是它当时的做法。
+
+那次启动后 NetworkManager 把 initrd 留下的静态地址当外部配置接管，没跑 DHCP，系统
+里没有 DNS，smbd 的 `tailscale-bind-ready` 因此超时。`nmcli con up seraph-ethernet`
+恢复；配置里加了 `boot.initrd.network.flushBeforeStage2 = true`。
 
 `nixos-rebuild boot` 之后启动菜单里多一项带 `shrink-root` 标签的 specialisation。
 它的 initrd 在挂根之前运行 `seraph-shrink-root.service`：
@@ -68,9 +76,18 @@ touch /run/seraph-shrink-go
 
 ## 2. 复制到 bcachefs（在线）
 
-在 ext4 系统里 `mkfs.bcachefs` p5，`rsync -aHAXS --one-file-system` 先跑一遍；
-停掉所有服务和 nix-daemon 再跑一遍补差。新系统代把 `fileSystems."/"` 指向
-bcachefs，装进 ESP 后用 `bootctl set-oneshot` 试启动；默认项仍是 ext4 那一代。
+p5 已格式化（`bcachefs format --fs_label=seraph-root --discard`，和 encore 一样不压缩），
+UUID `a97d74ba-17f1-4cb3-b182-00734ea591be`，挂在 `/mnt/newroot`。
+
+1. 服务照常运行时 `rsync -aHAXS --numeric-ids --one-file-system` 跑第一遍
+   （排除 `/mnt`、`/tmp`、`/var/tmp` 的内容），日志在 `/root/seraph-migration/`。
+2. `nixos-rebuild boot` 装上带 `bcachefs-root` specialisation 的一代：它的根指向上面的
+   UUID，带 `panic=10`；根挂不上时进 emergency，10 分钟后（除非 `touch /run/seraph-stay`）
+   重启回默认项。默认项仍是 ext4 那一代。
+3. 停掉服务和 nix-daemon，`rsync --delete` 再跑一遍补差。
+4. `bootctl set-oneshot` 选 bcachefs-root 重启。新根验证过后，把 bcachefs 写进
+   `hardware-configuration.nix`、删掉 specialisation，再 `nixos-rebuild boot` 让它成为默认。
+   然后立刻删掉 encore 上的 KEEP 备份。
 
 ## 3. 合成一个分区（在线）
 
