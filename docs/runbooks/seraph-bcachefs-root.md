@@ -74,7 +74,14 @@ journalctl -f -u seraph-shrink-root &             # 看着它
 touch /run/seraph-shrink-go
 ```
 
-## 2. 复制到 bcachefs（在线）
+## 2. 复制到 bcachefs（在线）——12-08 完成，17:39 起从 bcachefs 运行
+
+第一遍 rsync 379 万个文件、262 GB，bcachefs 上占 232G；第二遍（服务停掉后）补了
+9.7 万个文件、542 MB。bcachefs-root 那一项一次启动成功，之后根写进了
+`hardware-configuration.nix`，specialisation 删掉，旧 ext4 那几代还留在启动菜单里。
+第二遍到重启之间隔了三个半小时，旧 ext4 上这段时间只多了 Rex 终端快照、日志和
+会自动重建的状态（k3s agent 证书、监控指标），没有拷过来。
+
 
 p5 已格式化（`bcachefs format --fs_label=seraph-root --discard`，和 encore 一样不压缩），
 UUID `a97d74ba-17f1-4cb3-b182-00734ea591be`，挂在 `/mnt/newroot`。

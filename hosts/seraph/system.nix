@@ -100,6 +100,8 @@ in {
   nixpkgs.config.allowUnfree = true;
 
   services = {
+    # 根在 bcachefs 上，月度 scrub 校验一遍 checksum（tank、encore 同）。
+    bcachefs.autoScrub.enable = true;
     tailscale.extraSetFlags = ["--hostname=${config.networking.hostName}"];
     logind.settings.Login.IdleAction = "ignore";
     avahi = {

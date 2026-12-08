@@ -9,9 +9,11 @@
   boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "ahci" "usb_storage" "usbhid" "sd_mod"];
   boot.kernelModules = ["kvm-amd"];
 
+  # 必须写 UUID= 形式：mount.bcachefs 靠它扫成员设备（tank、h310、encore 同）。
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/5afa7bbb-5217-4c64-8136-c2a3d0d92250";
-    fsType = "ext4";
+    device = "UUID=a97d74ba-17f1-4cb3-b182-00734ea591be";
+    fsType = "bcachefs";
+    options = ["noatime"];
   };
   fileSystems."/boot" = {
     device = "/dev/disk/by-uuid/8DC1-C232";
