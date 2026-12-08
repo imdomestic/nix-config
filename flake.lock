@@ -1752,11 +1752,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796696209,
-        "narHash": "sha256-BFVQJ4kIqcqv8oJYec7PMeQ+eVBH3OaaBMlyugW34kA=",
+        "lastModified": 1796738727,
+        "narHash": "sha256-FIfaUIlXxn4HinX6/fN/VVWVBk7Jkwat+dcu+bwLLmc=",
         "owner": "airKenneth",
         "repo": "gaojibot",
-        "rev": "ecef481989175386ef931eea3eed267e1d060819",
+        "rev": "4052fbf2bd558ae963837c2625e8cc73dd533a13",
         "type": "github"
       },
       "original": {
