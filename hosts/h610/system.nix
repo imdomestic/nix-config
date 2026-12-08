@@ -26,6 +26,24 @@
     krait = "100.64.0.21";
     redmi-note-12-turbo = "100.64.0.38";
   };
+  # The bots (max, gaoji) reach only servers. headscale's policy can't name a
+  # node by role, so their tailnet addresses are listed here; the assertion
+  # below fails evaluation when this drifts from the registry.
+  botTargets = {
+    encore = "100.64.0.43";
+    gizmo = "100.64.0.16";
+    h310 = "100.64.0.30";
+    h610 = "100.64.0.3";
+    r2s = "100.64.0.11";
+    r5s = "100.64.0.6";
+    r6s = "100.64.0.5";
+    rpi4 = "100.64.0.7";
+    seraph = "100.64.0.44";
+    taipan = "100.64.0.33";
+    tank = "100.64.0.4";
+    tokyo = "100.64.0.13";
+  };
+  serversOnTailnet = lib.attrNames (lib.filterAttrs (_: h: lib.elem "server" h.roles && h.tsName != null) config.my.fleet.hosts);
   matrixUpstream = "http://matrix-tailnet";
   # Headscale decodes regions as map[int]*DERPRegion. Nix attrset keys are
   # strings, and pkgs.formats.yaml therefore quotes 611, which yaml.v3 rejects.
@@ -45,6 +63,13 @@
             stunport: 3478
   '';
 in {
+  assertions = [
+    {
+      assertion = lib.attrNames botTargets == serversOnTailnet;
+      message = "hosts/h610/system.nix: botTargets must list exactly the servers with a tsName (${toString serversOnTailnet}), each with its tailnet address.";
+    }
+  ];
+
   imports = [
     ../../system/modules/airport
     ../../system/modules/imsub
@@ -843,6 +868,8 @@ in {
             "fendada@imdomestic.com"
             "kenneth@imdomestic.com"
             "genisys@imdomestic.com"
+          ];
+          "group:bots" = [
             "max@imdomestic.com"
             "gaoji@imdomestic.com"
           ];
@@ -865,7 +892,21 @@ in {
           {
             action = "accept";
             src = ["tag:headplane-agent"];
-            dst = ["group:imdomestic:*"];
+            dst = ["group:imdomestic:*" "group:bots:*"];
+          }
+
+          # People reach the bots' nodes (gaoji's admin page, Max's VMs); the
+          # bots reach servers only, not desktops, phones or the LANs behind
+          # the routers.
+          {
+            action = "accept";
+            src = ["group:imdomestic"];
+            dst = ["group:bots:*"];
+          }
+          {
+            action = "accept";
+            src = ["group:bots"];
+            dst = map (ip: "${ip}:*") (lib.attrValues botTargets);
           }
 
           # 放行经 exit node 的出网流量。tokyo 广播 --advertise-exit-node
@@ -937,6 +978,13 @@ in {
             dst = ["autogroup:member"];
             # root 要显式列出 —— autogroup:nonroot 的语义是"除 root 外的任何
             # 用户"。deploy-rs 和 nix 远程构建都是以 root 连过去的。
+            users = ["root" "autogroup:nonroot"];
+          }
+          # The same for the bots; the ACL above already keeps them to servers.
+          {
+            action = "accept";
+            src = ["group:bots"];
+            dst = ["autogroup:member"];
             users = ["root" "autogroup:nonroot"];
           }
         ];
