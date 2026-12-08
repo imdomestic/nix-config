@@ -11,6 +11,17 @@
 
 ---
 
+## 2026-12-08 · bypass 主机删掉，seraph 的根留在 ext4 {#bypass-removed}
+
+`hosts/bypass/` 是 12-07 为把 seraph 的根原位从 ext4 搬到 bcachefs 临时加的系统：
+根在一块 WD USB 盘上（整盘 bcachefs，卷标 `BYPASSROOT`），没有引导器，从 seraph
+kexec 进去，再用 `kexec-to-main` 回主系统。seraph 的迁移没有做，以后也不做，
+bypass 连同 `hosts/seraph/bcachefs.nix`（为迁移提前换的 bcachefs 模块和 scrub）一起删掉。
+
+encore 的根确实在 12-06 搬到了 bcachefs，那部分配置留着。救援 U 盘镜像
+（`system/installers/x86_64-rescue.nix`）里为迁移加的 bcachefs 模块和工具也留着：
+tank、h310、x470、encore 的根都在 bcachefs 上，救援时要能挂。
+
 ## 2026-12-07 · taipan 只留 Qwen4，下掉 Qwen3.8 和 Clef {#taipan-qwen4-only}
 
 按用户要求，taipan 的 llama-swap 只对外提供 `qwen4-35b-a3b`。

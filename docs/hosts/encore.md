@@ -18,7 +18,7 @@ Windows 与 NixOS 同盘。NixOS 占 350 GiB（2026-10-03 扩容到这个大小�
 | `nvme0n1p2` | 16 MiB | Microsoft Reserved | Windows 保留分区 |
 | `nvme0n1p3` | 约 126.63 GiB | NTFS | Windows |
 | `nvme0n1p4` | 2 GiB | FAT32，`ENCOREBOOT`，GPT 类型为 XBOOTLDR | `/boot`，内核与引导项 |
-| `nvme0n1p5` | 348 GiB | ext4，`ENCOREROOT` | NixOS 根 |
+| `nvme0n1p5` | 348 GiB | bcachefs，UUID `5f2659f6-50f9-47ab-9a89-c91a544c637c` | NixOS 根（2026-12-06 从 ext4 重建） |
 
 引导是 systemd-boot（2026-11-10 从 GRUB 切换，理由见
 `docs/decisions.md#encore-systemd-boot`）。华硕固件会为 `bootmgfw.efi` 自动重建
