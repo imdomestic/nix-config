@@ -4,6 +4,24 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-08 · encore 换成 bcachefs 根后，vex 的 k3s server 停了 41 小时 {#k3s-bcachefs-rootfs}
+
+encore 12-06 把根从 ext4 搬到 bcachefs。12-07 00:35 第一次从 bcachefs 开机起，`k3s.service`
+每次都在 kubelet 启动时退出，重启了 15 500 多次，vex 集群一直没有 API server：
+
+```text
+"Failed to start ContainerManager" err="failed to get rootfs info: cannot find filesystem info for device \"/dev/nvme0n1p5\""
+```
+
+kubelet 里的 cAdvisor 只认识它列出的文件系统类型，bcachefs 不在里面，根所在的设备就查不到。
+`localStorageCapacityIsolation = false`（`services.k3s.extraKubeletConfig`）让 kubelet 不再查 rootfs，
+代价是节点不上报 ephemeral-storage 容量，申请了 ephemeral-storage 的 pod 会调度不上；仓库里没有这样的
+工作负载。seraph 12-08 也换成 bcachefs 根，它的 agent 同样加上。
+
+**误导点：** 发现它是因为 seraph 迁移后去看 agent，agent 的日志只说 server 没准备好
+（`Waiting to retrieve agent configuration; server is not ready`），看不出是 server 自己的根的问题。
+encore 换根那次的验证没有看 k3s。tank 的运营集群也在 bcachefs 根上跑 k3s server，这次没能上去查。
+
 ## 2026-12-07 · 不在 tailnet 上时，绑 tailnet 地址的单元拖住 multi-user.target {#tailnet-units-hold-boot}
 
 flake-updater 第一次跑，smoke-h310 的 VM 到 539 s 才到 multi-user.target。VM 不在 tailnet 上，

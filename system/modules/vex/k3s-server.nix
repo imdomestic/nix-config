@@ -24,6 +24,9 @@
       "--write-kubeconfig-mode=0600"
       "--kube-proxy-arg=nodeport-addresses=10.1.2.137/32"
     ];
+    # cAdvisor 不认 bcachefs，根上的 kubelet 拿不到 rootfs 信息就起不来；
+    # 关掉它就不查（docs/incidents.md#k3s-bcachefs-rootfs）。
+    extraKubeletConfig.localStorageCapacityIsolation = false;
   };
 
   boot.kernelModules = ["br_netfilter" "overlay"];

@@ -35,6 +35,8 @@
       "--flannel-iface=enp11s0"
       "--kube-proxy-arg=nodeport-addresses=10.1.2.194/32"
     ];
+    # 根在 bcachefs 上，同 system/modules/vex/k3s-server.nix。
+    extraKubeletConfig.localStorageCapacityIsolation = false;
   };
 
   boot.kernelModules = ["br_netfilter" "overlay"];
