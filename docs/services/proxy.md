@@ -368,6 +368,14 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
     - 国内晚高峰(22:15):r5s/r6s 都在运营商级 NAT 后面，3–10 s 也能打通，但吞吐只有 0–8 Mbps;
       同时段绕过代理直连东京 Vultr 的 IPv4 也只有 0–1 Mbps,而同时段 IPv6 的 hy2 有 212–297 Mbps。
       所以在国内只有 IPv4 的网络上，还是走 VLESS 的 portal。
+  - **realm 节点两个方向都用 Brutal(上行 100、下行 150 Mbps,2026-12-09 起)。** 当天 17:45–18:07
+    从 r6s 只走 IPv4、数据在 gizmo 本机生成，每次测 10 s(单位 Mbps):
+    - 下行：BBR 从 95 掉到 47;声明 100 稳定在 74–88,声明 200 是 79–106。声明 100 跑不满 100,说明非高峰时
+      丢包就已经超过 20%:Brutal 最多只按声明值的 1.25 倍补发。
+    - 上行：BBR 依次是 27、99、13、9;声明 50 稳定在 44–47,声明 100 是 65–94,声明 150 是 74–103。
+    - Brutal 只按声明的速率发，不管客户端自己的线路有多宽，所以上行声明得比较保守。
+    - 没有 fast open 的开关：sing-quic 的 hysteria2 客户端本来就把请求和第一段数据一起发出，
+      应用第一次读数据时才去读服务端的应答，mihomo 也就没有提供 `fast-open` 选项。
   - **mihomo 的两个坑。**
     - 它没有默认 STUN 服务器，不写 `stun-servers` 会直接报 `no STUN servers resolved`。
     - sing-quic 会同时开 v4 和 v6 两个套接字，并等两边的 STUN 都结束。在没有 IPv6 的网络上，

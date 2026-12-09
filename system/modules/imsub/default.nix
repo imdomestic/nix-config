@@ -44,6 +44,13 @@ with lib; let
   # Clash only (Egern has no realms), manual group only: for IPv4-only networks
   # abroad. China's IPv4 path to Japan collapses at the evening peak, where the
   # VLESS portals are the IPv4 route (docs/services/proxy.md#gizmo-hysteria2).
+  # Brutal both ways: the IPv4 path loses 20% and more even off-peak, where
+  # BBR falls to 10 Mbps (docs/services/proxy.md#gizmo-hysteria2). Small
+  # enough that a client's own uplink is rarely the one it floods.
+  realmBandwidth = {
+    up = "100 Mbps";
+    down = "150 Mbps";
+  };
   # One node per rendezvous; the public one keeps the name it was chosen by.
   realmNode = name:
     if name == "public"
@@ -140,6 +147,8 @@ with lib; let
           server: ${hysteria.host}
           port: ${toString r.port}
           password: "${s."hysteria/auth"}"
+          up: "${realmBandwidth.up}"
+          down: "${realmBandwidth.down}"
           sni: ${hysteria.host}
           skip-cert-verify: false
           alpn:
