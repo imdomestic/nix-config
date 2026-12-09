@@ -48,19 +48,17 @@ def format_table(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def auto_flags(host: dict) -> str:
-    auto = host["auto"]
+def feature_flags(host: dict) -> str:
+    feat = host["features"]
     flags = []
-    if auto["tailscale"]:
-        flags.append("ts")
-    if auto["deploy"]:
+    if feat["fleetNode"]:
+        flags.append("fleet-node")
+    if feat["deploy"]:
         flags.append("deploy")
-    if auto["telemetry"]:
-        flags.append("mon")
-    if auto["homeSync"]:
+    if feat["homeSync"]:
         flags.append("home-sync")
-    if auto["rexLoginServer"]:
-        flags.append("rex")
+    if feat["ddns"]:
+        flags.append("ddns")
     if host["inChina"]:
         flags.append("cn")
     return ",".join(flags) or "-"
@@ -106,13 +104,13 @@ def print_fleet(summary: dict, kind: str | None, role: str | None, user: str | N
                 h["kind"],
                 roles,
                 h["buildMode"],
-                auto_flags(h),
+                feature_flags(h),
                 format_services(h["services"]),
                 format_host_users(h["users"]),
             ])
         print(
             format_table(
-                ["HOST", "SYSTEM", "KIND", "ROLES", "BUILD", "AUTO", "SERVICES", "USERS"],
+                ["HOST", "SYSTEM", "KIND", "ROLES", "BUILD", "FEATURES", "SERVICES", "USERS"],
                 host_rows,
             )
         )
@@ -165,13 +163,13 @@ def print_host_inspect(summary: dict, host_name: str, user_filter: str | None) -
     print(f"  lanRoutes : {', '.join(h['lanRoutes']) or '-'}")
     print(f"  services  : {format_services(h['services'])}")
 
-    auto = h["auto"]
-    print("\n=== Implicit / Auto-enabled ===")
-    print(f"  tailscale        : {'ON ' if auto['tailscale'] else 'off'}  (tsName != null)")
-    print(f"  deploy-rs        : {'ON ' if auto['deploy'] else 'off'}  (nixos + tsName != null)")
-    print(f"  telemetry        : {'ON ' if auto['telemetry'] else 'off'}  (nixos + role:server + tsName != null)")
-    print(f"  home-sync        : {'ON ' if auto['homeSync'] else 'off'}  (nixos + role:server + tsName != null + !buildOn)")
-    print(f"  rex-login-server : {'ON ' if auto['rexLoginServer'] else 'off'}  (nixos + role:server + tsName != null)")
+    feat = h["features"]
+    print("\n=== Explicit Features ===")
+    print(f"  fleet-node (ts+ssh+mon+rex) : {'ON ' if feat['fleetNode'] else 'off'}  (host.modules: fleet-node.nix)")
+    print(f"  home-sync                   : {'ON ' if feat['homeSync'] else 'off'}  (host.modules: home-sync.nix)")
+    print(f"  ddns-go                     : {'ON ' if feat['ddns'] else 'off'}  (host.modules: ddns-go)")
+    print(f"  deploy-rs                   : {'ON ' if feat['deploy'] else 'off'}  (nixos + tsName != null)")
+    print(f"  monitoring target           : {'ON ' if feat['inventory'] else 'off'}  (tsName != null)")
 
     if h["kind"] != "home":
         print(f"\n=== System Modules ({len(h['systemModules'])}) ===")

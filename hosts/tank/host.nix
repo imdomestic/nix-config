@@ -16,6 +16,9 @@
     sshUser = "root";
 
     modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
+      ../../system/modules/ddns-go
       ../../system/modules/flake-updater
       ../../system/modules/system-deploy.nix
       ./k3s.nix

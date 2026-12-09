@@ -1,9 +1,7 @@
 # 采集端:每台被纳管的机器上跑一个 node_exporter。
 #
-# 纳管与否由 `my.host.tsName` 单独决定 —— 设了就采,没设就不采。tank 上的
-# Prometheus 抓取目标读的是同一个字段(见 system/modules/monitoring),所以
-# 不可能出现"开了 exporter 没人抓"或者"配了抓取目标但对面没开"。加一台机器
-# 只需要在 registry 里填一行 tsName。
+# 由 `system/modules/fleet-node.nix`（或主机自己）显式启用。tank/h610 上的
+# Prometheus 抓取目标来自 `my.host.tsName`（`my.fleet.inventory`）。
 {
   config,
   lib,
@@ -16,13 +14,10 @@ in {
   options.my.telemetry = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = config.my.host.tsName != null;
-      defaultText = lib.literalExpression "config.my.host.tsName != null";
+      default = false;
       description = ''
-        默认跟着 `my.host.tsName` 走。要单独关掉某台机器就显式写 false,
-        但注意 Prometheus 那边的抓取目标也是从 tsName 生成的 —— 只关这边
-        会让那台机器在监控里变成"一直抓不到",而不是"不监控"。想彻底移出
-        监控范围,把 tsName 置空。
+        是否在本机启用 node_exporter 采集。由 `fleet-node.nix` 或主机显式开启；
+        若已填 `my.host.tsName`，Prometheus 会按它抓取，关闭这边会导致目标抓不到。
       '';
     };
 
@@ -60,7 +55,7 @@ in {
         message = ''
           my.telemetry.enable 为 true,但 ${config.my.host.name} 没有设
           my.host.tsName。node_exporter 必须绑定一个确定的 tailscale 地址,
-          不能回落到 0.0.0.0。在 hosts/${config.my.host.name}/default.nix
+          不能回落到 0.0.0.0。在 hosts/${config.my.host.name}/host.nix
           里补上 tsName,或者把 my.telemetry.enable 显式设成 false。
         '';
       }

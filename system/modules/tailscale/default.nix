@@ -24,14 +24,10 @@ in {
   options.my.tailscale = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = config.my.host.tsName != null;
-      defaultText = lib.literalExpression "config.my.host.tsName != null";
+      default = false;
       description = ''
-        默认跟着 `my.host.tsName` 走 —— 和监控(modules/telemetry)、部署
-        (flake/builders/deploy.nix)同一个判据,registry 里填一行 tsName,三样一起生效。
-
-        桌面机和 WSL 那几台在 tailnet 里但没有 tsName(它们的 tailnet 节点往往
-        是 Windows 那一份,或者压根不是部署目标),需要显式设 true。
+        是否在本机启用 Tailscale 客户端。默认关闭，由 `system/modules/fleet-node.nix`
+        或主机自己的 `my.tailscale.enable = true` 显式打开。
       '';
     };
 
@@ -46,7 +42,7 @@ in {
 
         默认跟着 registry 里的 `lanRoutes` 走 —— 和 h610 的 headscale policy
         同源,那边遍历同一份 registry 生成 ACL 和 autoApprovers。加一台路由
-        只要在 `hosts/<name>/default.nix` 写一行 `lanRoutes`,广播、
+        只要在 `hosts/<name>/host.nix` 写一行 `lanRoutes`,广播、
         批准、放行三样一起生效,不会出现"广播了但策略没放行"的半吊子状态。
 
         **网段在整个 tailnet 里必须唯一。** tailscale 按目的地前缀路由,两台
@@ -81,10 +77,10 @@ in {
 
     ssh = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.enable;
-      defaultText = lib.literalExpression "my.tailscale.enable";
+      default = false;
       description = ''
-        启用 Tailscale SSH,让机器之间互相 ssh 不需要任何密钥。
+        启用 Tailscale SSH,让机器之间互相 ssh 不需要任何密钥。默认关闭，由
+        `fleet-node.nix` 或主机显式开启。
 
         **这不是单纯的"多一种登录方式"** —— 开启后 tailnet 来源的 22 端口由
         tailscaled 接管,能不能连完全由 headscale 的 SSH 策略决定。策略写错
@@ -101,24 +97,34 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    # 广播子网或当 exit node 都得让内核转发起来;不设的话 ip_forward 之类
-    # 不会被打开,广播了也转不动。
-    services.tailscale.useRoutingFeatures = lib.mkIf (cfg.advertiseRoutes != [] || cfg.exitNode) "server";
+  config = lib.mkMerge [
+    {
+      assertions = [
+        {
+          assertion = config.my.host.tsName != null -> cfg.enable;
+          message = "${config.my.host.name} sets tsName (in deploy/inventory), so Tailscale must be enabled (import system/modules/fleet-node.nix or set my.tailscale.enable = true).";
+        }
+      ];
+    }
+    (lib.mkIf cfg.enable {
+      # 广播子网或当 exit node 都得让内核转发起来;不设的话 ip_forward 之类
+      # 不会被打开,广播了也转不动。
+      services.tailscale.useRoutingFeatures = lib.mkIf (cfg.advertiseRoutes != [] || cfg.exitNode) "server";
 
-    services.tailscale = {
-      enable = true;
-      # UDP 41641:没有它也能经 DERP 中继连上,但打不通直连。
-      openFirewall = true;
+      services.tailscale = {
+        enable = true;
+        # UDP 41641:没有它也能经 DERP 中继连上,但打不通直连。
+        openFirewall = true;
 
-      # 用 extraSetFlags 不用 extraUpFlags:后者在 nixpkgs 的模块里**只有设了
-      # authKeyFile 才会被应用**,这些机器都没设,写 extraUpFlags 会被静默忽略。
-      # extraSetFlags 走的是独立的 tailscaled-set.service,跑 `tailscale set`。
-      extraSetFlags =
-        ["--accept-dns=true"]
-        ++ lib.optionals cfg.ssh ["--ssh"]
-        ++ lib.optional (cfg.advertiseRoutes != []) "--advertise-routes=${lib.concatStringsSep "," cfg.advertiseRoutes}"
-        ++ lib.optional cfg.exitNode "--advertise-exit-node";
-    };
-  };
+        # 用 extraSetFlags 不用 extraUpFlags:后者在 nixpkgs 的模块里**只有设了
+        # authKeyFile 才会被应用**,这些机器都没设,写 extraUpFlags 会被静默忽略。
+        # extraSetFlags 走的是独立的 tailscaled-set.service,跑 `tailscale set`。
+        extraSetFlags =
+          ["--accept-dns=true"]
+          ++ lib.optionals cfg.ssh ["--ssh"]
+          ++ lib.optional (cfg.advertiseRoutes != []) "--advertise-routes=${lib.concatStringsSep "," cfg.advertiseRoutes}"
+          ++ lib.optional cfg.exitNode "--advertise-exit-node";
+      };
+    })
+  ];
 }

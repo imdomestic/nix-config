@@ -13,6 +13,11 @@
     };
     sshUser = "root";
     maxTier = "interactive";
+    modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
+      ../../system/modules/ddns-go
+    ];
 
     externalModules = [
       # inputs.determinate.nixosModule.default

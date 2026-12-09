@@ -13,11 +13,9 @@
     ../modules/home-manager-cli.nix
     # sshd 只认 key,不管哪台、谁打开的 sshd。
     ../modules/ssh/policy.nix
-    # 默认关;路由器和有公网地址的机器用 my.ddns 打开。
-    ../modules/ddns-go
     inputs.sops-nix.nixosModules.sops
-    # tailscale + Tailscale SSH。模块自己按 my.host.tsName 决定开不开,所以无条件
-    # import。
+    # 声明 my.tailscale.* 选项与协同接口（bindServices / guardedTCPServices）；
+    # 本机是否启用客户端由 my.tailscale.enable（或 fleet-node.nix）显式决定。
     ../modules/tailscale
   ];
 

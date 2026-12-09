@@ -7,14 +7,7 @@
 #
 # 手段:tailscale 没有「只走中转」的开关,但直连是 UDP 打洞打出来的 —— 把去往
 # 对端那个 endpoint 的 UDP 丢掉,它十秒左右就自己退回 DERP。
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}: let
-  cfg = config.my.tsRelay;
-
+{pkgs, ...}: let
   table = "ts-relay";
 
   ts-relay = pkgs.writeShellApplication {
@@ -108,10 +101,5 @@
     '';
   };
 in {
-  options.my.tsRelay.enable =
-    lib.mkEnableOption "ts-relay —— 手动把 tailscale 对端按回 DERP 中转";
-
-  config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ts-relay];
-  };
+  environment.systemPackages = [ts-relay];
 }

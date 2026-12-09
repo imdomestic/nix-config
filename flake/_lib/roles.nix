@@ -4,7 +4,7 @@
 # `roles` is an enum of these names, so a typo fails evaluation.
 {
   server = {
-    description = "Headless service box: system/profiles/server.nix (ssh, telemetry, no docs; no graphics unless also `desktop`). With a tsName and no buildOn, also system/modules/home-sync.nix (flake/_lib/system-modules.nix).";
+    description = "Headless service box: system/profiles/server.nix (ssh, no docs; no graphics unless also `desktop`). Managed servers add system/modules/fleet-node.nix (and home-sync.nix if syncing homes) explicitly in host.nix.";
     profiles.nixos = [../../system/profiles/server.nix];
   };
   desktop = {

@@ -26,6 +26,9 @@ _: {
     pinnedTo = "pin/h610";
 
     modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
+      ../../system/modules/ddns-go
       ./tailscale-names.nix
       ./qwen35-sycl.nix
       ./hysteria-realm.nix

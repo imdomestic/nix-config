@@ -51,8 +51,11 @@
     settings.Resolve.FallbackDNS = ["223.5.5.5"];
   };
   services.openssh.enable = true;
-  # 没有 tsName(不是部署目标),所以要显式开。见 system/modules/tailscale。
-  my.tailscale.enable = true;
+  # 没有 tsName(不是部署目标),所以显式开启 Tailscale 与 Tailscale SSH。
+  my.tailscale = {
+    enable = true;
+    ssh = true;
+  };
 
   system.stateVersion = "25.11";
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";

@@ -2,6 +2,7 @@
   imports = [
     ../../system/modules/nerdfonts
   ];
+  my.fonts.cascadiaItalic = true;
   system.stateVersion = 5;
 
   system.defaults = {

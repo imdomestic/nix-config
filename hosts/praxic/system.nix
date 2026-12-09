@@ -7,6 +7,7 @@
     ../../system/modules/nerdfonts
     ./vault-backup.nix
   ];
+  my.fonts.cascadiaItalic = true;
   system.stateVersion = 5;
 
   system.defaults = {

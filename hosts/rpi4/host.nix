@@ -14,6 +14,9 @@
     sshUser = "root";
     maxTier = "interactive";
     buildOn = "r6s";
+    modules = [
+      ../../system/modules/fleet-node.nix
+    ];
 
     externalModules = [
       inputs.nixos-hardware.nixosModules.raspberry-pi-4

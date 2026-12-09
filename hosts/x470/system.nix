@@ -145,8 +145,12 @@
     openFirewall = true;
   };
   services.openssh.enable = true;
-  # 没有 tsName(不是部署目标),所以要显式开。见 system/modules/tailscale。
-  my.tailscale.enable = true;
+  my.fonts.cascadiaItalic = true;
+  # 没有 tsName(不是部署目标),所以显式开启 Tailscale 与 Tailscale SSH。
+  my.tailscale = {
+    enable = true;
+    ssh = true;
+  };
 
   # services.ollama = {
   #   enable = true;

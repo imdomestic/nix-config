@@ -79,8 +79,6 @@
   # 上游从「自己拨号」变成「DHCP + captive portal」。见
   # docs/decisions.md#rpi4-drop-pppoe。
 
-  my.tsRelay.enable = true;
-
   # 悉尼默认直连，整个 X 域名集走日本；控制面/媒体拆分会重新触发年龄确认。
   # 见 docs/incidents.md#rpi4-x-split-age-loop。
   # my.dae = {
@@ -182,11 +180,9 @@
   '';
   boot.kernelParams = ["usbcore.autosuspend=-1"];
 
-  # 搬到悉尼之后关掉:这台现在蹲在公寓 hotspot 的 NAT 后面,WAN 拿到的是
-  # 172.24/16,也没有全局 IPv6 —— 默认盯的 ppp0 根本不存在了,就算改成盯
-  # enp1s0u2,把一个私有地址推到 rpi4.imdomestic.com 也没有意义。搬回去把这里
-  # 翻回 true 即可。见 docs/decisions.md#rpi4-drop-pppoe。
-  my.ddns.enable = false;
+  # 搬到悉尼之后未启用 ddns-go:这台蹲在公寓 hotspot 的 NAT 后面,WAN 拿到的是
+  # 172.24/16,也没有全局 IPv6。搬回去时在 host.nix 里加上 ddns-go 即可。
+  # 见 docs/decisions.md#rpi4-drop-pppoe。
 
   # Xray 的凭据全部走 sops。内联到 `settings` 会把每个 portal 的 UUID 写进这个
   # 公开仓库和 world-readable 的 nix store,所以整份 config 改由 sops.templates

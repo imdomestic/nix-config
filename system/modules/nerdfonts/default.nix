@@ -1,6 +1,7 @@
 {
   pkgs,
   config,
+  lib,
   ...
 }: let
   # hank wanted RecMonoSmCasual's italic to be Cascadia Code's cursive rather
@@ -12,24 +13,25 @@
   # fontconfig with two different files claiming to be "RecMonoSmCasual Nerd
   # Font Mono Italic". Everything else in the set is passed through unchanged,
   # so RecMonoLinear and friends are unaffected either way.
-  #
-  # Keying off the account list rather than the hostname means a new machine of
-  # his picks this up on its own.
   recursiveMono =
-    if builtins.elem "hank" config.my.host.usernames
+    if config.my.fonts.cascadiaItalic
     then pkgs.callPackage ../../../pkgs/recursive-mono-cascadia-italic {}
     else pkgs.nerd-fonts.recursive-mono;
 in {
-  fonts.packages = with pkgs; [
-    noto-fonts
-    noto-fonts-cjk-sans
-    noto-fonts-color-emoji
-    liberation_ttf
-    nerd-fonts.fira-code
-    nerd-fonts.droid-sans-mono
-    recursiveMono
-    mplus-outline-fonts.githubRelease
-    dina-font
-    proggyfonts
-  ];
+  options.my.fonts.cascadiaItalic = lib.mkEnableOption "Use Cascadia Code cursive italic variant for Recursive Mono Nerd Font";
+
+  config = {
+    fonts.packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-color-emoji
+      liberation_ttf
+      nerd-fonts.fira-code
+      nerd-fonts.droid-sans-mono
+      recursiveMono
+      mplus-outline-fonts.githubRelease
+      dina-font
+      proggyfonts
+    ];
+  };
 }

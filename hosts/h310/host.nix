@@ -17,6 +17,8 @@
     maxTier = "interactive";
 
     modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
     ];
 
     users = {

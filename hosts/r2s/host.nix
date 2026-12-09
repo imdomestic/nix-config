@@ -9,6 +9,10 @@
     lanRoutes = ["192.168.4.0/24"];
     maxTier = "interactive";
     buildOn = "r6s";
+    modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/ddns-go
+    ];
 
     users.hank = {};
   };

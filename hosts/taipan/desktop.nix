@@ -4,6 +4,8 @@
     ../../system/modules/nerdfonts
   ];
 
+  my.fonts.cascadiaItalic = true;
+
   my.inputMethod = "ibus";
   i18n.inputMethod.ibus.engines = [pkgs.ibus-engines.libpinyin];
 

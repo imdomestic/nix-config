@@ -1,7 +1,7 @@
 # ddns-go keeping this host's Cloudflare records on its current public
-# addresses. Imported by system/profiles/base.nix and off by default; a host turns
-# it on with `my.ddns.enable` and describes its zones. The defaults are the
-# common router shape: IPv6 from ppp0 for <host>:imdomestic.com, IPv4 off.
+# addresses. Imported explicitly by hosts that run DDNS; enabled by default
+# when imported. The defaults are the common router shape: IPv6 from ppp0
+# for <host>:imdomestic.com, IPv4 off.
 {
   config,
   lib,
@@ -104,7 +104,11 @@
     '';
 in {
   options.my.ddns = {
-    enable = lib.mkEnableOption "ddns-go updating this host's Cloudflare records";
+    enable = lib.mkOption {
+      type = types.bool;
+      default = true;
+      description = "Enable ddns-go updating this host's Cloudflare records.";
+    };
     zones = mkOption {
       type = types.listOf zoneType;
       default = [{}];

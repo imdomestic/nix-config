@@ -16,9 +16,6 @@
     darwin = ../../system/profiles/darwin.nix;
   };
 
-  syncsHomes = host:
-    host.kind == "nixos" && lib.elem "server" host.roles && host.tsName != null && host.buildOn == null;
-
   byName = host: n: source: let
     f = host.dir + "/${n}.nix";
   in
@@ -54,10 +51,6 @@
       ++ roleProfiles
       ++ byName host "system" "by-name:system.nix"
       ++ lib.optionals withHardware (byName host "hardware-configuration" "by-name:hardware-configuration.nix")
-      ++ lib.optional (syncsHomes host) {
-        source = "auto:server+tsName+!buildOn";
-        module = ../../system/modules/home-sync.nix;
-      }
       ++ map (m: {
         source = "host.modules";
         module = m;
@@ -135,7 +128,6 @@
       ++ file hostName "by-name:${hostName}.nix");
 in {
   inherit
-    syncsHomes
     systemEntries
     systemManagerEntries
     effectiveTier

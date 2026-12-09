@@ -31,6 +31,8 @@ in {
     ../../system/modules/nerdfonts
   ];
 
+  my.fonts.cascadiaItalic = true;
+
   fonts.packages = with pkgs; [
     noto-fonts-cjk-sans
     noto-fonts-cjk-serif

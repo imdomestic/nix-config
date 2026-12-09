@@ -17,6 +17,7 @@
     buildOn = "tank";
 
     modules = [
+      ../../system/modules/fleet-node.nix
       ./disk-config.nix
     ];
 

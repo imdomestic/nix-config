@@ -15,6 +15,10 @@
     sshUser = "root";
     maxTier = "interactive";
     buildOn = "r6s";
+    modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/ddns-go
+    ];
 
     users = {
       nix = {};

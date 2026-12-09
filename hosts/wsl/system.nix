@@ -440,8 +440,11 @@ in {
   programs.zsh.enable = true;
   programs.nix-index-database.comma.enable = true;
 
-  # 没有 tsName(不是部署目标),所以要显式开。见 system/modules/tailscale。
-  my.tailscale.enable = true;
+  # 没有 tsName(不是部署目标),所以显式开启 Tailscale 与 Tailscale SSH。
+  my.tailscale = {
+    enable = true;
+    ssh = true;
+  };
 
   services.openssh = {
     enable = true;

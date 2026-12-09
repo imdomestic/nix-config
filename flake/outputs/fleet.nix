@@ -69,6 +69,8 @@
     else "self";
 
   summarizeHost = hostName: h: let
+    hasModule = modPath: lib.any (m: renderModule m == modPath) h.modules;
+    fleetNode = hasModule "system/modules/fleet-node.nix";
     usersSummary =
       lib.mapAttrs (accountName: account: let
         entry = config.users.${accountName} or (throw "hosts.${hostName}.users.${accountName}: no `users.${accountName}` entry (home/*/user.nix)");
@@ -88,12 +90,12 @@
   in {
     inherit (h) name system kind roles inChina tsName lanRoutes maxTier buildOn pinnedTo builtHere;
     buildMode = buildModeOf h;
-    auto = {
-      tailscale = h.tsName != null;
-      telemetry = h.kind == "nixos" && lib.elem "server" h.roles && h.tsName != null;
+    features = {
+      fleetNode = fleetNode;
+      homeSync = hasModule "system/modules/home-sync.nix";
+      ddns = hasModule "system/modules/ddns-go";
       deploy = h.kind == "nixos" && h.tsName != null;
-      homeSync = fleetPlan.syncsHomes h;
-      rexLoginServer = h.kind == "nixos" && lib.elem "server" h.roles && h.tsName != null;
+      inventory = h.tsName != null;
     };
     services = servicesOn hostName;
     systemModules =

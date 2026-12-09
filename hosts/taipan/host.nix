@@ -23,6 +23,8 @@
     };
 
     modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
       ./desktop.nix
       ./ninfer-https.nix
     ];
