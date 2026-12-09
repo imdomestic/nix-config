@@ -2,3 +2,7 @@
 *.lua linguist-detectable=false
 # Unified diffs require leading context markers that look like whitespace errors.
 *.patch whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+# Upstream Linux code carried as a backport, and test/bench tooling: neither is
+# what this repo is, so keep them out of GitHub language statistics too.
+pkgs/templar-droidspaces-kernel/gunyah-backport/** linguist-vendored
+scripts/** linguist-vendored
