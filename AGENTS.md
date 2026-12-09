@@ -222,7 +222,8 @@ included.
 
 **Change what a machine is.** Edit its `roles`. A new role is an entry in
 `flake/_lib/roles.nix` (its profiles by path); if it brings profiles, also add
-it to `profileOrder` in `flake/builders/systems.nix`.
+it to `profileOrder` in `flake/_lib/fleet-plan.nix` (evaluation fails until
+you do).
 
 **Add or move a fleet service.** Its address lives in `flake/placements.nix`
 (`host`, `port`); clients read `config.my.fleet.placements.<service>`. Moving it
@@ -355,7 +356,9 @@ just check-sops / check-xray [host...]; just check-tunnels
 
 system-manager has no recipe: `sudo system-manager switch --flake .#<host>`.
 `just push` commits everything as "update" — don't use it; write a real
-commit message. Do not run `switch` on the user's behalf unless asked.
+commit message. Don't switch, activate or deploy anything (`just switch` /
+`darwin` / `home` / `hm`, any `deploy*` recipe, `system-deploy switch`) unless
+the user asked for it: each one changes a running machine.
 
 Before claiming a change works, at minimum make sure evaluation passes:
 `just eval <host>...` for the hosts it touches, `just eval` for all of them,
@@ -413,14 +416,8 @@ Commit only the files you changed: other sessions work in the same checkout.
 Push is not just `git push`: **`git fetch` first and expect the remote to have
 moved** — other machines push, and so does the llm-agents bot every hour.
 Rebase onto `origin/main`, then, because incoming commits are real config
-changes, verify every host still evaluates before pushing:
-
-```sh
-for h in <hosts>; do
-  nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.drvPath" \
-    >/dev/null || echo "★ $h eval failed"
-done
-```
+changes, run `just eval` before pushing: it evaluates every system and home,
+one process per target.
 
 If the rebase conflicts in a way that is not obviously mechanical, stop and
 report — a silently mis-resolved conflict in a host config is worse than an
@@ -641,10 +638,9 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
   `ignoreCollisions` lets order decide which package wins a colliding file. List
   modules as plain paths, and expect moving a home's `imports` around to change
   drvPaths even when nothing else does.
-- **An attribute defined twice in one attrset** (`networking = { firewall = …; }`
-  plus `networking.firewall.x = …`) merges on a current Nix but is an error on
-  older ones (`docs/incidents.md#nix-dup-attr-ci`, from when CI ran 2.22).
-  Nothing here runs those any more; keep each path in one place anyway.
+- **Keep each attribute path in one place.** Don't define it twice in one
+  attrset (`networking = { firewall = …; }` plus `networking.firewall.x = …`);
+  older Nix rejects that (`docs/incidents.md#nix-dup-attr-ci`).
 - **`.sops.yaml` is generated.** Who reads which secret is decided in
   `flake/secrets.nix`; keys live in the registry (`hosts.<name>.ageKey`,
   `hosts.<name>.users.<account>.ageKey`, `users.<account>.ageKeys`). After
@@ -664,7 +660,8 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
 - **sshd takes keys only** (`system/modules/ssh/policy.nix`, in the base
   profile; macOS gets the same as an sshd_config.d drop-in). On tailnet
   addresses port 22 is Tailscale SSH and never reaches sshd.
-- **Determinate hosts** (`praxic`, `aegis`, `kenneth`) set `nix.enable = false`,
+- **Determinate hosts** (`praxic`, `aegis`, `kenneth`, `m1elite`) set
+  `nix.enable = false`,
   which drops nix-darwin's entire nix module — `nix.settings` and `nix.registry`
   evaluate to nothing, with no error. `system/modules/nix-settings.nix` and
   `nix-registry.nix` detect this and route the same values to
