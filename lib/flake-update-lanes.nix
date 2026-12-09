@@ -27,6 +27,8 @@
     "nixidy"
     "NixVirt"
     "zjstatus"
+    # A tarball, not a branch: snapshot.tar.gz redirects to the newest build.
+    "rex"
   ];
   # Our own, whose main is only what its own checks passed. Last, so it is
   # built and VM-tested with the night's nixpkgs
