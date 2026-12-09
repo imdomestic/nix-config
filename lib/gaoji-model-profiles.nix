@@ -61,6 +61,26 @@
   opencode = model: aliases:
     (proxy "opencode/${model}" aliases)
     // {max_input_tokens = cliproxy.opencode.context;};
+  # OpenCode Go directly, over Responses: through cliproxy Chat, OpenCode drops
+  # Muse's tool arguments on about a third of a turn's first calls (see
+  # hosts/tank/maxx.nix). gaoji adds the x-opencode-session header Go requires.
+  # Responses does not stream in gaoji.
+  opencodeDirect = model: aliases: {
+    provider = "opencode";
+    protocol = "openai-responses";
+    base_url = cliproxy.opencode.baseUrl;
+    api_key_env = "OPENCODE_API_KEY";
+    inherit model aliases;
+    timeout_seconds = 180;
+    reasoning_effort = "low";
+    max_input_tokens = cliproxy.opencode.context;
+    capabilities = {
+      tools = true;
+      streaming = false;
+      json_mode = true;
+      vision = builtins.elem "image" (cliproxy.opencode.models.${model}.modalities or []);
+    };
+  };
   # The model ID is the thinking preset, so no reasoning_effort. Argon thinks
   # silently for up to ~110 s, hence the long timeout.
   gemini4 = family: level: context: aliases:
@@ -183,6 +203,9 @@ in {
       # org's region is Global. It names the colour of a plain picture
       # (2026-12-04), so it sees pictures.
       "opencode-deepseek-v4.1-flash" = opencode "deepseek-v4.1-flash" [];
+      # Contributor endpoint: free on Go, but OpenCode trains on its requests.
+      "opencode-muse" = opencodeDirect "muse-spark-1.3-contributor" ["muse"];
+      "opencode-deepseek-v4-pro" = opencodeDirect "deepseek-v4-pro" ["ds-pro"];
       # Think before answering, as Max's default does; deeper thinking needs a longer timeout.
       # The profile keeps its name, which gaoji's runtime /model choices hold;
       # Google's ID is now the tiered one, its level the reasoning_effort.

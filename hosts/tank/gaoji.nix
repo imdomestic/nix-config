@@ -113,6 +113,17 @@ in {
     restartUnits = lib.optionals cfg.enable ["gaoji.service"];
   };
 
+  # OpenCode Go's key, the one Max uses (hosts/tank/maxx.nix): gaoji reaches
+  # OpenCode directly for Muse and DeepSeek V4 Pro, see lib/gaoji-model-profiles.nix.
+  sops.secrets."gaoji/opencode_api_key" = {
+    sopsFile = ../../secrets/hosts/tank-max.yaml;
+    key = "opencode-go-api-key";
+    owner = "kenneth";
+    group = "users";
+    mode = "0400";
+    restartUnits = lib.optionals cfg.enable ["gaoji.service"];
+  };
+
   sops.templates."gaoji-tank-postgres.env" = {
     owner = "kenneth";
     group = "users";
@@ -131,6 +142,7 @@ in {
       AI_SANDBOX_MAX_FILE_MB=200
       AI_SEARCH_API_KEY=${config.sops.placeholder."gaoji/bocha_api_key"}
       AGY_API_KEY=${config.sops.placeholder."gaoji/agy_api_key"}
+      OPENCODE_API_KEY=${config.sops.placeholder."gaoji/opencode_api_key"}
     '';
   };
 
