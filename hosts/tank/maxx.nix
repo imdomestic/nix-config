@@ -1,5 +1,5 @@
-# The Rust rewrite of Max, as its own stack: its own user, Postgres
-# cluster, directories and units, all named maxx; backed up by
+# The Rust rewrite of Max, as its own stack: its own user, SQLite
+# database, directories and units, all named maxx; backed up by
 # ./maxx-backup.nix. The Haskell max is gone from tank; its database (in the
 # host's cluster) and /var/lib/max stay. Design: the max repo's docs/. It
 # reaches QQ through Tencent's official bot API, as the bot maxx.
@@ -57,7 +57,7 @@
     price = prices.gemini-4-hydrogen;
   };
   # What `system-deploy` says of a switch that only Max can: see
-  # `my.systemDeploy.checks.maxx` below. `maxx-psql` and `maxx-ssh` are the
+  # `my.systemDeploy.checks.maxx` below. `maxx-sqlite` and `maxx-ssh` are the
   # max module's, on the system's path, which system-deploy passes on.
   deployHook = name: text:
     lib.getExe (pkgs.writeShellApplication {
@@ -65,7 +65,7 @@
       runtimeInputs = [config.nix.package config.systemd.package pkgs.coreutils pkgs.gnugrep pkgs.gawk];
       inherit text;
     });
-  migration = ''maxx-psql -XAtc "select coalesce(max(version), 0) from _sqlx_migrations"'';
+  migration = ''maxx-sqlite "select coalesce(max(version), 0) from _sqlx_migrations"'';
   deployBefore = deployHook "before" ''
     guest() { nix-store --query --requisites "$1" | grep -- '-max-guest\.json$' | sort | tr '\n' ' ' || true; }
     if [[ $(guest "$1") == "$(guest "$2")" ]]; then
@@ -73,7 +73,7 @@
     else
       echo "the guest image changes: the switch stops every VM, with the background commands and agents in it, and each boots the new image when next needed"
     fi
-    turns=$(maxx-psql -XAtc "select coalesce(string_agg(distinct t.conversation_id::text, ' '), ''') from turns t where not exists (select 1 from turn_outcomes o where o.turn_id = t.id) and t.started_at > now() - interval '6 hours'" 2>/dev/null) || turns="unknown, the query failed"
+    turns=$(maxx-sqlite "select coalesce(group_concat(c, ' '), ''') from (select distinct t.conversation_id as c from turns t where not exists (select 1 from turn_outcomes o where o.turn_id = t.id) and t.started_at > cast(unixepoch('subsec') * 1000000 as integer) - 6 * 3600000000)" 2>/dev/null) || turns="unknown, the query failed"
     echo "conversations with a turn open, which a restart of Max ends: ''${turns:-none}"
     while read -r vm _; do
       n=''${vm#maxx-vm@}
@@ -172,9 +172,6 @@ in {
     # The groups' VMs, where the tools run: 32 at a time, on taps from
     # 10.235.0.0/24.
     vm.enable = true;
-    # maxx's own cluster: its database was 1.4 GB in 2026-11, its tables'
-    # rows mostly appended and read back by recent ones.
-    postgresql.settings.shared_buffers = "1GB";
     settings = {
       # Each VM's size, up from maxx's default of 2 vCPUs and 4 GiB
       # (2026-10-31), and to 10 vCPUs (2026-11-29). Up to 16 chats' VMs stay on for the programs Max

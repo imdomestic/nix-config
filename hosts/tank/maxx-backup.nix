@@ -1,15 +1,15 @@
-# maxx's database, backed up every night to h610 by restic: a pg_dump of
-# it, which restic cuts into chunks and keeps once each, compressed and
-# encrypted, so that a night adds about what changed. Once a week the
-# latest is restored into a scratch cluster and looked at. Restoring, and
-# a backup before a deploy: docs/runbooks/maxx-backup.md.
+# maxx's database, backed up every night to h610 by restic: a copy of the
+# SQLite file made with VACUUM INTO while maxx runs, which restic cuts into
+# chunks and keeps once each, compressed and encrypted, so that a night
+# adds about what changed. Once a week the latest is restored to a scratch
+# file and looked at. Restoring, and a backup before a deploy:
+# docs/runbooks/maxx-backup.md.
 {
   config,
-  inputs,
   pkgs,
   ...
 }: let
-  pg = config.services.maxx.postgresql.package;
+  sqlite = "${pkgs.lib.getBin pkgs.sqlite}/bin/sqlite3";
   # tank's root is h610's root through Tailscale SSH, with no key; a user
   # of its own on h610 would hold nothing back. tailscaled shows h610's
   # /etc/ssh/ssh_host_ed25519_key.
@@ -20,37 +20,40 @@
   repository = "sftp:root@h610.inner.imdomestic.com:/var/lib/restic/tank-maxx";
   password = config.sops.secrets."maxx/restic-password".path;
 
-  # The latest backup in a cluster of its own, made as maxx's is, on a
-  # socket in a private /var/tmp: it restores whole, has a turn's
-  # migrations and messages from the last two days.
+  # A consistent copy of the database, to standard output: VACUUM INTO
+  # writes one as of a single read transaction, as maxx's user, beside the
+  # file. A copy that fails fails the backup, rather than keep what it
+  # wrote.
+  dump = pkgs.writeShellApplication {
+    name = "maxx-dump";
+    runtimeInputs = [pkgs.util-linux pkgs.coreutils];
+    text = ''
+      copy=/var/lib/maxx/backup.db
+      rm -f "$copy"
+      trap 'rm -f "$copy"' EXIT
+      runuser -u maxx -- ${sqlite} -readonly -bail -cmd '.timeout 30000' /var/lib/maxx/max.db \
+        "vacuum into '$copy'"
+      cat "$copy"
+    '';
+  };
+
+  # The latest backup in a file of its own in a private /var/tmp: it is
+  # whole, has a turn's migration and messages from the last two days.
   restoreCheck = pkgs.writeShellApplication {
     name = "maxx-restore-check";
-    runtimeInputs = [pg pkgs.restic pkgs.openssh pkgs.util-linux pkgs.coreutils];
+    runtimeInputs = [pkgs.restic pkgs.openssh pkgs.coreutils];
     text = ''
       work=$(mktemp -d /var/tmp/maxx-restore-check.XXXXXX)
-      chown maxx-postgres: "$work"
-      as() { runuser -u maxx-postgres -- "$@"; }
-      cleanup() {
-        as pg_ctl --pgdata="$work/data" --mode=immediate stop > /dev/null 2>&1 || true
-        rm -rf -- "$work"
-      }
-      trap cleanup EXIT
-      as initdb --pgdata="$work/data" --username=maxx-postgres --auth-local=trust \
-        --auth-host=reject ${pkgs.lib.escapeShellArgs (import "${inputs.maxx}/nix/initdb.nix")} > /dev/null
-      as pg_ctl --pgdata="$work/data" --wait --silent --log="$work/postgres.log" \
-        --options="-c listen_addresses= -k $work -c fsync=off -c synchronous_commit=off -c full_page_writes=off" start
-      sql() {
-        as psql --host="$work" --dbname="$1" --no-psqlrc --quiet --tuples-only --no-align \
-          --set=ON_ERROR_STOP=1 "''${@:2}"
-      }
-      sql postgres --command="create role maxx" --command="create database maxx owner maxx"
-      restic -o sftp.command="${sftp}" --retry-lock=30m dump latest /maxx.sql | sql maxx > /dev/null
-      migrations=$(sql maxx --command="select count(*) from _sqlx_migrations where success")
-      messages=$(sql maxx --command="select count(*) from messages")
-      hours=$(sql maxx --command="select extract(epoch from now() - max(received_at))::bigint / 3600 from messages")
-      echo "restored: $migrations migrations, $messages messages, the newest $hours h old"
-      if [ "$migrations" -eq 0 ] || [ "$hours" -gt 48 ]; then
-        echo "the latest backup is empty or stale" >&2
+      trap 'rm -rf -- "$work"' EXIT
+      restic -o sftp.command="${sftp}" --retry-lock=30m dump latest /max.db > "$work/max.db"
+      sql() { ${sqlite} -readonly -bail "$work/max.db" "$1"; }
+      integrity=$(sql "pragma integrity_check")
+      migrations=$(sql "select count(*) from _sqlx_migrations where success")
+      messages=$(sql "select count(*) from messages")
+      hours=$(sql "select (cast(unixepoch('subsec') * 1000000 as integer) - max(received_at)) / 3600000000 from messages")
+      echo "restored: $integrity, $migrations migrations, $messages messages, the newest $hours h old"
+      if [ "$integrity" != ok ] || [ "$migrations" -eq 0 ] || [ "$hours" -gt 48 ]; then
+        echo "the latest backup is broken, empty or stale" >&2
         exit 1
       fi
     '';
@@ -63,18 +66,8 @@ in {
     passwordFile = password;
     initialize = true;
     extraOptions = ["sftp.command='${sftp}'"];
-    # As the cluster's superuser, on its socket; a dump that fails fails
-    # the backup, rather than keep what it wrote.
-    command = [
-      "${pkgs.util-linux}/bin/runuser"
-      "-u"
-      "maxx-postgres"
-      "--"
-      "${pg}/bin/pg_dump"
-      "--host=/run/maxx-postgres"
-      "--dbname=maxx"
-    ];
-    extraBackupArgs = ["--stdin-filename=maxx.sql" "--tag=maxx"];
+    command = ["${dump}/bin/maxx-dump"];
+    extraBackupArgs = ["--stdin-filename=max.db" "--tag=maxx"];
     pruneOpts = ["--keep-daily 14" "--keep-weekly 8" "--keep-monthly 12"];
     runCheck = true;
     timerConfig = {
@@ -84,7 +77,7 @@ in {
   };
 
   systemd.services.maxx-restore-check = {
-    description = "Restore maxx's latest backup into a scratch cluster and look at it";
+    description = "Restore maxx's latest backup to a scratch file and look at it";
     wants = ["network-online.target"];
     after = ["network-online.target"];
     environment = {
