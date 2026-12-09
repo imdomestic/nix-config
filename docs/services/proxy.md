@@ -353,9 +353,16 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
   借 dae 的 `pname(hysteria)` 规则绕过代理，再用 `--doh-url https://223.5.5.5/dns-query` 解析。
 - **IPv4 只能靠 Hysteria Realms 打洞(2026-12-08 起)。** gizmo 的 IPv4 在 linwhite 家
   NURO 标配的 NSD-G1000T 后面：没有端口转发可设，也不支持 UPnP/NAT-PMP/PCP。好在这层 NAT 的映射与目的地址无关
-  (endpoint-independent),打洞容易。所以 gizmo 另跑一个 `hysteria-realm` 服务：同一套认证、证书和
-  限速，在公共 rendezvous `realm.hy2.io` 登记，本地端口固定为 UDP 30443(防火墙两个协议族都放行，
-  450 Mbps 的总限速也覆盖它)。realm 名字放在 sops 的 `hysteria/realm`:谁知道这个名字，谁就能查到 gizmo 的地址。
+  (endpoint-independent),打洞容易。所以 gizmo 另跑 `hysteria-realm-*` 服务：同一套认证、证书和
+  限速，每个 rendezvous 一个，本地端口各自固定(防火墙两个协议族都放行，450 Mbps 的总限速也覆盖它们)。
+  realm 名字放在 sops 的 `hysteria/realm`:谁知道这个名字，谁就能查到 gizmo 的地址。
+  - **两个 rendezvous(2026-12-09 起),列表在 `lib/hysteria-gizmo.nix`。** 公共的 `realm.hy2.io`
+    (UDP 30443),和我们自己在 h610 上跑的 `realm.imdomestic.com:8443`(UDP 30444,token 在
+    `hysteria/realm_token`)。后者是备份，防国内封掉一看就是 Hysteria 的 realm.hy2.io;它和 headscale
+    一起挂在 nginx 的 8443 上，按 SNI 分流。rendezvous 只交换地址，不转发流量，所以换哪个都不影响速度：
+    当天下午从 r6s 只走 IPv4 测，两边首次连上都要 4–9 s,吞吐都在 16–92 Mbps 之间。差别只在查地址这一步：
+    从国内访问 realm.hy2.io(在 Cloudflare 后面)一次要 0.9–2.2 s,访问 h610 不到 1 s。
+    剩下的时间耗在 STUN(三台服务器都在国外，丢一个包就要等 4 s 重传)和中日之间的 IPv4 线路上。
   - **只给 Clash,只进手动组。** Egern 文档里没有 realm 支持。实测(都只走 IPv4):
     - 悉尼(Superloop):这台 Mac 1.7–2 s 连上，Google 0.48 s,吞吐 86–105 Mbps。
     - 国内晚高峰(22:15):r5s/r6s 都在运营商级 NAT 后面，3–10 s 也能打通，但吞吐只有 0–8 Mbps;
