@@ -28,6 +28,7 @@ _: {
     modules = [
       ./tailscale-names.nix
       ./qwen35-sycl.nix
+      ./hysteria-realm.nix
     ];
 
     users = {

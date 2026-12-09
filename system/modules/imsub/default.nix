@@ -44,7 +44,11 @@ with lib; let
   # Clash only (Egern has no realms), manual group only: for IPv4-only networks
   # abroad. China's IPv4 path to Japan collapses at the evening peak, where the
   # VLESS portals are the IPv4 route (docs/services/proxy.md#gizmo-hysteria2).
-  hysteriaRealm = "imdomestic-gizmo-hy2-realm";
+  # One node per rendezvous; the public one keeps the name it was chosen by.
+  realmNode = name:
+    if name == "public"
+    then "imdomestic-gizmo-hy2-realm"
+    else "imdomestic-gizmo-hy2-realm-${name}";
   tags = map (n: "imdomestic-${n.name}") nodes ++ [hysteria.name];
 
   # **每个出口一个自动测速组,两个出口之间只手动切。** 自动组只比延迟,而这
@@ -129,25 +133,27 @@ with lib; let
     + "\n"
     # server and port are required, but the realm lookup decides the address.
     # handshake-timeout: the punch can outlast mihomo's 5 s dial deadline.
-    + indent "  " ''
-      - name: ${hysteriaRealm}
-        type: hysteria2
-        server: ${hysteria.host}
-        port: ${toString gizmo.realm.port}
-        password: "${s."hysteria/auth"}"
-        sni: ${hysteria.host}
-        skip-cert-verify: false
-        alpn:
-          - h3
-        handshake-timeout: 30
-        realm-opts:
-          enable: true
-          server-url: https://${gizmo.realm.rendezvous}
-          token: ${gizmo.realm.token}
-          realm-id: "${s."hysteria/realm"}"
-          stun-servers:
-      ${concatMapStringsSep "\n" (x: "      - ${x}") gizmo.realm.stunServers}
-    '';
+    + concatStringsSep "\n" (mapAttrsToList (name: r:
+      indent "  " ''
+        - name: ${realmNode name}
+          type: hysteria2
+          server: ${hysteria.host}
+          port: ${toString r.port}
+          password: "${s."hysteria/auth"}"
+          sni: ${hysteria.host}
+          skip-cert-verify: false
+          alpn:
+            - h3
+          handshake-timeout: 30
+          realm-opts:
+            enable: true
+            server-url: https://${r.rendezvous}
+            token: "${r.token or s.${r.tokenSecret}}"
+            realm-id: "${s."hysteria/realm"}"
+            stun-servers:
+        ${concatMapStringsSep "\n" (x: "      - ${x}") gizmo.stunServers}
+      '')
+    gizmo.realms);
   egernProxies =
     concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
     + "\n"
@@ -190,7 +196,7 @@ with lib; let
         no_resolve: true
   '') ["::1/128" "fc00::/7" "fe80::/10" "ff00::/8"];
 
-  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name hysteriaRealm]);
+  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name] ++ mapAttrsToList (name: _: realmNode name) gizmo.realms);
   egernTags = concatMapStringsSep "\n" (t: "    - ${t}") tags;
 
   clashJpTags = concatMapStringsSep "\n" (t: "      - ${t}") jpTags;
@@ -546,6 +552,7 @@ in {
       {
         "hysteria/auth".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
         "hysteria/realm".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
+        "hysteria/realm_token".sopsFile = ../../../secrets/clients/hysteria-gizmo.yaml;
       }
       // listToAttrs (concatMap (node:
         map (field: {

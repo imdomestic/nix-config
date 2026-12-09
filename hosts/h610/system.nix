@@ -481,9 +481,9 @@ in {
         ipv4 = {
           enable = true;
           interface = "ppp0";
-          domains = ["h610:imdomestic.com" "tailscale:imdomestic.com" "matrix:imdomestic.com" "rtc:imdomestic.com"];
+          domains = ["h610:imdomestic.com" "tailscale:imdomestic.com" "matrix:imdomestic.com" "rtc:imdomestic.com" "realm:imdomestic.com"];
         };
-        ipv6.domains = ["h610:imdomestic.com" "matrix:imdomestic.com" "rtc:imdomestic.com"];
+        ipv6.domains = ["h610:imdomestic.com" "matrix:imdomestic.com" "rtc:imdomestic.com" "realm:imdomestic.com"];
       }
     ];
   };

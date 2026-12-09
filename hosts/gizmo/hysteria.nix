@@ -4,8 +4,10 @@
   pkgs,
   ...
 }: let
-  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts realm;
-  units = ["hysteria-server.service" "hysteria-realm.service"];
+  inherit (import ../../lib/hysteria-gizmo.nix) domain hopPorts realms;
+  realmUnit = name: "hysteria-realm-${name}";
+  units = ["hysteria-server.service"] ++ map (n: "${realmUnit n}.service") (lib.attrNames realms);
+  realmPorts = lib.mapAttrsToList (_: r: toString r.port) realms;
   order = "acme-order-renew-${domain}.service";
   certDir = "/var/lib/acme/${domain}";
   p = config.sops.placeholder;
@@ -82,33 +84,37 @@ in {
   sops.secrets = {
     "hysteria/auth".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
     "hysteria/realm".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
+    "hysteria/realm_token".sopsFile = ../../secrets/clients/hysteria-gizmo.yaml;
   };
-  sops.templates = {
-    "hysteria-acme.env" = {
-      content = ''
-        CF_DNS_API_TOKEN=${config.sops.placeholder."ddns/cloudflare_token"}
-      '';
-      restartUnits = [order];
-    };
-    "hysteria-server.json" = {
-      restartUnits = ["hysteria-server.service"];
-      content = builtins.toJSON (settings // {listen = "[::]:443";});
-    };
+  sops.templates =
+    {
+      "hysteria-acme.env" = {
+        content = ''
+          CF_DNS_API_TOKEN=${config.sops.placeholder."ddns/cloudflare_token"}
+        '';
+        restartUnits = [order];
+      };
+      "hysteria-server.json" = {
+        restartUnits = ["hysteria-server.service"];
+        content = builtins.toJSON (settings // {listen = "[::]:443";});
+      };
+    }
     # lport fixes the punched socket's port, for the firewall and the shaper.
-    "hysteria-realm.json" = {
-      restartUnits = ["hysteria-realm.service"];
-      content = builtins.toJSON (settings
-        // {
-          listen = "realm://${realm.token}@${realm.rendezvous}/${p."hysteria/realm"}?lport=${toString realm.port}";
-        });
-    };
-  };
+    // lib.mapAttrs' (name: r:
+      lib.nameValuePair "${realmUnit name}.json" {
+        restartUnits = ["${realmUnit name}.service"];
+        content = builtins.toJSON (settings
+          // {
+            listen = "realm://${r.token or p.${r.tokenSecret}}@${r.rendezvous}/${p."hysteria/realm"}?lport=${toString r.port}";
+          });
+      })
+    realms;
 
   # br-lan is the public uplink, despite its name. Do not open TCP. IPv4
   # reaches gizmo only through the hole the realm server punches in the NAT.
   networking.firewall.extraInputRules = ''
     iifname "br-lan" meta nfproto ipv6 udp dport 443 accept
-    iifname "br-lan" udp dport ${toString realm.port} accept
+    iifname "br-lan" udp dport { ${lib.concatStringsSep ", " realmPorts} } accept
   '';
   # Port hopping. The input rule above sees the redirected port, 443.
   networking.nftables.tables.hysteria-hop = {
@@ -124,34 +130,45 @@ in {
   # All of what the server sends its clients, together: Brutal ignores loss,
   # so two clients at 300 Mbps would send up to 750 of the home line's ~595
   # Mbps uplink. Hopped replies leave with their 2xxxx source port restored.
-  systemd.services.hysteria-shaper = let
-    dev = "br-lan";
-    device = "sys-subsystem-net-devices-br\\x2dlan.device";
-    tc = "${pkgs.iproute2}/bin/tc";
-  in {
-    description = "Cap Hysteria2's egress to its clients at 450 Mbps";
-    wantedBy = [device "multi-user.target"];
-    bindsTo = [device];
-    after = [device];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStop = "-${tc} qdisc del dev ${dev} root";
-    };
-    script = ''
-      ${tc} qdisc del dev ${dev} root 2>/dev/null || true
-      ${tc} qdisc add dev ${dev} root handle 1: htb default 10
-      ${tc} class add dev ${dev} parent 1: classid 1:10 htb rate 10gbit
-      ${tc} class add dev ${dev} parent 1: classid 1:20 htb rate 450mbit ceil 450mbit
-      ${tc} qdisc add dev ${dev} parent 1:10 fq_codel
-      ${tc} qdisc add dev ${dev} parent 1:20 fq_codel
-      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 1 flower ip_proto udp src_port 443 classid 1:20
-      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 2 flower ip_proto udp src_port ${toString hopPorts.from}-${toString hopPorts.to} classid 1:20
-      ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 3 flower ip_proto udp src_port ${toString realm.port} classid 1:20
-      ${tc} filter add dev ${dev} parent 1: protocol ip prio 4 flower ip_proto udp src_port ${toString realm.port} classid 1:20
-    '';
-  };
+  systemd.services =
+    {
+      hysteria-shaper = let
+        dev = "br-lan";
+        device = "sys-subsystem-net-devices-br\\x2dlan.device";
+        tc = "${pkgs.iproute2}/bin/tc";
+        realmFilters = lib.concatImapStringsSep "\n" (i: port: let
+          prio = n: toString (n + 2 * i);
+        in ''
+          ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio ${prio 1} flower ip_proto udp src_port ${port} classid 1:20
+          ${tc} filter add dev ${dev} parent 1: protocol ip prio ${prio 2} flower ip_proto udp src_port ${port} classid 1:20'')
+        realmPorts;
+      in {
+        description = "Cap Hysteria2's egress to its clients at 450 Mbps";
+        wantedBy = [device "multi-user.target"];
+        bindsTo = [device];
+        after = [device];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStop = "-${tc} qdisc del dev ${dev} root";
+        };
+        script = ''
+          ${tc} qdisc del dev ${dev} root 2>/dev/null || true
+          ${tc} qdisc add dev ${dev} root handle 1: htb default 10
+          ${tc} class add dev ${dev} parent 1: classid 1:10 htb rate 10gbit
+          ${tc} class add dev ${dev} parent 1: classid 1:20 htb rate 450mbit ceil 450mbit
+          ${tc} qdisc add dev ${dev} parent 1:10 fq_codel
+          ${tc} qdisc add dev ${dev} parent 1:20 fq_codel
+          ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 1 flower ip_proto udp src_port 443 classid 1:20
+          ${tc} filter add dev ${dev} parent 1: protocol ipv6 prio 2 flower ip_proto udp src_port ${toString hopPorts.from}-${toString hopPorts.to} classid 1:20
+          ${realmFilters}
+        '';
+      };
 
-  systemd.services.hysteria-server = server "Hysteria2 server" "hysteria-server.json";
-  systemd.services.hysteria-realm = server "Hysteria2 server for IPv4 clients, via Hysteria Realms" "hysteria-realm.json";
+      hysteria-server = server "Hysteria2 server" "hysteria-server.json";
+    }
+    // lib.mapAttrs' (name: r:
+      lib.nameValuePair (realmUnit name)
+      (server "Hysteria2 server for IPv4 clients, via the ${r.rendezvous} rendezvous" "${realmUnit name}.json"))
+    realms;
 }

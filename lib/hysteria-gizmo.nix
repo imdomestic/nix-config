@@ -7,20 +7,30 @@
     from = 20000;
     to = 29999;
   };
-  # Hysteria Realms: a second server that punches through linwhite's NAT for
-  # IPv4-only clients (docs/services/proxy.md#gizmo-hysteria2). The realm name,
-  # `hysteria/realm`, is a secret: whoever knows it can look up gizmo's address.
-  realm = {
-    rendezvous = "realm.hy2.io";
-    token = "public";
-    port = 30443;
-    # For mihomo, which has no default. IPv4-only names: it waits for an IPv6
-    # socket's STUN to time out (6.5 s) on an IPv4-only network unless no
-    # server has an AAAA record. Several, so it can predict a symmetric NAT.
-    stunServers = [
-      "stun.sip.us:3478"
-      "global.stun.twilio.com:3478"
-      "stun.voip.blackberry.com:3478"
-    ];
+  # Hysteria Realms: servers that punch through linwhite's NAT for IPv4-only
+  # clients, one per rendezvous (docs/services/proxy.md#gizmo-hysteria2). The
+  # realm name, `hysteria/realm`, is a secret: whoever knows it can look up
+  # gizmo's address. `port` fixes each one's punched socket.
+  realms = {
+    # The Hysteria project's.
+    public = {
+      rendezvous = "realm.hy2.io";
+      token = "public";
+      port = 30443;
+    };
+    # Ours (hosts/h610/hysteria-realm.nix), for when China blocks the public one.
+    h610 = {
+      rendezvous = "realm.imdomestic.com:8443";
+      tokenSecret = "hysteria/realm_token";
+      port = 30444;
+    };
   };
+  # For mihomo, which has no default. IPv4-only names: it waits for an IPv6
+  # socket's STUN to time out (6.5 s) on an IPv4-only network unless no
+  # server has an AAAA record. Several, so it can predict a symmetric NAT.
+  stunServers = [
+    "stun.sip.us:3478"
+    "global.stun.twilio.com:3478"
+    "stun.voip.blackberry.com:3478"
+  ];
 }
