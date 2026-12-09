@@ -10,18 +10,6 @@
       uuids = ["GPU-d8ec4dea-3771-68e6-9f8b-11811e47ac9d"];
     };
 
-    clusterControl = {
-      enable = true;
-      manageableUnits = [
-        "tailscaled.service"
-        "prometheus-node-exporter.service"
-        "llama-swap.service"
-        "llama-swap-proxy.service"
-        "podman-qwen4.service"
-        "nvidia-persistenced.service"
-      ];
-    };
-
     modules = [
       ../../system/modules/fleet-node.nix
       ../../system/modules/home-sync.nix

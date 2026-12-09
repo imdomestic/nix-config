@@ -29,7 +29,7 @@
       default = {};
       description = ''
         Every registry entry's facts (name, system, kind, roles, tsName,
-        sshUser, lanRoutes, gpuMonitoring, clusterControl, usernames), for
+        sshUser, lanRoutes, gpuMonitoring, usernames), for
         modules that need to see past their own host.
       '';
     };

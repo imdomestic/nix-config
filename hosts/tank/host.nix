@@ -9,10 +9,6 @@
     roles = ["server" "monitor" "vm-host"];
     tsName = "tank.inner.imdomestic.com";
     ageKey = "age168k3d2228fxjdf6936pwvyzmm6hus9cet06kr64ecgcl6dg4tvrqlqc5hs";
-    clusterControl = {
-      enable = true;
-      manageableUnits = ["tailscaled.service" "prometheus-node-exporter.service" "nginx.service" "prometheus.service" "alertmanager.service" "grafana.service" "samba-smbd.service" "nfs-server.service" "postgresql.service" "matrix-synapse.service"];
-    };
     sshUser = "root";
 
     modules = [

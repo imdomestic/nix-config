@@ -10,10 +10,6 @@
     # /etc/ssh/ssh_host_ed25519_key —— 已和机器上那份逐字比对过。换台机器扫之前
     # 最好也核一遍,拿错了 sops 会在激活时才炸。
     ageKey = "age1a2j0kukmv638aeuyskcw6xa0sgejvmhja5p6etnn70h93270ap8q0dn6vt";
-    clusterControl = {
-      enable = true;
-      manageableUnits = ["tailscaled.service" "prometheus-node-exporter.service"];
-    };
     maxTier = "interactive";
 
     modules = [

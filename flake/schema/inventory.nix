@@ -1,5 +1,5 @@
 # The managed hosts — those that opted in with a tsName — in the record shape
-# monitoring, telemetry, deployment and cluster control consume.
+# monitoring, telemetry and deployment consume.
 {
   config,
   lib,
@@ -13,6 +13,6 @@
 
   config.inventory = lib.mapAttrsToList (name: h: {
     inherit name;
-    inherit (h) tsName system kind roles gpuMonitoring clusterControl;
+    inherit (h) tsName system kind roles gpuMonitoring;
   }) (lib.filterAttrs (_: h: h.tsName != null) config.hosts);
 }

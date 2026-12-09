@@ -8,19 +8,6 @@ _: {
     roles = ["server" "monitor"];
     tsName = "h610.inner.imdomestic.com";
     ageKey = "age1m70ml5ff2cxswwqy8vz8al9ptjd4sfqmmk7mufem9gejgk5t34tqp7v7zr";
-    clusterControl = {
-      enable = true;
-      manageableUnits = [
-        "docker-qwen35-sycl.service"
-        "qwen35-sycl-warmup.service"
-        "qq-bot-postgres-node.service"
-        "docker-napcat.service"
-        "nginx.service"
-        "prometheus.service"
-        "alertmanager.service"
-        "tailscaled.service"
-      ];
-    };
     sshUser = "root";
     # 没人碰得到物理机，又跑着 headscale：一次切换出事整个 tailnet 跟着断（docs/decisions.md#pinned-hosts）。
     pinnedTo = "pin/h610";

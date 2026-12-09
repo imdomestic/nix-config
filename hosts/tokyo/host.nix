@@ -8,10 +8,6 @@
     roles = ["server" "monitor-gateway"];
     tsName = "tokyo.inner.imdomestic.com";
     ageKey = "age13cr4s6c0h3fpu7kpsvsym6pkah63gnrqr9ry0cr7ellehthnrupqawax9v";
-    clusterControl = {
-      enable = true;
-      manageableUnits = ["tailscaled.service" "prometheus-node-exporter.service" "nginx.service" "xray.service" "derper.service"];
-    };
     sshUser = "root";
     maxTier = "dev";
     buildOn = "tank";

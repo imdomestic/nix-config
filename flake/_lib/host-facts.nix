@@ -79,20 +79,6 @@
     };
   };
 
-  clusterControl = {
-    enable = lib.mkEnableOption "Gaoji cluster control inventory for this host";
-    manageableUnits = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [];
-      description = "Exact services permitted for typed start/stop/restart/reload jobs.";
-    };
-    readableUnits = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [];
-      description = "Additional exact units to observe, including when they are not loaded.";
-    };
-  };
-
   homeOverlays = lib.mkOption {
     type = lib.types.listOf lib.types.raw;
     default = [];
