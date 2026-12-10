@@ -51,13 +51,14 @@ with lib; let
     up = "100 Mbps";
     down = "150 Mbps";
   };
-  # Clash only, manual group only, like the realms. Down stays BBR: h610's
-  # ~45 Mbps uplink is the bottleneck, BBR fills it as well as Brutal does, and
-  # it yields to the headscale and DERP traffic on the same line
-  # (docs/services/proxy.md#gizmo-hysteria2).
+  # Clash only, manual group only, like the realms. Brutal down too: the
+  # client's own leg from h610 can lose 40%, where BBR falls to 0.15 Mbps
+  # (docs/services/proxy.md#gizmo-hysteria2). 30 because Brutal resends up to
+  # 1.25x, and h610's ~45 Mbps uplink also carries headscale and DERP.
   relayNode = {
     name = "imdomestic-gizmo-hy2-via-h610";
     up = "100 Mbps";
+    down = "30 Mbps";
   };
   # One node per rendezvous; the public one keeps the name it was chosen by.
   realmNode = name:
@@ -181,6 +182,7 @@ with lib; let
         port: ${toString gizmo.relay.port}
         password: "${s."hysteria/auth"}"
         up: "${relayNode.up}"
+        down: "${relayNode.down}"
         sni: ${hysteria.host}
         skip-cert-verify: false
         alpn:
