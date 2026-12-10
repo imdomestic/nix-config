@@ -394,6 +394,17 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
     上行，声明得更高只会在那里排队、丢包，还会挤占同在这条线上的 headscale 和 DERP,所以改成 50。
   - 用 socat 临时转发时，10 次新连接里有 5 次握手超时;换成 nginx(`reuseport`,同一个客户端始终落在同一个
     worker、同一个上游套接字)后 9 次全部成功。
+  - **当天傍晚改成两段 hy2。** h610 上跑一个 hysteria 服务端(`hysteria-relay-in`,自己的证书、
+    `bandwidth.up` 封顶 50 Mbps,UDP 31000–31999 跳端口重定向到 30445),出站交给本机连 gizmo 的
+    hysteria 客户端(`hysteria-relay-out`,IPv6 直连 443,Brutal 下行 100)。两段的 hysteria 进程都由 dae 的
+    `directProcesses` 按进程名直连，不再靠嗅探：跳端口和长时间空闲后的新流，dae 看不到 SNI。
+    - 为什么：客户端那段丢的包由 h610 在几十毫秒内补发，不再由 gizmo 隔着国际段重传。16:36–16:38 在 h610
+      上用 netem 给发往 r6s 的这两个端口加 30% 丢包和 30 ms 延迟，各测 3 次 15 s 下载(都声明下行 50):
+      两段 40.6–40.7 Mbps、Google 204 用时 0.6–1.0 s;端到端(临时 nginx 转发)24.2–26.1 Mbps、0.85–2.4 s。
+      不加丢包时两者一样，都是 43–45 Mbps,顶在 h610 的上行。
+    - **服务端要关 GSO(`QUIC_GO_DISABLE_GSO`)。** 开着的时候，只要包经过 nft 的 redirect,不管跳不跳端口，
+      下行都只有 0.9–1.0 Mbps;直连 30445 不受影响，关掉 GSO 后两种都是 45 Mbps。gizmo 上同样做 redirect
+      却没事，区别可能在 h610 出口是 ppp0。没有再往下查。
   - **mihomo 的两个坑。**
     - 它没有默认 STUN 服务器，不写 `stun-servers` 会直接报 `no STUN servers resolved`。
     - sing-quic 会同时开 v4 和 v6 两个套接字，并等两边的 STUN 都结束。在没有 IPv6 的网络上，

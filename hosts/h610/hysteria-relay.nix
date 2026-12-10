@@ -115,6 +115,8 @@ in {
           "key.pem:${certDir}/key.pem"
         ];
         ExecStart = "${lib.getExe pkgs.hysteria} --disable-update-check -c %d/config.json server";
+        # GSO batches through the hop redirect's NAT held it to 1 Mbps.
+        Environment = ["QUIC_GO_DISABLE_GSO=true"];
         Restart = "always";
         RestartSec = "10s";
       };
