@@ -9,11 +9,11 @@
     "home-manager"
     "nix-darwin"
     "nixvim"
+    "system-manager"
   ];
   # Third-party branches with no such promise.
   rolling = [
     "nixpkgs-unstable"
-    "system-manager"
     "nixos-hardware"
     "sops-nix"
     "disko"

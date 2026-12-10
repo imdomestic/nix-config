@@ -75,10 +75,7 @@
     };
 
     system-manager = {
-      # 跟 main:它跟 nixos-unstable,只在开出 release 分支后才有对应 26.11 的分支,
-      # 而 26.11 时没有开(2026-12-04)。main 接受 26.11 的 nixpkgs,哪天不接受了,
-      # updater 求值会失败、不推送。
-      url = "github:numtide/system-manager";
+      url = "github:numtide/system-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

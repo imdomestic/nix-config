@@ -1955,15 +1955,16 @@
         "userborn": "userborn_2"
       },
       "locked": {
-        "lastModified": 1796690513,
-        "narHash": "sha256-Qj+O1zwZ9IPWdmKHy8pa7q0nFGcYjjgEiG120ZhaB9M=",
+        "lastModified": 1796684272,
+        "narHash": "sha256-O1jGUjbScKsZOa8+rlQF0VR/fp2KbfvlqzCQTC/fy2w=",
         "owner": "numtide",
         "repo": "system-manager",
-        "rev": "f4fcf9d73fb25bc0ac932c4132806dfcce9d5fe6",
+        "rev": "e4e9e7979ad63fef2e43fd856ac2e351cf878a87",
         "type": "github"
       },
       "original": {
         "owner": "numtide",
+        "ref": "release-26.11",
         "repo": "system-manager",
         "type": "github"
       }
