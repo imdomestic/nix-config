@@ -380,13 +380,14 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
   realm 打洞基本不可能。fendada 的 7945hx 在学校宿舍网和手机热点上都是这样:Tailscale 报
   `MappingVariesByDestIP: true`,也没有能用的 IPv6。于是 h610 的 nginx 在 UDP 30445 上只收 IPv4,
   把数据报原样转给 gizmo 的 IPv6 443(`hosts/h610/hysteria-relay.nix`)。
-  - TLS、认证和 Brutal 仍然是端到端的。订阅节点 `imdomestic-gizmo-hy2-via-h610` 的 SNI 写 gizmo 的域名，
+  - TLS、认证和拥塞控制仍然是端到端的。订阅节点 `imdomestic-gizmo-hy2-via-h610` 的 SNI 写 gizmo 的域名，
     h610 的 dae 嗅探到这个名字，就按 `imdomestic.com` 规则直连。
   - 瓶颈是 h610 的上行。当天 08:40 从 r6s 直接用 TCP 下载 h610 上的文件，单连接 44–51 Mbps、
-    4 连接合计 45 Mbps。经中转下载 42–46 Mbps,声明 150 还是 300 都一样。所以节点的下行只声明 40 Mbps:
-    再多也只是把 h610 的上行灌满，而 headscale 和 DERP 走的也是这条线。上传走 h610 的下行，按 100 声明。
-  - 用 socat 测试时，个别新连接会握手超时；正式部署用的是 nginx 的 `reuseport`,同一个客户端始终落在同一个
-    worker,也就始终用同一个上游套接字。
+    4 连接合计 45 Mbps。经 nginx 中转下载(08:44–08:46,各 3 次):BBR 42–45,声明 40 是 38,声明 150 是 45–46。
+    所以下行不声明，用 BBR:跑得一样满，而且 headscale 和 DERP 也走这条上行，BBR 会让，Brutal 不让。
+    上传走的是 h610 的下行，节点按 100 声明 Brutal(没有单独测过)。
+  - 用 socat 临时转发时，10 次新连接里有 5 次握手超时;换成 nginx(`reuseport`,同一个客户端始终落在同一个
+    worker、同一个上游套接字)后 9 次全部成功。
   - **mihomo 的两个坑。**
     - 它没有默认 STUN 服务器，不写 `stun-servers` 会直接报 `no STUN servers resolved`。
     - sing-quic 会同时开 v4 和 v6 两个套接字，并等两边的 STUN 都结束。在没有 IPv6 的网络上，

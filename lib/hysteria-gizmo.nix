@@ -27,7 +27,7 @@
   };
   # A plain UDP relay on h610 (hosts/h610/hysteria-relay.nix), for IPv4-only
   # clients behind a NAT no realm punches. It forwards the client's own QUIC to
-  # gizmo's IPv6, so TLS, auth and Brutal stay end to end; h610's ~45 Mbps
+  # gizmo's IPv6, so TLS, auth and congestion control stay end to end; h610's ~45 Mbps
   # uplink caps the download.
   relay = {
     host = "h610.imdomestic.com";
