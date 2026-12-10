@@ -378,10 +378,10 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
       应用第一次读数据时才去读服务端的应答，mihomo 也就没有提供 `fast-open` 选项。
 - **打不了洞的 IPv4 客户端走 h610 中转(2026-12-10 起)。** 对称型 NAT 换一个目的地址就换一个出口端口，
   realm 打洞基本不可能。fendada 的 7945hx 在学校宿舍网和手机热点上都是这样:Tailscale 报
-  `MappingVariesByDestIP: true`,也没有能用的 IPv6。于是 h610 的 nginx 在 UDP 30445 上只收 IPv4,
-  把数据报原样转给 gizmo 的 IPv6 443(`hosts/h610/hysteria-relay.nix`)。
-  - TLS、认证和拥塞控制仍然是端到端的。订阅节点 `imdomestic-gizmo-hy2-via-h610` 的 SNI 写 gizmo 的域名，
-    h610 的 dae 嗅探到这个名字，就按 `imdomestic.com` 规则直连。
+  `MappingVariesByDestIP: true`,也没有能用的 IPv6。于是 h610 在 UDP 30445 上只收 IPv4,
+  转给 gizmo 的 IPv6 443(`hosts/h610/hysteria-relay.nix`)。订阅节点是 `imdomestic-gizmo-hy2-via-h610`。
+  - 最初(当天上午)是 nginx 把数据报原样转发，TLS、认证和拥塞控制都是端到端的，SNI 写 gizmo 的域名，
+    h610 的 dae 靠嗅探到这个名字直连。当天傍晚改成两段，见下面。
   - 瓶颈是 h610 的上行。当天 08:40 从 r6s 直接用 TCP 下载 h610 上的文件，单连接 44–51 Mbps、
     4 连接合计 45 Mbps。经 nginx 中转下载(08:44–08:46,各 3 次):BBR 42–45,声明 40 是 38,声明 150 是 45–46。
     当时据此让下行用 BBR:跑得一样满，而且 headscale 和 DERP 也走这条上行，BBR 会让，Brutal 不让。
