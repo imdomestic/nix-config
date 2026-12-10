@@ -27,6 +27,7 @@ _: {
       ./tailscale-names.nix
       ./qwen35-sycl.nix
       ./hysteria-realm.nix
+      ./hysteria-relay.nix
     ];
 
     users = {
