@@ -53,12 +53,12 @@ with lib; let
   };
   # Clash only, manual group only, like the realms. Brutal down too: the
   # client's own leg from h610 can lose 40%, where BBR falls to 0.15 Mbps
-  # (docs/services/proxy.md#gizmo-hysteria2). 100 is above h610's ~45 Mbps
-  # uplink, so a download fills it, headscale and DERP included.
+  # (docs/services/proxy.md#gizmo-hysteria2). 50, about h610's uplink: more
+  # only queues and drops there, and headscale and DERP share it.
   relayNode = {
     name = "imdomestic-gizmo-hy2-via-h610";
     up = "100 Mbps";
-    down = "100 Mbps";
+    down = "50 Mbps";
   };
   # One node per rendezvous; the public one keeps the name it was chosen by.
   realmNode = name:

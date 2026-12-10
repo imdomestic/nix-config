@@ -386,11 +386,12 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
     4 连接合计 45 Mbps。经 nginx 中转下载(08:44–08:46,各 3 次):BBR 42–45,声明 40 是 38,声明 150 是 45–46。
     当时据此让下行用 BBR:跑得一样满，而且 headscale 和 DERP 也走这条上行，BBR 会让，Brutal 不让。
     上传走的是 h610 的下行，节点按 100 声明 Brutal(没有单独测过)。
-  - **当天下午改成下行也用 Brutal,声明 100 Mbps。** fendada 在宿舍网上测：下行 0.15 Mbps、上行 43 Mbps、
+  - **当天下午改成下行也用 Brutal,声明 50 Mbps。** fendada 在宿舍网上测：下行 0.15 Mbps、上行 43 Mbps、
     ping 778 ms。同一时段 h610 的上行几乎空闲(0.3–4 Mbps),从 h610 经 Tailscale 直连 ping 他，3 组丢包
     45%、0%、41%,RTT 33 ms 到 1.1 s。丢包出在 h610 到他宿舍这一段，BBR 在这种丢包下会一路降到接近 0。
-    r6s 测不出来，是因为电信到电信这段不丢包。100 高于 h610 约 45 Mbps 的上行：有人用这个节点下载时，
-    h610 的上行会被占满，headscale 和 DERP 也挤在这条线上。
+    r6s 测不出来，是因为电信到电信这段不丢包。
+  - 先声明的是 100。fendada 再测：下行 36.75、上行 51.7 Mbps,ping 669–825 ms。下行已经顶到 h610 约 45 Mbps 的
+    上行，声明得更高只会在那里排队、丢包，还会挤占同在这条线上的 headscale 和 DERP,所以改成 50。
   - 用 socat 临时转发时，10 次新连接里有 5 次握手超时;换成 nginx(`reuseport`,同一个客户端始终落在同一个
     worker、同一个上游套接字)后 9 次全部成功。
   - **mihomo 的两个坑。**
