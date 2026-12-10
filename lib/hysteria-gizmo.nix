@@ -25,6 +25,14 @@
       port = 30444;
     };
   };
+  # A plain UDP relay on h610 (hosts/h610/hysteria-relay.nix), for IPv4-only
+  # clients behind a NAT no realm punches. It forwards the client's own QUIC to
+  # gizmo's IPv6, so TLS, auth and Brutal stay end to end; h610's ~45 Mbps
+  # uplink caps the download.
+  relay = {
+    host = "h610.imdomestic.com";
+    port = 30445;
+  };
   # For mihomo, which has no default. IPv4-only names: it waits for an IPv6
   # socket's STUN to time out (6.5 s) on an IPv4-only network unless no
   # server has an AAAA record. Several, so it can predict a symmetric NAT.

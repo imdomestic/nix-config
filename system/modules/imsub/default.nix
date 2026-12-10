@@ -51,6 +51,14 @@ with lib; let
     up = "100 Mbps";
     down = "150 Mbps";
   };
+  # Clash only, manual group only, like the realms. Down is h610's uplink
+  # (docs/services/proxy.md#gizmo-hysteria2): Brutal above it only floods the
+  # line that also carries headscale and DERP.
+  relayNode = {
+    name = "imdomestic-gizmo-hy2-via-h610";
+    up = "100 Mbps";
+    down = "40 Mbps";
+  };
   # One node per rendezvous; the public one keeps the name it was chosen by.
   realmNode = name:
     if name == "public"
@@ -162,7 +170,23 @@ with lib; let
             stun-servers:
         ${concatMapStringsSep "\n" (x: "      - ${x}") gizmo.stunServers}
       '')
-    gizmo.realms);
+    gizmo.realms)
+    + "\n"
+    # SNI is gizmo's: TLS ends there. h610's dae routes it direct by that name.
+    + indent "  " ''
+      - name: ${relayNode.name}
+        type: hysteria2
+        ip-version: ipv4
+        server: ${gizmo.relay.host}
+        port: ${toString gizmo.relay.port}
+        password: "${s."hysteria/auth"}"
+        up: "${relayNode.up}"
+        down: "${relayNode.down}"
+        sni: ${hysteria.host}
+        skip-cert-verify: false
+        alpn:
+          - h3
+    '';
   egernProxies =
     concatMapStringsSep "\n" (n: indent "" (egernProxy n)) nodes
     + "\n"
@@ -205,7 +229,7 @@ with lib; let
         no_resolve: true
   '') ["::1/128" "fc00::/7" "fe80::/10" "ff00::/8"];
 
-  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name] ++ mapAttrsToList (name: _: realmNode name) gizmo.realms);
+  clashTags = concatMapStringsSep "\n" (t: "      - ${t}") (tags ++ [hysteriaBrutal.name] ++ mapAttrsToList (name: _: realmNode name) gizmo.realms ++ [relayNode.name]);
   egernTags = concatMapStringsSep "\n" (t: "    - ${t}") tags;
 
   clashJpTags = concatMapStringsSep "\n" (t: "      - ${t}") jpTags;

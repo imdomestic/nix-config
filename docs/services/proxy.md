@@ -376,6 +376,17 @@ Transport **只设了 `DialTLSContext`，没设 `DialContext`**。一旦某次�
     - Brutal 只按声明的速率发，不管客户端自己的线路有多宽，所以上行声明得比较保守。
     - 没有 fast open 的开关：sing-quic 的 hysteria2 客户端本来就把请求和第一段数据一起发出，
       应用第一次读数据时才去读服务端的应答，mihomo 也就没有提供 `fast-open` 选项。
+- **打不了洞的 IPv4 客户端走 h610 中转(2026-12-10 起)。** 对称型 NAT 换一个目的地址就换一个出口端口，
+  realm 打洞基本不可能。fendada 的 7945hx 在学校宿舍网和手机热点上都是这样:Tailscale 报
+  `MappingVariesByDestIP: true`,也没有能用的 IPv6。于是 h610 的 nginx 在 UDP 30445 上只收 IPv4,
+  把数据报原样转给 gizmo 的 IPv6 443(`hosts/h610/hysteria-relay.nix`)。
+  - TLS、认证和 Brutal 仍然是端到端的。订阅节点 `imdomestic-gizmo-hy2-via-h610` 的 SNI 写 gizmo 的域名，
+    h610 的 dae 嗅探到这个名字，就按 `imdomestic.com` 规则直连。
+  - 瓶颈是 h610 的上行。当天 08:40 从 r6s 直接用 TCP 下载 h610 上的文件，单连接 44–51 Mbps、
+    4 连接合计 45 Mbps。经中转下载 42–46 Mbps,声明 150 还是 300 都一样。所以节点的下行只声明 40 Mbps:
+    再多也只是把 h610 的上行灌满，而 headscale 和 DERP 走的也是这条线。上传走 h610 的下行，按 100 声明。
+  - 用 socat 测试时，个别新连接会握手超时；正式部署用的是 nginx 的 `reuseport`,同一个客户端始终落在同一个
+    worker,也就始终用同一个上游套接字。
   - **mihomo 的两个坑。**
     - 它没有默认 STUN 服务器，不写 `stun-servers` 会直接报 `no STUN servers resolved`。
     - sing-quic 会同时开 v4 和 v6 两个套接字，并等两边的 STUN 都结束。在没有 IPv6 的网络上，
