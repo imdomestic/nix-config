@@ -180,6 +180,10 @@ in {
       vm = {
         cpus = 10;
         memory_mib = 16384;
+        # The conversations whose turns the agent in their VM runs
+        # (max-agent) instead of the one inside maxx: the test chat first
+        # (2026-12-11).
+        agents = [13];
       };
       owners_file = secret "owners";
       llm = {
