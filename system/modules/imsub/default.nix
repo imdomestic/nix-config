@@ -53,12 +53,11 @@ with lib; let
   };
   # Clash only, manual group only, like the realms. Brutal down too: the
   # client's own leg from h610 can lose 40%, where BBR falls to 0.15 Mbps
-  # (docs/services/proxy.md#gizmo-hysteria2). 50, about h610's uplink: more
-  # only queues and drops there, and headscale and DERP share it.
+  # (docs/services/proxy.md#gizmo-hysteria2). Down is h610's cap on it.
   relayNode = {
     name = "imdomestic-gizmo-hy2-via-h610";
     up = "100 Mbps";
-    down = "50 Mbps";
+    down = "${toString gizmo.relay.upCapMbps} Mbps";
   };
   # One node per rendezvous; the public one keeps the name it was chosen by.
   realmNode = name:
@@ -173,17 +172,18 @@ with lib; let
       '')
     gizmo.realms)
     + "\n"
-    # SNI is gizmo's: TLS ends there. h610's dae routes it direct by that name.
     + indent "  " ''
       - name: ${relayNode.name}
         type: hysteria2
         ip-version: ipv4
         server: ${gizmo.relay.host}
         port: ${toString gizmo.relay.port}
+        ports: "${toString gizmo.relay.hopPorts.from}-${toString gizmo.relay.hopPorts.to}"
+        hop-interval: "${toString hysteria.hopInterval}"
         password: "${s."hysteria/auth"}"
         up: "${relayNode.up}"
         down: "${relayNode.down}"
-        sni: ${hysteria.host}
+        sni: ${gizmo.relay.host}
         skip-cert-verify: false
         alpn:
           - h3

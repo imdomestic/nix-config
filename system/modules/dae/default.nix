@@ -101,6 +101,12 @@ in {
     description = "Geosite categories that always use the Japanese im group.";
   };
 
+  options.my.dae.directProcesses = lib.mkOption {
+    type = lib.types.listOf (lib.types.strMatching "[a-zA-Z0-9_.-]{1,15}");
+    default = [];
+    description = "Linux process names whose connections always go direct, sniffed or not.";
+  };
+
   config = {
     # 上游单元用的是 `Restart=on-abnormal`,盖不住"普通非零退出"。dae 的 VLESS
     # `reqHeaderFromPool` 越界 panic 正好以退出码 2 结束,于是进程死了没人拉起,
@@ -255,7 +261,7 @@ in {
             # xray 自己往外拨的只有 REALITY 的 dest(www.aliyun.com)。它落进末尾的
             # `fallback: im` 就会经本机 portal 再进 xray,每进一次又拨一次 dest:
             # docs/incidents.md#reality-dest-loop。
-            pname(xray) -> must_direct
+            pname(xray) -> must_direct${lib.concatMapStrings (n: "\n    pname(${n}) -> must_direct") cfg.directProcesses}
             ${lib.optionalString (cfg.bootstrapDomains != []) "domain(${bootstrapMatchers}) -> must_direct"}
 
             # 去自建基础设施的连接一律直连。没有这条的话，routing 末尾的
