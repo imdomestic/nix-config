@@ -15,7 +15,6 @@
     ../modules/codex
     ../modules/pi
     ../modules/fx
-    # ../modules/tuicr.nix
   ];
 
   home.sessionVariables = {

@@ -9,7 +9,6 @@
       enable = true;
       modules = [
         ../../system/modules/nix-settings.nix
-        ./system-manager.nix
       ];
     };
 

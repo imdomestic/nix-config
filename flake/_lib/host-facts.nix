@@ -78,10 +78,4 @@
       description = "GPU UUID allowlist; empty discovers all GPUs. Explicit UUIDs also detect a missing card.";
     };
   };
-
-  homeOverlays = lib.mkOption {
-    type = lib.types.listOf lib.types.raw;
-    default = [];
-    description = "Extra nixpkgs overlays for the home-manager package sets.";
-  };
 }

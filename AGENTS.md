@@ -110,7 +110,7 @@ pipewire and NetworkManager to the desktop one, whose input method is
 `my.inputMethod` (fcitx5; the GNOME/ibus hosts set `"ibus"`).
 
 The fact fields (`name`, `system`, `kind`, `roles`, `inChina`, `tsName`, `lanRoutes`,
-`gpuMonitoring`, `homeOverlays`) are declared once in
+`gpuMonitoring`) are declared once in
 `flake/_lib/host-facts.nix` and reach every evaluator as `config.my.host`,
 with `users` and `usernames`. `inChina` (off by default) is the only thing that
 puts the SJTU mirror in front of the substituters (and Homebrew's bottles).

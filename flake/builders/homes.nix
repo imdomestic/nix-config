@@ -25,7 +25,7 @@
   mkPkgs = host: let
     args = {
       inherit (host) system;
-      overlays = lib.unique (host.homeOverlays ++ [inputs.nur.overlays.default]);
+      overlays = [inputs.nur.overlays.default];
       config = nixpkgsConfig;
     };
   in {

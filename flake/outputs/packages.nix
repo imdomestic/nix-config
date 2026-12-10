@@ -47,7 +47,6 @@ in {
     };
     aarch64-darwin = {
       recursive-mono-cascadia-italic = font darwin.praxic;
-      safari-mru = darwin.praxic.pkgs.callPackage ../../pkgs/safari-mru {};
       agy-proxy = agyProxy darwin.praxic;
     };
   };
