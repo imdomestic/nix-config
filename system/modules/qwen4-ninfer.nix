@@ -1,5 +1,5 @@
 # Qwen4-35B-A3B on upstream NInfer, behind the llama-swap gateway.
-# Settings and their measurements: docs/incidents.md#taipan-qwen4-upstream.
+# Settings and their measurements: docs/incidents.md#taipan-qwen4-upstream, #taipan-qwen4-dc60e8e.
 {
   config,
   lib,

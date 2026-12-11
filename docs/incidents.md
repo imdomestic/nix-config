@@ -4,6 +4,39 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-12 · taipan 的 Qwen4 升到 NInfer dc60e8e 和 12-07 的 MTP 权重 {#taipan-qwen4-dc60e8e}
+
+上游 `dc60e8e` 带来 `2e80584`：重写 context 回收，就绪的 decode lane 不再等一个待搬运的
+context（上游 #468 的后续修复）。制品换成 HF `neroued/Qwen4-35B-A3B-NInfer@1aecb886`
+（Qwen 12-07 更新的 MTP 权重，主干和 vision 不变；sha256 `7bc003cc…`）。旧制品留在
+`/var/lib/qwen4/rollback/`。配置一项没改，启动后 Device 池 1.92 GiB、约 270,882 token，仍能装下
+一条 262K。
+
+同一天、同一脚本，旧 → 新：
+
+| | 7475be9 + 旧 MTP | dc60e8e + 新 MTP |
+|---|---|---|
+| 单路 1024 token（代码 / 中文 / 英文 / 数学），tok/s | 352 / 352 / 346 / 418 | 349 / 364 / 356 / 495 |
+| 4 路合计 tok/s | 758 | 739 |
+| MTP 每轮产出 token | 2.01 | 2.20 |
+| 107K token 代码 prompt，总耗时 | 5.34 s | 5.42 s |
+| wikitext `00.txt` 困惑度（65,304 token，4096 窗口，NVFP4 KV） | 6.642 | 6.647 |
+
+旧版 12-07 到 12-08 的生产实例中，600 个请求里有 66 个排队超过 5 s（最长 29.7 s），
+`engine_boundary` 累计 627 s；新版有没有消除这些，要看之后的请求日志。没修的：上游 #476
+（MTP 加上 Device 池将满时，调度线程卡在 reclaim），#477/#478（工具定义被重排；
+"string 或 null" 的参数返回字符串 `"null"`，本地复现了）。
+
+误导线索：
+
+1. 第一次 `just deploy-system taipan --remote-build` 时，激活过程重启了 tailscaled，deploy-rs
+   的 SSH 断开，magic rollback 回到了 64 代。回滚后 llama-swap、nvidia-persistenced、几个
+   prometheus exporter、cups、rex-login-server 等约 30 个 unit 都停着，`systemctl --failed`
+   却是空的。看起来一切正常，其实服务都没起。后来用 `systemd-run` 在 taipan 本机跑
+   `switch-to-configuration switch`，这些 unit 才重新起来。
+2. 那次部署的工作树里其实没有这次改动：另一个会话在同一个 checkout 里 `reset` 加 `pull`，
+   冲掉了还没提交的修改。改动要先提交，再部署。
+
 ## 2026-12-08 · encore 换成 bcachefs 根后，vex 的 k3s server 停了 41 小时 {#k3s-bcachefs-rootfs}
 
 encore 12-06 把根从 ext4 搬到 bcachefs。12-07 00:35 第一次从 bcachefs 开机起，`k3s.service`
