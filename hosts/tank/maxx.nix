@@ -181,9 +181,36 @@ in {
         cpus = 10;
         memory_mib = 16384;
         # The conversations whose turns the agent in their VM runs
-        # (max-agent) instead of the one inside maxx: the test chat first
-        # (2026-12-11).
-        agents = [13];
+        # (max-agent), and whose chat the classifier beside it judges
+        # (max-intent), instead of the ones inside maxx: every conversation
+        # with a VM (2026-12-11). One that is new still has maxx's own,
+        # until those are removed.
+        agents = [
+          2
+          3
+          4
+          6
+          7
+          8
+          9
+          10
+          12
+          13
+          34535
+          46749
+          153725
+          153726
+          153727
+          153728
+          153729
+          153730
+          153731
+          153733
+          153734
+          153735
+          153736
+          153737
+        ];
       };
       owners_file = secret "owners";
       llm = {
