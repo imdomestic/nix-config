@@ -172,6 +172,19 @@ in {
     # The groups' VMs, where the tools run: 32 at a time, on taps from
     # 10.235.0.0/24.
     vm.enable = true;
+    # What a turn and the classifier run on, unless the conversation chose
+    # for itself: the guest image's to say (/etc/max/agent.json), since the
+    # agent and the classifier are the VM's programs (2026-12-11); maxx
+    # only lists the models there are.
+    vm.agent = {
+      model = "opencode/deepseek-v4.1-flash";
+      effort = "medium";
+      # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
+      # off) and answers at once: 3000 tokens of prompt in 7 s, 0.3 s
+      # once cached (2026-11-11). OpenCode's DeepSeek V4.1 Flash, which
+      # had judged since 11-04, answered 503 auth_unavailable that day.
+      intent.model = "h610/qwen3.5-4b-q4_k_m";
+    };
     settings = {
       # Each VM's size, up from maxx's default of 2 vCPUs and 4 GiB
       # (2026-10-31), and to 10 vCPUs (2026-11-29). The VM of every chat
@@ -180,49 +193,9 @@ in {
       vm = {
         cpus = 10;
         memory_mib = 16384;
-        # The conversations whose turns the agent in their VM runs
-        # (max-agent), and whose chat the classifier beside it judges
-        # (max-intent), instead of the ones inside maxx: every conversation
-        # with a VM (2026-12-11). One that is new still has maxx's own,
-        # until those are removed.
-        agents = [
-          2
-          3
-          4
-          6
-          7
-          8
-          9
-          10
-          12
-          13
-          34535
-          46749
-          153725
-          153726
-          153727
-          153728
-          153729
-          153730
-          153731
-          153733
-          153734
-          153735
-          153736
-          153737
-        ];
       };
       owners_file = secret "owners";
       llm = {
-        default = {
-          model = "opencode/deepseek-v4.1-flash";
-          effort = "medium";
-        };
-        # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
-        # off) and answers at once: 3000 tokens of prompt in 7 s, 0.3 s
-        # once cached (2026-11-11). OpenCode's DeepSeek V4.1 Flash, which
-        # had judged since 11-04, answered 503 auth_unavailable that day.
-        intent.model = "h610/qwen3.5-4b-q4_k_m";
         # Says what each new picture and sticker shows; the Haskell max's
         # captioner too.
         caption = {
