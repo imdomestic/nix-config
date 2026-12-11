@@ -1017,11 +1017,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1796842283,
-        "narHash": "sha256-JjubZlT56sJFzKNVwltl42tHGHgGxnZn20Au5ANEyOY=",
+        "lastModified": 1796951918,
+        "narHash": "sha256-0ThEGATk7lA6i6XuNk+7shuDdQKscnc73Q73aaS7zh0=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "f46e5c53ed027aa52192272dc151e9666922f3ff",
+        "rev": "3c86edb22294daf3848ca9a86b0577276c52abb1",
         "type": "github"
       },
       "original": {
@@ -1069,11 +1069,11 @@
         "systems": "systems_5"
       },
       "locked": {
-        "lastModified": 1796961056,
-        "narHash": "sha256-yBmLGUMIBzepxeu+s+ml0oYZfeJRLMOmh7Qf8C2n3CI=",
+        "lastModified": 1796978649,
+        "narHash": "sha256-jQhh68+7lR5ImaY1Kozlpeeib/rXEtA9jF4jJyw6EME=",
         "owner": "HCHogan",
         "repo": "max",
-        "rev": "56599e602659ae621ff7d5e26bcae772862246f0",
+        "rev": "b938328d1987c2958ff407e70bd98f261e6acaf0",
         "type": "github"
       },
       "original": {
@@ -1852,11 +1852,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796826847,
-        "narHash": "sha256-YDaJSc5ZB3oIet8ib5qS0VUgVzPXY9R96CQ+pA+VtP0=",
+        "lastModified": 1796920792,
+        "narHash": "sha256-wDDXfhfm9ncWX2BpKq/OIiEDOtO59VcBGVnmJNZJJMQ=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "0e754f122e4ba67a11066ca5e6c469e421a083cc",
+        "rev": "33323a2a71411c41414a6cd8e761ec76e436a2cc",
         "type": "github"
       },
       "original": {
@@ -1932,16 +1932,16 @@
         "userborn": "userborn"
       },
       "locked": {
-        "lastModified": 1796683679,
-        "narHash": "sha256-rK9WX9fP3BuekEU0JSMB+EsUu+ZWd413gMXgSMEWqtQ=",
+        "lastModified": 1796684272,
+        "narHash": "sha256-O1jGUjbScKsZOa8+rlQF0VR/fp2KbfvlqzCQTC/fy2w=",
         "owner": "numtide",
         "repo": "system-manager",
-        "rev": "d951602d9ad32be6061e330fdd5911e3e41aa0b2",
+        "rev": "e4e9e7979ad63fef2e43fd856ac2e351cf878a87",
         "type": "github"
       },
       "original": {
         "owner": "numtide",
-        "ref": "release-26.05",
+        "ref": "release-26.11",
         "repo": "system-manager",
         "type": "github"
       }
