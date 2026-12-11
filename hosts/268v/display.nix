@@ -38,8 +38,4 @@ in {
       };
     };
   };
-
-  # Work around the observed cursor-plane atomic commit failures on this panel.
-  environment.sessionVariables.MUTTER_DEBUG_DISABLE_HW_CURSORS = "1";
-  systemd.services.display-manager.environment.MUTTER_DEBUG_DISABLE_HW_CURSORS = "1";
 }
