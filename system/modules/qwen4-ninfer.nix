@@ -13,8 +13,8 @@
   modelDirectory = "${stateDirectory}/models";
   artifact = "qwen4_35b_a3b.ninfer";
   # Built by scripts/build-qwen4-ninfer.sh; upstream publishes no image.
-  image = "localhost/ninfer:qwen4-7475be9";
-  imageArchive = "${stateDirectory}/ninfer-qwen4-7475be9.tar";
+  image = "localhost/ninfer:qwen4-dc60e8e";
+  imageArchive = "${stateDirectory}/ninfer-qwen4-dc60e8e.tar";
 
   ninferConfig = (pkgs.formats.toml {}).generate "qwen4.toml" {
     model = {

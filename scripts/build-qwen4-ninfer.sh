@@ -12,7 +12,7 @@ fi
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="$1"
 engine="${CONTAINER_ENGINE:-podman}"
-revision="7475be956c7e6e59875a955f49117318944a9d96"
+revision="dc60e8e94c3562386389b3ded024223e7000ffd1"
 dockerfile_patch="$repo_dir/system/modules/qwen4-ninfer-dockerfile.patch"
 image="localhost/ninfer:qwen4-${revision:0:7}"
 build_options=(--network=host)
