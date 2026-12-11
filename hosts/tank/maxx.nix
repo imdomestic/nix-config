@@ -73,8 +73,6 @@
     else
       echo "the guest image changes: the switch stops every VM, with the background commands and agents in it, and each boots the new image when next needed"
     fi
-    turns=$(maxx-sqlite "select coalesce(group_concat(c, ' '), ''') from (select distinct t.conversation_id as c from turns t where not exists (select 1 from turn_outcomes o where o.turn_id = t.id) and t.started_at > cast(unixepoch('subsec') * 1000000 as integer) - 6 * 3600000000)" 2>/dev/null) || turns="unknown, the query failed"
-    echo "conversations with a turn open, which a restart of Max ends: ''${turns:-none}"
     while read -r vm _; do
       n=''${vm#maxx-vm@}
       n=''${n%.service}
