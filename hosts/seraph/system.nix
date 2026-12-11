@@ -94,6 +94,8 @@ in {
       };
     };
   };
+  # gizmo 上的 wakeonlan 靠它开机；不设的话系统起来后网卡回到 Wake-on: d
+  networking.interfaces.enp11s0.wakeOnLan.enable = true;
   networking.nftables.enable = true;
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [25565];
 
