@@ -9,13 +9,13 @@
 in
   stdenvNoCC.mkDerivation {
     pname = "gnome-shell-extension-appmenu";
-    version = "5.6.2";
+    version = "5.7.1";
 
     src = fetchFromGitHub {
       owner = "ChathurangaBW";
       repo = "AppMenu";
-      rev = "0e2cbb366875133f8eb0ce3fff248a4894df0723";
-      hash = "sha256-b0eU2IVyaipJD8M9hnP+wEmuFSaYSr8sjjwJR/3XfUE=";
+      rev = "edd9373261995f64d5f7e82a0c3eb74a63768a18";
+      hash = "sha256-GVYkH6tVBPw30pecf6yraDWVPrfqcvaqs66KCbMC2Ig=";
     };
 
     nativeBuildInputs = [glib python3];

@@ -4,14 +4,14 @@
   pkgs,
   ...
 }: let
-  # The pinned nixpkgs package predates upstream's GNOME 50 compatibility fixes.
+  # The pinned nixpkgs package predates upstream's GNOME 51 compatibility fixes.
   forge = pkgs.gnomeExtensions.forge.overrideAttrs (oldAttrs: {
-    version = "50-unstable-46736af";
+    version = "51-unstable-a458e30";
     src = pkgs.fetchFromGitHub {
       owner = "forge-ext";
       repo = "forge";
-      rev = "46736af63815b46cadeb1db2988f04d60e6601b8";
-      hash = "sha256-bdoD5k33l0SwwuEmd+EvB0FiVJdbtIMeBrUAjRhSg2s=";
+      rev = "a458e308b59254ae6e5208ac751be7dbb8ba349b";
+      hash = "sha256-ZhykV0KgbcwVdM7Smd8JkbpDk1mlruS9nIVEhF+vB+Q=";
     };
     patches =
       (oldAttrs.patches or [])
