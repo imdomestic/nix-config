@@ -9,7 +9,7 @@
     ../modules/flat-white/opencode.nix
     ../modules/codex
     ../modules/flat-white/codex.nix
-    ../modules/claude-code.nix
+    ../modules/claude-code
     ../modules/flat-white/pi.nix
     ../modules/flat-white/delta.nix
     ../modules/flat-white/lazygit.nix

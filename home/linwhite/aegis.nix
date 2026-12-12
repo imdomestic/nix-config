@@ -91,10 +91,6 @@ in {
       CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "8";
     };
     model = "opus";
-    statusLine = {
-      type = "command";
-      command = "sh ${config.home.homeDirectory}/.claude/statusline-command.sh";
-    };
     modelSettings.claude-opus-5-5.effortLevel = "xhigh";
     skipDangerousModePermissionPrompt = true;
     enabledPlugins."swift-lsp@claude-plugins-official" = true;
