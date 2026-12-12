@@ -4,6 +4,28 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-12 · taipan 加第二个 Qwen4：OpenUncensored 的 abliteration {#taipan-qwen4-uncensored}
+
+给 SillyTavern / Lumiverse 用的 `qwen4-35b-a3b-uncensored`，和 `qwen4-35b-a3b` 同一个镜像、同一套
+引擎设置，llama-swap 一次只载一个。制品是 HF `tuolaku/qwen4_35b_a3b_uncensored_allowA4.ninfer@22dbe315`
+（sha256 `c5b3cd1d…`）：OpenUncensored/Qwen4-35B-A3B-Uncensored 用上游转换器转成 A16，再把官方制品的
+82 个 W4A4 激活除数搬过来，改成 `AllowA4`。上传者没有别的记录，所以先核对了内容：用
+`tools/artifact` 逐个绑定比 SHA-256，对象是 12-05 的官方制品（同一 Qwen revision），1663 个绑定里
+1596 个逐字节相同，不同的 67 个全在第 8–33 层写残差的地方（路由专家 down 26、GDN / 注意力输出 24、
+共享专家 down 17），格式、形状、激活策略都没变。MTP、vision、PLE、DFlash2、输出头和官方一样，
+所以 MTP 是 12-07 之前的旧权重。OpenUncensored 自己说改了 78 个张量，这里看到 67 个，差的推测是
+改动太小、FP8 量化后字节没变，没有逐个查。
+
+实测（同一脚本，见 `#taipan-qwen4-dc60e8e` 的表）：权重 20.5 GiB，Device 池仍是 1.92 GiB、约 270,882
+token，262K 放得下；107K token 代码 prompt 5.49 s 答对；缓存热了以后单路 326–387 tok/s、4 路 709
+tok/s，MTP 每轮约 2.0 token。六条 SillyTavern 式请求（露骨性描写中英各一、血腥恐怖、粗口角色扮演
+中英各一、开锁原理）原版拒 4 条，它 0 条。
+
+误导线索：刚载入时单路 decode 一条比一条慢（350 → 207 → 171 tok/s），每轮 host 耗时从 3.4 ms 涨到
+7 ms，看着像上游 #476 的回收卡顿，但 Device 池那时只用了 500–650 MiB。其实是 PLE 表（10.9 GiB，
+从磁盘读）在页缓存里是冷的：同样的测试再跑一遍就恢复了。taipan 只有 30 GiB 内存，两个模型的 PLE
+表加上锁住的 8.5 GiB context 装不下，所以来回切换后的头几分钟会慢。
+
 ## 2026-12-12 · taipan 的 Qwen4 升到 NInfer dc60e8e 和 12-07 的 MTP 权重 {#taipan-qwen4-dc60e8e}
 
 上游 `dc60e8e` 带来 `2e80584`：重写 context 回收，就绪的 decode lane 不再等一个待搬运的
