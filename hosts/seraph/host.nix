@@ -11,6 +11,7 @@
       ../../system/modules/home-sync.nix
       ../../system/modules/sudo-pwfeedback.nix
       ./compute.nix
+      ./unattended.nix
       ./vex-agent.nix
       ../../system/modules/linwhite-smb/nixos.nix
       ../../system/modules/bonsai-conversion.nix
