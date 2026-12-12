@@ -91,6 +91,13 @@ in {
     systemd.services.samba-smbd = {
       requires = ["linwhite-smb-password.service"];
       after = ["linwhite-smb-password.service"];
+      # 开机时 tailscale 起得慢，bind-ready 检查会超时；上游单元 Restart=no，
+      # 不像 nginx 等其他 bindServices 会自己重试，所以补上，且不设次数上限。
+      unitConfig.StartLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = "15s";
+      };
     };
 
     my.tailscale.bindServices = ["samba-smbd"];
