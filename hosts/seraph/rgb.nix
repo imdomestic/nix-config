@@ -22,7 +22,11 @@ in {
     script = ''
       for _ in $(seq 30); do
         if ${openrgb} --noautoconnect -l 2>/dev/null | grep -q 'MSI MYSTIC LIGHT'; then
-          exec ${openrgb} --noautoconnect -d 'MSI MYSTIC LIGHT' -m direct -c ${color}
+          # ARGB 接口在 OpenRGB 里默认 0 颗灯，Direct 模式下就全灭；30 是这块板的上限，
+          # 多于实际灯珠无害。
+          exec ${openrgb} --noautoconnect -d 'MSI MYSTIC LIGHT' \
+            -z 0 -sz 30 -z 1 -sz 30 -z 2 -sz 30 -z 3 -sz 30 \
+            -m direct -c ${color}
         fi
         sleep 2
       done
