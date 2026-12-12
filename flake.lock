@@ -1735,11 +1735,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797083330,
-        "narHash": "sha256-SvELXnm/e3MEJqT0rm6V6sbsESNUPdmZRXQgl5qSAjM=",
+        "lastModified": 1797116656,
+        "narHash": "sha256-bPob/SomUPURnOOp4jsON17GlnnEUSph0fCBedbr87Y=",
         "owner": "airKenneth",
         "repo": "gaojibot",
-        "rev": "1ded3127b0aa52085628551231551ecb3fcf24d7",
+        "rev": "0d60ba37b98b3a6d7c3c195fe5b454fa1e270d24",
         "type": "github"
       },
       "original": {
