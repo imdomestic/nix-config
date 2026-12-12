@@ -1069,11 +1069,11 @@
         "systems": "systems_5"
       },
       "locked": {
-        "lastModified": 1797014367,
-        "narHash": "sha256-+iG4WbZnKg78LAbQ0nb8jzJm1ZiTguSOKOF4L9eQ8HA=",
+        "lastModified": 1797039193,
+        "narHash": "sha256-nvtoOYP3+p5p+lDUgucQIH/X3wtrm+Tu5ONngZDzR8o=",
         "owner": "HCHogan",
         "repo": "max",
-        "rev": "9fdd8849949e78cfbe51ac9f84f5a7cd0ca93342",
+        "rev": "2973b10cbd9abb3a335e8fe6062a1ee8740212b5",
         "type": "github"
       },
       "original": {
