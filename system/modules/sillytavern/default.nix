@@ -100,6 +100,12 @@
           name = "Qwen4 35B-A3B · taipan";
           model = "qwen4-35b-a3b";
         })
+      (localQwen
+        // {
+          id = "fleet-qwen4-uncensored";
+          name = "Qwen4 35B-A3B Uncensored · taipan";
+          model = "qwen4-35b-a3b-uncensored";
+        })
       (agy
         // {
           id = "fleet-agy";
