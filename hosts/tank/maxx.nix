@@ -87,7 +87,7 @@
     fi
     log=$(journalctl _SYSTEMD_UNIT=maxx.service _PID="$1" --no-pager --output=cat || true)
     count() { grep -c -- "$1" <<<"$log" || true; }
-    echo "$(grep -o 'serving version=.*' <<<"$log" | tail -n 1 || true), on migration $(${migration} 2>/dev/null || echo unknown)"
+    echo "$(count 'max is up') starts logged, on migration $(${migration} 2>/dev/null || echo unknown)"
     echo "$(count 'attached to a VM that runs') VMs attached to, $(count "can't be attached to") stopped for the new image, $(count ' ERROR ') errors logged"
   '';
 in {
@@ -111,9 +111,9 @@ in {
         owner = "maxx";
         restartUnits = ["maxx.service"];
       };
-      # web_search's, Exa's keys, one a line: maxx searches with each in
-      # order as the one before runs out of credit. Under the name the
-      # Haskell max's one key had.
+      # Exa's keys, one a line, for the exa API below: max takes each in
+      # order, resting one that is out of credit or asked too fast. Under
+      # the name the Haskell max's one key had.
       "maxx/exa-api-key" = {
         sopsFile = ../../secrets/hosts/tank-max.yaml;
         key = "search-exa-api-key";
@@ -132,14 +132,6 @@ in {
       "maxx/anthropic-api-key" = {
         sopsFile = ../../secrets/hosts/tank-max.yaml;
         key = "anthropic-api-key";
-        owner = "maxx";
-        restartUnits = ["maxx.service"];
-      };
-      # The last of web_search's Exa keys, the one it reaches last, for
-      # Max's own calls of Exa's API through the forwarder.
-      "maxx/api-exa-key" = {
-        sopsFile = ../../secrets/hosts/tank-max.yaml;
-        key = "api-exa-key";
         owner = "maxx";
         restartUnits = ["maxx.service"];
       };
@@ -194,12 +186,6 @@ in {
       };
       owners_file = secret "owners";
       llm = {
-        # Says what each new picture and sticker shows; the Haskell max's
-        # captioner too.
-        caption = {
-          model = "cliproxy-responses/gpt-5.6-luna";
-          effort = "high";
-        };
         # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
           model = "taipan/qwen4-35b-a3b";
@@ -271,7 +257,7 @@ in {
               "iceman-contributor-free" = null;
             };
           };
-          # The same cliproxy and key, for the captioner's GPT and Rewind's;
+          # The same cliproxy and key, for GPT and Rewind's;
           # GPT's reasoning only round-trips through Responses.
           cliproxy-responses = {
             base_url = cliproxy.baseUrl;
@@ -352,12 +338,6 @@ in {
         app_secret_file = secret "qq-app-secret";
       };
       platforms.discord.token_file = secret "discord-token";
-      search = {
-        api_key_file = secret "exa-api-key";
-        # Not Exa's endpoint without a key first, which is on unless set:
-        # the keys alone.
-        free = false;
-      };
       # Max's own GitHub account: its commits in the VMs are by it. Max
       # calls GitHub through the APIs below, and judges for itself what to
       # do there.
@@ -383,12 +363,13 @@ in {
           headers.Authorization = "Basic {secret}";
           about = "git 的 HTTPS，带着 maxxagent 的认证：推到你的仓库或 fork 用 git push http://127.0.0.1:7777/api/github-git/maxxagent/仓库.git 分支；clone、fetch 公开仓库直接用 https://github.com。";
         };
-        # Exa's own API, for what web_search's query and limit can't say.
-        # Every call is paid; research tasks are left out, as they cost the
-        # most.
+        # Exa's own API: the guest's `maxx web-search` comes here when
+        # Exa's endpoint without a key refuses it, and Max calls it for what
+        # web-search can't say. Every call is paid; research tasks are left
+        # out, as they cost the most.
         exa = {
           base_url = "https://api.exa.ai";
-          secret_file = secret "api-exa-key";
+          secret_file = secret "exa-api-key";
           headers.x-api-key = "{secret}";
           allow = [
             "POST /search"
@@ -397,7 +378,7 @@ in {
             "POST /answer"
           ];
           per_hour = 60;
-          about = "Exa 搜索的原生 API（web_search 用的就是它），要 web_search 的 query 和 limit 说不了的东西时用：POST /search 可以限定站点（includeDomains、excludeDomains）、发布时间（startPublishedDate、endPublishedDate）、类别（category，如 news、research paper、github）、条数，contents 里要 text 或 highlights 就连正文一起拿回；POST /findSimilar 找和某个网址相似的页面；POST /contents 取给定网址的正文；POST /answer 直接要一个带出处的回答。文档 https://docs.exa.ai 。每次调用都花钱，一般的搜索用 web_search。";
+          about = "Exa 搜索的原生 API（maxx web-search 免费额度用完时走的就是它），要 web-search 的词和 --limit 说不了的东西时用：POST /search 可以限定站点（includeDomains、excludeDomains）、发布时间（startPublishedDate、endPublishedDate）、类别（category，如 news、research paper、github）、条数，contents 里要 text 或 highlights 就连正文一起拿回；POST /findSimilar 找和某个网址相似的页面；POST /contents 取给定网址的正文；POST /answer 直接要一个带出处的回答。文档 https://docs.exa.ai 。每次调用都花钱，一般的搜索用 maxx web-search。";
         };
         # Public reads only: no player logs in, so nothing private and no
         # moving or equipping items. The two POSTs are searches.
@@ -422,7 +403,7 @@ in {
   # refuses a database with a migration the binary doesn't know.
   my.systemDeploy.checks.maxx = {
     unit = "maxx.service";
-    ready = "max: serving";
+    ready = "max is up";
     before = deployBefore;
     after = deployAfter;
     irreversible = deployHook "migration" migration;
