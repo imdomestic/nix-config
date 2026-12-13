@@ -11,6 +11,17 @@
 
 ---
 
+## 2026-12-13 · Rex 的 copy mode 改用自带的,nvim 那版删掉 {#rex-native-copy-mode}
+
+hank 的 Rex 配置里原来有个自己写的 `copy_mode` action:在 pane 上开一个浮层,
+用 `rex capture --unwrap --trim` 抓 scrollback,放进只读 nvim,`y` 走 OSC 52 复制后退出。
+Rex 1.0.1 的 app 自带 copy mode(`pane.copy_mode.enter` 和一组 `pane.copy_mode.*`),
+直接在 pane 上操作,不需要浮层、`rex focus` 补焦点、退出后恢复 zoom
+这些绕路。Ctrl-b [ 改绑到它,脚本和 Lua action 一起删掉。
+那版的来龙去脉(Rex 1443 浮层不画、焦点回不来)在删除前的 `docs/home/rex.md#copy-mode`。
+
+linwhite 有自己的一份(`home/linwhite/modules/rex/default.nix`),没动。
+
 ## 2026-12-08 · bypass 主机删掉，seraph 的根留在 ext4 {#bypass-removed}
 
 `hosts/bypass/` 是 12-07 为把 seraph 的根原位从 ext4 搬到 bcachefs 临时加的系统：

@@ -119,31 +119,11 @@ and thumbs bindings are not mapped to unrelated actions.
 
 ## Copy mode
 
-**Ctrl-b [** runs the `copy_mode` action from `home/hank/modules/rex/default.nix`. It
-opens a floating layer over the focused pane (over the whole window when the
-pane is zoomed) and shows the pane's scrollback, captured with
-`rex capture --unwrap --trim`, in a read-only nvim with the cursor on the last
-line. A floating layer is used instead of a split so the original pane is not
-resized and its program does not redraw. In visual mode `y` copies the
-selection through OSC 52, which Rex writes to the macOS clipboard, and leaves,
-like tmux's `copy-selection-and-cancel`. `q` leaves without copying; the layer
-closes and the script focuses the pane again with `rex focus`. All other nvim
-motions and searches work as usual. Colors are not kept.
-
-From 2026-10-25 to 2026-11-12 the layer covered the whole window instead,
-working around a Rex 1443 bug that drew no floating layer starting right of
-the window's left edge; Rex 1889 fixed it. What misled: everything the server
-reported was right (the layer's bounds and size, its captured screen), so only
-looking at the window showed the fault. After the blind quits that bug caused,
-the keyboard did not come back to the pane, so the script still refocuses it
-with `rex focus` as a safety net.
-
-Pane rects in `rex.session.view` are fractions of the window even inside a
-floating layer, so a pane's rect can be used as layer bounds anywhere. Opening
-the layer ends a pane's zoom, so the action passes the zoom state to the
-script, which zooms the pane again on exit, before the layer closes. Run
-against a just-created tab that was never shown, a yank did not reach the
-clipboard.
+**Ctrl-b [** runs Rex's own `pane.copy_mode.enter` (the app's, from Rex 1.0.1):
+vi keys over the pane's scrollback, in place. Its other actions
+(`pane.copy_mode.*`, `rex -C <client> actions` lists them) are not bound here;
+the app's built-in copy-mode keys apply. The script that showed the scrollback
+in nvim is gone ([decisions.md](../decisions.md#rex-native-copy-mode)).
 
 ## Shell integration
 

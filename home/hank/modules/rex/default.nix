@@ -62,32 +62,6 @@
     };
   }) (import ../palettes/evergarden.nix);
   rexCliDir = "${config.home.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS";
-  # tmux-style copy mode: the pane's scrollback in a read-only nvim.
-  copyMode = pkgs.writeShellScript "rex-copy-mode" ''
-    set -eu
-    rex="''${REX_BIN_DIR:-${rexCliDir}}/rex"
-    target=$1
-    zoomed=''${2:-0}
-    file=$(mktemp -t rex-copy-mode)
-    leave() {
-      rm -f "$file"
-      # Opening the layer ended the pane's zoom; the layer is still up here.
-      if [ "$zoomed" = 1 ]; then
-        "$rex" zoom "$target" --on >/dev/null 2>&1 || true
-      fi
-      # Rex 1443's app did not follow the server's refocus when a layer closed.
-      "$rex" focus "$target" >/dev/null 2>&1 || true
-    }
-    trap leave EXIT
-    "$rex" capture -b "$target" --unwrap --trim >"$file"
-    # y leaves after yanking, like tmux's copy-selection-and-cancel; "+ is OSC 52.
-    ${lib.getExe' config.programs.nixvim.build.package "nvim"} -R -n \
-      -c 'setlocal buftype=nofile nonumber norelativenumber signcolumn=no' \
-      -c 'normal! Gzb' \
-      -c 'nnoremap <buffer> <nowait> q <Cmd>qa!<CR>' \
-      -c 'xnoremap <buffer> y "+y<Cmd>qa!<CR>' \
-      -- "$file"
-  '';
   kanso = [
     {
       id = zenId;
@@ -248,7 +222,7 @@ in {
           action = "pane.split";
           args.direction = "down";
         };
-        "ctrl+b>[" = bind "copy_mode";
+        "ctrl+b>[" = bind "pane.copy_mode.enter";
         "ctrl+b>z" = bind "pane.zoom";
         "ctrl+b>o" = bind "pane.focus_next";
         "ctrl+b>x" = bind "pane.close";
@@ -266,8 +240,6 @@ in {
         };
       };
     # Rex's pane.move restructures splits; tmux swaps their contents instead.
-    # copy_mode floats over the pane instead of splitting it, so the pane is
-    # not resized and its program does not redraw.
     extraConfig = ''
       rex.action{
         name = "tmux_swap",
@@ -294,48 +266,6 @@ in {
             })
             assert(rex.session.focus_block{ block_id = original })
           end
-        end,
-      }
-
-      local function rect_of(node, block_id)
-        if node == nil then return nil end
-        if node.block_id == block_id then return node.rect end
-        if node.split then
-          return rect_of(node.split.before, block_id)
-            or rect_of(node.split.after, block_id)
-        end
-      end
-
-      rex.action{
-        name = "copy_mode",
-        title = "Copy Mode",
-        category = "Pane",
-        run = function(ctx)
-          local target = assert(ctx.block_id, "no focused pane")
-          local view = assert(rex.session.view{})
-          for _, window in ipairs(view.windows or {}) do
-            for _, layer in ipairs(window.layers or {}) do
-              local rect = rect_of(layer.layout, target)
-              if rect then
-                local zoomed = window.zoomed_block_id == target
-                if zoomed then rect = { 0, 0, 1, 1 } end
-                assert(rex.session.new_layer{
-                  window_id = window.window_id,
-                  bounds = rect,
-                  focus = true,
-                  layout = rex.layout.block{
-                    flavor = "com.superlogical.terminal.shell",
-                    options = {
-                      command = { "${copyMode}", target, zoomed and "1" or "0" },
-                      shell = "none",
-                    },
-                  },
-                })
-                return
-              end
-            end
-          end
-          error("focused pane is not in this session's layout", 0)
         end,
       }
 
