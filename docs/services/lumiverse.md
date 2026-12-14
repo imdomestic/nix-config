@@ -37,9 +37,9 @@ Lumiverse 容器没有挂载 ST 目录。保留现有 ST，先在 Lumiverse 的�
 taipan Qwen4 35B-A3B、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari。
 
 - 在侧栏 **Connect / Connections** 管理连接与模型。
-- 本机 Qwen4 35B-A3B Uncensored（`qwen4-uncensored-q4`，不思考，能识图，32K 上下文）只给 Lumiverse 用，
-  不在模型列表里，要手填模型名。引导只在第一次运行，2026-12-15 之前建好的账号没有这个连接：新建 custom 连接，
-  base URL `http://127.0.0.1:8002/bonsai/v1`，key 留空。
+- 本机 Qwen4 35B-A3B Uncensored（`qwen4-uncensored-q4`，不思考，能识图，32K 上下文）只给 Lumiverse 配了连接。
+  引导只在第一次运行，2026-12-15 之前建好的账号没有这个连接：在任一 Bonsai 连接的模型列表里选它，
+  或新建 custom 连接，base URL `http://127.0.0.1:8002/bonsai/v1`，key 留空。
 - CLIProxy 连接默认 GPT 6.1 Sol，可读取上游模型目录并选 GPT、Claude、DeepSeek / MiMo 等；
   Gemini 不在 CLIProxy 上，Lumiverse 也不接 agy。
 - Ollama 默认 `qwen3:8b`，同一连接也能选 `gemma4:e4b-it-q4_K_M`。

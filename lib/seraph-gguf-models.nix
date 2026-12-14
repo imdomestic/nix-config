@@ -49,7 +49,7 @@
         top_k = 64;
       };
     };
-    # Lumiverse only: unlisted, and no SillyTavern or OpenCode entry.
+    # For Lumiverse: no SillyTavern or OpenCode entry.
     qwen4-uncensored-q4 = {
       name = "Qwen4 35B-A3B Uncensored · seraph 本机";
       # OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF @ 81a0b3d8
@@ -60,7 +60,6 @@
       mtp = null;
       chatTemplate = null;
       thinking = false;
-      unlisted = true;
       port = 8105;
       context = 32768;
       output = 8192;

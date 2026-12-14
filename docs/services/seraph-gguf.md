@@ -30,8 +30,8 @@ seraph 的 RTX 5070（12 GiB）除了 NInfer 的两个 Bonsai 2 27B 模型外，
 
 `qwen4-uncensored-q4` 是 `OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF` @ `81a0b3d8` 的 Q4_K_M。
 
-- `unlisted = true`，不出现在 `/v1/models`，SillyTavern 和 OpenCode 也没有它的条目。这不是访问控制：
-  有 Bonsai key 的客户端写对模型名仍能调用。
+- 只有 Lumiverse 配了它的连接，SillyTavern 和 OpenCode 没有它的条目。这不是访问控制：它照常出现在
+  `/v1/models`，有 Bonsai key 的客户端都能调用。
 - 关思考：`--reasoning off`，llama-swap 再把请求里的 `reasoning_effort` 和
   `chat_template_kwargs` 强制成关闭。Qwen4 模板遇到 `enable_thinking=false` 配其他强度会报错。
   GGUF 自带模板接受任意位置的 `system`，不用换模板。

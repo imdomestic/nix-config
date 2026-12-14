@@ -156,7 +156,6 @@ in {
           concurrencyLimit = 4;
           ttl = 0;
           unloadTimeout = 60;
-          unlisted = model.unlisted or false;
           filters = lib.optionalAttrs (model.defaultParams != {}) {
             byPath."/v1/chat/completions" = {
               # Not in setParamsIfAbsent, so these override the client: Qwen4's template
