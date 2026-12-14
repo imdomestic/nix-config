@@ -56,10 +56,10 @@ in {
         base-url = cliproxy.farm.baseUrl;
         api-key-entries = [{api-key = config.sops.placeholder."cliproxy/farm_api_key";}];
         models =
-          lib.mapAttrsToList (id: name: {
-            inherit name;
+          lib.mapAttrsToList (id: displayName: {
+            name = id;
             alias = id;
-            display-name = name;
+            display-name = displayName;
             max-context-length = cliproxy.farm.context;
             input-modalities = ["text" "image"];
             output-modalities = ["text"];
