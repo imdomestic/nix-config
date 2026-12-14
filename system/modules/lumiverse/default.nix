@@ -41,7 +41,6 @@
       (connection "prose-f451" "Prose F451 · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "prose-f451")
       (connection "sage-12b" "Sage 12B · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "sage-12b")
       (connection "qwen4-uncensored-q4" "Qwen4 35B-A3B Uncensored · seraph 本机" "http://127.0.0.1:8002/bonsai/v1" "qwen4-uncensored-q4")
-      (connection "agy" "agy · Gemini" "http://127.0.0.1:8002/agy/v1" "gemini-3.8-flash-tiered")
       (connection "cliproxy" "CLIProxy · 对话模型" "http://127.0.0.1:8002/cliproxy/v1" "gpt-6.1-sol")
       (connection "qwen-swift" "Qwen4 35B-A3B · taipan" (endpoint placements.qwen-ninfer) "qwen4-35b-a3b")
       (connection "qwen4-uncensored" "Qwen4 35B-A3B Uncensored · taipan" (endpoint placements.qwen-ninfer) "qwen4-35b-a3b-uncensored")

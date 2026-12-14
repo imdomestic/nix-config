@@ -104,7 +104,7 @@ curl -s -H "X-Goog-Api-Key: $(cat ~/.local/state/agy-proxy/client-key)" \
   `/agy/v1beta`，型号是 `lib/agy-gemini.nix` 的 Flash 系列；Chat 入口它不回传 `extra_content`。
 - gaoji（tank）：`lib/gaoji-model-profiles.nix` 的 Gemini profile 全走 Chat 入口（`AGY_API_KEY`），
   默认、路由和看图的 profile 都是 Flash。
-- SillyTavern / Lumiverse：本机模型代理的 `/agy/v1/` 代为加上 client key（宿主机因此读
+- SillyTavern：本机模型代理的 `/agy/v1/` 代为加上 client key（宿主机因此读
   `secrets/clients/agy-proxy.yaml`），连接 `agy · Gemini` 默认 `gemini-3.8-flash-tiered`。
 - Max（maxx，tank）：provider `agy-completions`，`protocol = "chat"`，key 在
   `/run/secrets/maxx/agy-completions-api-key`，retries=0（避免把 429 自动重放）。Max 的 Chat 解析保留
