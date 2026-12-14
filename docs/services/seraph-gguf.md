@@ -1,8 +1,8 @@
 # seraph GGUF 模型（llama.cpp + llama-swap）
 
 seraph 的 RTX 5070（12 GiB）除了 NInfer 的两个 Bonsai 2 27B 模型外，还通过
-`system/modules/seraph-gguf.nix` 挂载了 4 个 GGUF 模型（3 个带视觉投影器
-`mmproj`，加上纯文本的 Qwen4），加入 `llama-swap` 的 `bonsai` 互斥组（`swap = true; exclusive = true`），
+`system/modules/seraph-gguf.nix` 挂载了 4 个带视觉投影器（`mmproj`）的 GGUF
+模型，加入 `llama-swap` 的 `bonsai` 互斥组（`swap = true; exclusive = true`），
 与两个 Bonsai 模型共同竞争同一张 GPU，按请求自动换出旧模型并启动目标模型。
 
 - 模型定义与校验：`lib/seraph-gguf-models.nix`
@@ -20,7 +20,7 @@ seraph 的 RTX 5070（12 GiB）除了 NInfer 的两个 Bonsai 2 27B 模型外，
 | `blitz-fp4` | 8102 | 65536 | 9B 原生 Blackwell NVFP4 混合精度（5.91 GiB） | BF16 `mmproj`（0.86 GiB）、内置 MTP |
 | `prose-f451` | 8103 | 49152 | 9B F451 文风融合 Q6_K（6.85 GiB） | F16 `mmproj`（0.86 GiB） |
 | `sage-12b` | 8104 | 49152 | 12B QAT 均衡识图 Q4_K_M（6.87 GiB） | BF16 `mmproj`（0.16 GiB）、MTP draft（0.24 GiB） |
-| `qwen4-uncensored-q4` | 8105 | 32768 | 35B-A3B MoE Q4_K_M（33.5 GiB，含 n-gram 表） | 无；专家在内存，GPU 上 7500 MiB 缓存 |
+| `qwen4-uncensored-q4` | 8105 | 32768 | 35B-A3B MoE Q4_K_M（33.5 GiB，含 n-gram 表） | BF16 `mmproj`（0.84 GiB）；专家在内存，GPU 上 6000 MiB 缓存 |
 
 共同运行参数：`-np 1 -fa on -ctk q8_0 -ctv q8_0 -ngl 99 --jinja`，使用
 `pkgs-unstable.llama-cpp.override { cudaSupport = true; }`（v1.1.1，CUDA 13.5，
