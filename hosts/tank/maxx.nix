@@ -166,18 +166,12 @@ in {
     # The groups' VMs, where the tools run: 32 at a time, on taps from
     # 10.235.0.0/24.
     vm.enable = true;
-    # What a turn and the classifier run on, unless the conversation chose
-    # for itself: the guest image's to say (/etc/max/agent.json), since the
-    # agent and the classifier are the VM's programs (2026-12-11); maxx
-    # only lists the models there are.
+    # What a turn runs on, unless the conversation chose for itself: the
+    # guest image's to say (/etc/max/agent.json), since the agent is the
+    # VM's program (2026-12-11); maxx only lists the models there are.
     vm.agent = {
       model = "opencode/deepseek-v4.1-flash";
       effort = "medium";
-      # Qwen 3.5 4B on h610's llama.cpp, which doesn't think (--reasoning
-      # off) and answers at once: 3000 tokens of prompt in 7 s, 0.3 s
-      # once cached (2026-11-11). OpenCode's DeepSeek V4.1 Flash, which
-      # had judged since 11-04, answered 503 auth_unavailable that day.
-      intent.model = "h610/qwen3.5-4b-q4_k_m";
     };
     settings = {
       # Each VM's size, up from maxx's default of 2 vCPUs and 4 GiB
