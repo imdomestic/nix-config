@@ -42,8 +42,12 @@
       llamaServer
       "-m"
       "${gguf.directory}/${model.file}"
+    ]
+    ++ lib.optionals (model.mmproj != null) [
       "--mmproj"
       "${gguf.directory}/${model.mmproj}"
+    ]
+    ++ [
       "--host"
       "127.0.0.1"
       "--port"
@@ -79,13 +83,13 @@
       "draft-mtp"
       "-ngld"
       "99"
-    ];
+    ]
+    ++ lib.optionals (!(model.thinking or true)) ["--reasoning" "off"]
+    ++ (model.extraArgs or []);
 
   requiredFiles = model:
-    [
-      "${gguf.directory}/${model.file}"
-      "${gguf.directory}/${model.mmproj}"
-    ]
+    ["${gguf.directory}/${model.file}"]
+    ++ lib.optional (model.mmproj != null) "${gguf.directory}/${model.mmproj}"
     ++ lib.optional (model.mtp != null && model.mtp != "inline") "${gguf.directory}/${model.mtp}";
 
   allBonsaiUnits = map (bId: "podman-${bId}.service") (lib.attrNames bonsai.models);
@@ -152,25 +156,37 @@ in {
           concurrencyLimit = 4;
           ttl = 0;
           unloadTimeout = 60;
+          unlisted = model.unlisted or false;
           filters = lib.optionalAttrs (model.defaultParams != {}) {
             byPath."/v1/chat/completions" = {
-              setParams = model.defaultParams;
+              # Not in setParamsIfAbsent, so these override the client: Qwen4's template
+              # raises on enable_thinking=false next to a reasoning_effort other than off.
+              setParams =
+                model.defaultParams
+                // lib.optionalAttrs (!(model.thinking or true)) {
+                  reasoning_effort = "off";
+                  "chat_template_kwargs.enable_thinking" = false;
+                  "chat_template_kwargs.reasoning_effort" = "off";
+                };
               setParamsIfAbsent = lib.attrNames model.defaultParams;
             };
           };
           metadata = {
-            model_type = "vlm";
+            model_type =
+              if model.mmproj != null
+              then "vlm"
+              else "llm";
             context = model.context;
             max_context = model.context;
             output = model.output;
             capabilities = {
               tool_call = true;
-              reasoning = true;
-              vision = true;
+              reasoning = model.thinking or true;
+              vision = model.mmproj != null;
             };
           };
           capabilities = {
-            "in" = ["text" "image"];
+            "in" = ["text"] ++ lib.optional (model.mmproj != null) "image";
             "out" = ["text"];
             tools = true;
             inherit (model) context;

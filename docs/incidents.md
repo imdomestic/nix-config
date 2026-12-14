@@ -4,6 +4,32 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-15 · seraph 用 llama.cpp 跑 Qwen4：专家缓存比整层放 GPU 快 {#seraph-qwen4-gguf}
+
+给 Lumiverse 加的 `qwen4-uncensored-q4`（OpenUncensored Q4_K_M），RTX 5070 12 GB + 30 GiB 内存，
+llama.cpp 1.1.1，`-np 1 -fa on`，KV q8_0，关思考。长 prompt 约占上下文的 83%，每种配置各生成至多 400 token：
+
+| 上下文 | 配置 | 长 prompt 处理 tok/s | 生成 tok/s（短 / 长 prompt） | 峰值显存 MiB |
+|---|---|---:|---:|---:|
+| 16K | `-ncmoe 40` | 883（首次，页缓存是冷的） | 33 / 48 | 2943 |
+| 16K | `-ncmoe 28` | 1283 | 56 / 58 | 8655 |
+| 16K | `-ncmoe 21`（最小可行，20 爆显存） | 1588 | 62 / 64 | 11811 |
+| 16K | `-ncmoe 40 --moe-cache-mib 8000` | 1590 | 95 / 89 | 10955 |
+| 16K | 同上加 `-lm none` | 1241 | 95 / 87 | 10991 |
+| 16K | `-ncmoe 25` + MTP，2 token | 1368 | 44 / 57 | 11309 |
+| 16K | `-ncmoe 25` + MTP，3 token | 1375 | 50 / 51 | 11309 |
+| 32K | `-ncmoe 22` | 1462 | 63 / 58 | 11765 |
+| 32K | **`-ncmoe 40 --moe-cache-mib 7500`** | 1637 | 95 / 81 | 10841 |
+| 32K | `-ncmoe 40 --moe-cache-mib 8400` | 1735 | 97 / 81 | 11741 |
+| 32K | `-ncmoe 34 --moe-cache-mib 5500` | 1679 | 96 / 82 | 11827 |
+
+缓存从 7500 加到 8400 几乎不快，所以取 7500，留约 900 MiB。`-lm none` 把专家变成不可回收的内存，
+可用内存从约 27 GiB 掉到 8 GiB，又不更快，所以保持 mmap：专家和 n-gram 表都是可回收的页缓存。
+MTP 的草稿只有 22%–35% 被接受，没有和专家缓存一起测。
+
+误导线索：一开始以为 nixpkgs 的 llama.cpp 还不支持 Qwen4、要自己拉上游。支持（#33626）12-03 合入，
+12-04 的 1.1.1 已经带上，nixpkgs-unstable 里就是这一版。
+
 ## 2026-12-12 · taipan 加第二个 Qwen4：OpenUncensored 的 abliteration {#taipan-qwen4-uncensored}
 
 给 SillyTavern / Lumiverse 用的 `qwen4-35b-a3b-uncensored`，和 `qwen4-35b-a3b` 同一个镜像、同一套

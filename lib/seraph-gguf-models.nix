@@ -49,5 +49,30 @@
         top_k = 64;
       };
     };
+    # Lumiverse only: unlisted, and no SillyTavern or OpenCode entry.
+    qwen4-uncensored-q4 = {
+      name = "Qwen4 35B-A3B Uncensored · seraph 本机";
+      # OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF @ 81a0b3d8
+      file = "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf";
+      sha256 = "15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05";
+      mmproj = null;
+      mtp = null;
+      chatTemplate = null;
+      thinking = false;
+      unlisted = true;
+      port = 8105;
+      context = 32768;
+      output = 8192;
+      # Experts stay in RAM behind a GPU cache, which beats whole layers on the GPU:
+      # docs/incidents.md#seraph-qwen4-gguf.
+      extraArgs = ["--n-cpu-moe" "40" "--moe-cache-mib" "7500" "--fit" "off"];
+      # Qwen's non-thinking recommendation.
+      defaultParams = {
+        temperature = 0.7;
+        top_p = 0.8;
+        top_k = 20;
+        presence_penalty = 1.5;
+      };
+    };
   };
 }
