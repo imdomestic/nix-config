@@ -50,6 +50,22 @@ in {
           // lib.optionalAttrs (model ? efforts) {thinking.levels = model.efforts;})
         cliproxy.opencode.models;
       }
+      {
+        name = "farm";
+        prefix = "farm";
+        base-url = cliproxy.farm.baseUrl;
+        api-key-entries = [{api-key = config.sops.placeholder."cliproxy/farm_api_key";}];
+        models =
+          lib.mapAttrsToList (id: name: {
+            inherit name;
+            alias = id;
+            display-name = name;
+            max-context-length = cliproxy.farm.context;
+            input-modalities = ["text" "image"];
+            output-modalities = ["text"];
+          })
+          cliproxy.farm.models;
+      }
     ];
     rewind = {
       enable = true;
@@ -78,6 +94,10 @@ in {
   my.tailscale.bindServices = ["cliproxy"];
   my.tailscale.exitNode = true;
   sops.secrets."cliproxy/opencode_api_key" = {
+    owner = "cliproxy";
+    restartUnits = ["cliproxy.service"];
+  };
+  sops.secrets."cliproxy/farm_api_key" = {
     owner = "cliproxy";
     restartUnits = ["cliproxy.service"];
   };

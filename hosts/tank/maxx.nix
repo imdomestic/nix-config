@@ -19,7 +19,8 @@
   # github-token: maxxagent's classic token, public_repo only;
   # github-git-auth: base64 of x-access-token:<the same token>, the basic
   # auth git's HTTPS takes. Change both together.
-  secretNames = ["qq-app-id" "qq-app-secret" "discord-token" "owners" "github-token" "github-git-auth"];
+  # farm-api-key: farmsharex's key, for the farm provider.
+  secretNames = ["qq-app-id" "qq-app-secret" "discord-token" "owners" "github-token" "github-git-auth" "farm-api-key"];
   secret = name: config.sops.secrets."maxx/${name}".path;
   # Makers' list prices, US$ per million tokens, for the cost /status
   # shows; the public API's even where the model is free to us. Looked up
@@ -34,6 +35,10 @@
     # Existing public-API estimate for Argon/Carbon, not the AGY subscription bill.
     gemini-4 = price 2 0.1 10;
     gemini-4-hydrogen = price 1.5 0.075 7.5;
+    # farmsharex's own, which /api/pricing gives in yuan (2026-12-14):
+    # Hydrogen ¥0.825 / 0.04125 / 4.125, Neon twice that; at 7.1 ¥/$.
+    farm-hydrogen = price (0.825 / 7.1) (0.04125 / 7.1) (4.125 / 7.1);
+    farm-neon = price (1.65 / 7.1) (0.0825 / 7.1) (8.25 / 7.1);
     # As docs/home/pi-model-pricing.md has it, checked 2026-11-18.
     gpt-6-astra = price 10 1 50;
     gpt-5-6-luna = price 0.2 0.02 1.2;
@@ -154,7 +159,6 @@ in {
         restartUnits = ["maxx.service"];
       }) {
       taipan = "qwen3.8-27b";
-      deepseek = "deepseek-v4-flash-vision-exp";
     };
 
   services.maxx = {
@@ -222,9 +226,7 @@ in {
               })
               agyGemini.models
               // lib.genAttrs hydrogen.ids (_: googleHydrogen)
-              // lib.genAttrs (lib.concatMap
-                (family: map (level: "gemini-4-${family}-${level}") ["low" "medium" "high"])
-                ["argon" "carbon"]) (_: {
+              // lib.genAttrs (map (level: "gemini-4-carbon-${level}") ["low" "medium" "high"]) (_: {
                 context_window = 262144;
                 max_output = 65536;
                 price = prices.gemini-4;
@@ -252,7 +254,6 @@ in {
               "hy4" = prices.hy4;
               "deepseek-v4.1-flash" = prices.deepseek-flash;
               # Free on Go, and with no maker's list price to show.
-              "beam-contributor" = null;
               "muse-spark-1.3-contributor" = null;
               "iceman-contributor-free" = null;
             };
@@ -276,6 +277,24 @@ in {
                 price = prices.gpt-6-astra;
               };
             };
+          };
+          # Gemini 4 on the farmsharex relay, a paid key of its own, reached
+          # directly. It caches prompts by itself and takes reasoning_effort,
+          # tools and pictures over Chat (2026-12-14). cliproxy has the same
+          # entry, as farm/, for the other clients.
+          farm = {
+            base_url = cliproxy.farm.baseUrl;
+            protocol = "chat";
+            api_key_file = secret "farm-api-key";
+            models =
+              lib.mapAttrs (_: price: {
+                context_window = cliproxy.farm.context;
+                max_output = cliproxy.farm.output;
+                inherit price;
+              }) {
+                "gemini-4-hydrogen" = prices.farm-hydrogen;
+                "gemini-4-neon" = prices.farm-neon;
+              };
           };
           # Claude, on Anthropic's own API. What turns share is cached for
           # an hour: a group's next turn starts after the last one's idle
@@ -308,16 +327,6 @@ in {
                 context_window = 262144;
                 price = prices.local;
               };
-            };
-          };
-          deepseek = {
-            base_url = "https://api.deepseek.com/v1";
-            protocol = "chat";
-            api_key_file = secret "deepseek-api-key";
-            # Retired: DeepSeek answers it with V4.1 Flash, at Flash's price.
-            models."deepseek-v4-flash-vision-exp" = {
-              context_window = 131072;
-              price = prices.deepseek-flash;
             };
           };
           # Not here, as of 2026-10-29: grok-4.5 (its relay answers 403

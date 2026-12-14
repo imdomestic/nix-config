@@ -1,5 +1,5 @@
-# CLIProxy 的对话模型，opencode 与 pi 共用这一份。Gemini 不在这里：它们走
-# agy-proxy，见 agy-gemini.nix 和 antigravity-hydrogen.nix。
+# CLIProxy 的对话模型，opencode 与 pi 共用这一份。Antigravity 的 Gemini 不在
+# 这里：它们走 agy-proxy，见 agy-gemini.nix 和 antigravity-hydrogen.nix。
 # GPT 走 Responses；OpenCode Go 走 Chat Completions，保留推理与工具调用。
 # 地址由 placements.cliproxy(flake/placements.nix)算出，max 和 h610 的
 # gaoji profile 也从这里取。
@@ -85,6 +85,18 @@
         name = "Iceman Contributor Free (OpenCode Go)";
         modalities = ["text"];
       };
+    };
+  };
+  # farmsharex 中转的 Gemini 4,自己的付费 key,经 CLIProxy 的 farm/ 前缀。
+  # 自动缓存,收 reasoning_effort、工具和图片(2026-12-14 实测)。Max 直连它,
+  # 不经 CLIProxy。
+  farm = {
+    baseUrl = "https://farmsharex.cn/v1";
+    context = 262144;
+    output = 65536;
+    models = {
+      "gemini-4-hydrogen" = "Gemini 4 Hydrogen (farm)";
+      "gemini-4-neon" = "Gemini 4 Neon (farm)";
     };
   };
 }
