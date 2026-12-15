@@ -44,7 +44,8 @@
     gpt-5-6-luna = price 0.2 0.02 1.2;
     # Anthropic's, checked 2026-11-30; Haiku's for prompts up to 100K.
     # `written` is the cache write: twice the input for the hour that
-    # cache_ttl = "1h" below asks for (1.25 times for five minutes).
+    # vm.agent.models.anthropic.cache_hour below asks for (1.25 times
+    # for five minutes).
     claude-opus-5-5 = price 4 0.2 20 // {written = 8;};
     claude-sonnet-5-5 = price 2 0.1 10 // {written = 4;};
     claude-haiku-5-5 = price 0.1 0.01 0.5 // {written = 0.2;};
@@ -172,6 +173,20 @@ in {
     vm.agent = {
       model = "opencode/deepseek-v4.1-flash";
       effort = "medium";
+      # How the agent calls each provider's models, per `provider` or
+      # `provider/model`.
+      models = {
+        # One retry: a call that ends before it says anything, as Gemini's
+        # empty answers through agy-proxy do now and then, goes again once,
+        # and a stalled stream (stream_idle_timeout_secs) is waited out at
+        # most twice.
+        agy-completions.retries = 1;
+        # Claude's cache is asked for an hour: a group's next turn starts
+        # after the last one's idle window, and of 1162 turns in the week
+        # to 2026-11-30 only 11 started within five minutes of the one
+        # before.
+        anthropic.cache_hour = true;
+      };
     };
     settings = {
       # Each VM's size, up from maxx's default of 2 vCPUs and 4 GiB
@@ -200,7 +215,6 @@ in {
             base_url = "https://${agyPlacement.tsName}/agy/v1";
             protocol = "chat";
             api_key_file = secret "agy-completions-api-key";
-            retries = 0;
             stream_idle_timeout_secs = 240;
             models =
               lib.mapAttrs (id: model: {
@@ -290,15 +304,12 @@ in {
                 "gemini-4-neon" = prices.farm-neon;
               };
           };
-          # Claude, on Anthropic's own API. What turns share is cached for
-          # an hour: a group's next turn starts after the last one's idle
-          # window, and of 1162 turns in the week to 2026-11-30 only 11
-          # started within five minutes of the one before.
+          # Claude, on Anthropic's own API; its cache lasts an hour
+          # (vm.agent.models above).
           anthropic = {
             base_url = "https://api.anthropic.com/v1";
             protocol = "messages";
             api_key_file = secret "anthropic-api-key";
-            cache_ttl = "1h";
             models =
               lib.mapAttrs (_: price: {
                 context_window = 1000000;
