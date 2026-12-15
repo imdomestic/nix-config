@@ -11,6 +11,17 @@
 
 ---
 
+## 2026-12-15 · captive portal 自动登录删掉 {#captive-portal-removed}
+
+`my.captivePortal` 只为 rpi4 那条 iglu hotspot(MikroTik,Vostro/Superloop)写过。
+rpi4 现在接的上游是普通 DHCP(NextHop,`172.20.0.0/22`,DNS 给 8.8.8.8 / 1.1.1.1),
+插上就通,不需要认证;那个单元还在每 10 秒去连一个已经不存在的 portal,每次超时。
+模块是给那一个网关的表单量身写的,没有别的用户,连同 rpi4 的两个 sops 键一起删掉。
+
+再遇到要认证的网络,表单得重新挖;iglu 那次的做法和坑在
+docs/incidents.md#rpi4-sydney-captive-portal,模块本身在 git 历史里
+(`system/modules/captive-portal/default.nix`)。
+
 ## 2026-12-13 · Rex 的 copy mode 改用自带的,nvim 那版删掉 {#rex-native-copy-mode}
 
 hank 的 Rex 配置里原来有个自己写的 `copy_mode` action:在 pane 上开一个浮层,

@@ -22,7 +22,6 @@
     # ts-relay:这台到 gizmo 的直连绕洛杉矶(276ms),东京 DERP 反而只有 111ms。
     # 见 docs/incidents.md#syd-jp-relay-beats-direct。
     ../../system/modules/ts-relay
-    ../../system/modules/captive-portal
     ../../system/modules/net-tuning.nix
   ];
 
@@ -46,7 +45,7 @@
             type filter hook forward priority 0; policy accept;
 
             # 原来这里钉死 1452/1432,那是 PPPoE 的 1492 减掉 TCP/IP 头算出来的。
-            # WAN 改成 DHCP 之后 MTU 由上游决定(这台现在的公寓网络是 1500),
+            # WAN 改成 DHCP 之后 MTU 由上游决定(现在的上游是 1500),
             # `rt mtu` 让 nftables 按实际路由 MTU 算,换网络不用再改数字。
             oifname "enp1s0u2" tcp flags syn tcp option maxseg size set rt mtu
           }
@@ -75,9 +74,8 @@
     "net.ipv4.tcp_congestion_control" = "bbr";
   };
 
-  # PPPoE(中国移动)那份 peer 删了 —— 这台 2026-08-31 搬到悉尼的公寓,
-  # 上游从「自己拨号」变成「DHCP + captive portal」。见
-  # docs/decisions.md#rpi4-drop-pppoe。
+  # PPPoE(中国移动)那份 peer 删了 —— 这台 2026-08-31 搬到悉尼,上游从
+  # 「自己拨号」变成插墙口吃 DHCP。见 docs/decisions.md#rpi4-drop-pppoe。
 
   # 悉尼默认直连，整个 X 域名集走日本；控制面/媒体拆分会重新触发年龄确认。
   # 见 docs/incidents.md#rpi4-x-split-age-loop。
@@ -85,22 +83,6 @@
   #   chinaRouting = false;
   #   jpGeoSites = ["twitter"];
   # };
-
-  # 公寓的 hotspot 认证。凭据走 sops,不进 store。
-  my.captivePortal = {
-    enable = true;
-    interval = "10s";
-    interface = "enp1s0u2";
-    host = "iglu.authentication.technology";
-    credentialsFile = config.sops.templates."captive-portal.env".path;
-  };
-
-  sops.secrets."captive-portal/usernames" = {};
-  sops.secrets."captive-portal/password" = {};
-  sops.templates."captive-portal.env".content = ''
-    CAPTIVE_PORTAL_USERNAMES=${config.sops.placeholder."captive-portal/usernames"}
-    CAPTIVE_PORTAL_PASSWORD=${config.sops.placeholder."captive-portal/password"}
-  '';
 
   systemd.network = {
     enable = true;
@@ -118,8 +100,8 @@
       linkConfig.RequiredForOnline = "enslaved";
     };
 
-    # WAN。USB 那个 2.5G 网卡(RTL8156,见下面 udev 里的 0bda:8156),现在直接
-    # 插公寓的墙口吃 DHCP,认证由 my.captivePortal 补上。
+    # WAN。USB 那个 2.5G 网卡(RTL8156,见下面 udev 里的 0bda:8156),直接
+    # 插墙口吃 DHCP。
     networks."20-wan-uplink" = {
       matchConfig.Name = "enp1s0u2";
       networkConfig = {
@@ -128,15 +110,12 @@
         IPv6PrivacyExtensions = "no";
       };
       dhcpV4Config = {
-        # 公寓网关(172.24.0.1)同时是 DNS 和 hotspot portal。认证之前
-        # walled garden 只放行到它,所以这条上游必须收下 —— 换句话说
-        # 它是登录那一刻唯一能用的解析器。
+        # 用上游给的 DNS:换了网络不用改配置,上游有 walled garden 时也只有
+        # 它能解析。
         UseDNS = true;
         UseDomains = true;
         RouteMetric = 100;
       };
-      # 认证前也是 routable(有地址有默认路由,只是出不去),所以这里能当
-      # network-online 的判据 —— captive-portal-login 正是要在这之后才跑。
       linkConfig.RequiredForOnline = "routable";
     };
 
@@ -148,8 +127,8 @@
         IPMasquerade = "ipv4";
 
         # LAN 侧的 IPv6 全关了。原来 SendRA + PD 是把 PPPoE 拨到的 ::/60
-        # 分一段下来,而公寓这种 hotspot 上游只给一个 NAT 后的 v4 地址,
-        # 不会有前缀委派 —— 开着只会让 networkd 反复找不到可委派的前缀。
+        # 分一段下来,而现在的上游只给一个 NAT 后的 v4 地址,不会有前缀
+        # 委派 —— 开着只会让 networkd 反复找不到可委派的前缀。
         IPv6SendRA = false;
         IPv6AcceptRA = false;
       };
@@ -180,8 +159,8 @@
   '';
   boot.kernelParams = ["usbcore.autosuspend=-1"];
 
-  # 搬到悉尼之后未启用 ddns-go:这台蹲在公寓 hotspot 的 NAT 后面,WAN 拿到的是
-  # 172.24/16,也没有全局 IPv6。搬回去时在 host.nix 里加上 ddns-go 即可。
+  # 搬到悉尼之后未启用 ddns-go:这台在上游的 NAT 后面,WAN 拿到的是私网
+  # 地址,也没有全局 IPv6。搬回去时在 host.nix 里加上 ddns-go 即可。
   # 见 docs/decisions.md#rpi4-drop-pppoe。
 
   # Xray 的凭据全部走 sops。内联到 `settings` 会把每个 portal 的 UUID 写进这个
@@ -189,7 +168,7 @@
   # 渲染,再用 settingsFile 交给 xray。
   #
   # **这台是 bridge,不是 portal。** 2026-09-01 搬到悉尼之后它没有任何公网入口
-  # (hotspot 后面的 NAT,而且那条线没有 IPv6),所以只能由它主动拨出去。反向代理
+  # (上游的 NAT 后面,而且那条线没有 IPv6),所以只能由它主动拨出去。反向代理
   # 恰好就是为这种处境设计的:拨出去的一端叫 bridge,有公网入口的那端叫 portal。
   # 形状照抄 gizmo —— 那台也是 bridge,只是出口在日本。
   # 来龙去脉见 docs/decisions.md#rpi4-portal-to-bridge。

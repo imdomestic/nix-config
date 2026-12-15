@@ -13,7 +13,7 @@
   ts-relay = pkgs.writeShellApplication {
     name = "ts-relay";
     # systemd 给的 PATH 里没有这些,交互式 root shell 的 PATH 也未必有 —— 一律
-    # 显式列上(captive-portal 那次就是漏了 gawk 才在运行时才炸)。
+    # 显式列上,漏一个要到运行时才炸。
     runtimeInputs = with pkgs; [tailscale nftables jq coreutils gnugrep];
     text = ''
       usage() {
