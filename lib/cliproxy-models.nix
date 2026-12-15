@@ -61,8 +61,10 @@
         modalities = ["text" "image"];
         efforts = ["none" "low" "medium" "high"];
       };
+      # 同一个 ID,上游 2026-12-14 原地换成 1214。目录只列 low/high/max,
+      # medium 照收(2026-12-15 实测),Max 默认就发它。
       "deepseek-v4.1-flash" = {
-        name = "DeepSeek V4.1 Flash 1017 (OpenCode Go)";
+        name = "DeepSeek V4.1 Flash 1214 (OpenCode Go)";
         modalities = ["text" "image"];
         efforts = ["low" "medium" "high" "max"];
       };
