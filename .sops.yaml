@@ -126,6 +126,29 @@ creation_rules:
           - age1spxgjvmk89lxzu56nrssy3hsgkzkc79w9pkncesxdjmugk2t9vus56esfj # host r6s
           - age1weu2ymkv0pa79n3f5rcxj90dya57lktk42q2kwl5ytug646dgfdqpgrzw5 # host r5s
           - age1m70ml5ff2cxswwqy8vz8al9ptjd4sfqmmk7mufem9gejgk5t34tqp7v7zr # host h610
+  - path_regex: 'secrets/clients/tailscale\.yaml$'
+    key_groups:
+      - age:
+          - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
+          - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
+          - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
+          - age175594x5r5ngze8rs5n2ga0976e0flh0xq2aqjq3xaldr28e703sqlcy9n6 # hank (2)
+          - age1f0ch7vfsqs3u5c4mzqs4m228wge5vulz0s0yj30gkapk7nlk3g2s43x42l # hank (3)
+          - age1guuksgwc7ldf0r99dq49kfaw5xkw59rmtlwpyc8yzz3lu5lzwvxq65s6g7 # linwhite (personal)
+          - age1ctfjwk8fkfuxq9rrsuenmqtx8l3jx5rt4hujvh525pgruxs69fls4qtj7z # fendada (personal)
+          - age18glzkfyda2qcs7ffqz9pgxrqc0p9e565xpcqxe85shdfltlv2ytq5rjp4v # kenneth (personal)
+          - age1f6suumsw5f3e5sqf46j63kmympqk0anexjvuwsg7uh02wxnkwymqmkj32v # host encore
+          - age14xddk3hzejcam6pcj9pewv0j6ldwk83l92eqz5zdnh2d0cwwjs2sddh7rq # host gizmo
+          - age1a2j0kukmv638aeuyskcw6xa0sgejvmhja5p6etnn70h93270ap8q0dn6vt # host h310
+          - age1m70ml5ff2cxswwqy8vz8al9ptjd4sfqmmk7mufem9gejgk5t34tqp7v7zr # host h610
+          - age1gf9jpsr9zr2myn780m8emtk5qzfz87jqdlrju744cvmj3v02nqpsdkkueh # host r2s
+          - age1weu2ymkv0pa79n3f5rcxj90dya57lktk42q2kwl5ytug646dgfdqpgrzw5 # host r5s
+          - age1spxgjvmk89lxzu56nrssy3hsgkzkc79w9pkncesxdjmugk2t9vus56esfj # host r6s
+          - age1lghdzjwhlwssu44ptp5853e48fy0pcxrxlpf4r7ruphplxna4vzqq6e2kh # host rpi4
+          - age12z6tru33ag256gs62fufpjkxnjta3mjn5ryv6uvqaukre7yx4g7q37am5f # host seraph
+          - age1qpgrpyp6swk2a2hystwaryaulrvyrtjecmzzjlnjawsn50ckg3fqj8rsaf # host taipan
+          - age168k3d2228fxjdf6936pwvyzmm6hus9cet06kr64ecgcl6dg4tvrqlqc5hs # host tank
+          - age13cr4s6c0h3fpu7kpsvsym6pkah63gnrqr9ry0cr7ellehthnrupqawax9v # host tokyo
   - path_regex: 'secrets/hosts/encore\.yaml$'
     key_groups:
       - age:

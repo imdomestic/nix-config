@@ -59,6 +59,9 @@
       # taipan 上 Claude 桌面版无头显示的 VNC 密码(home/hank/taipan.nix)。
       (rule "secrets/clients/claude-vnc\\.yaml$" (keysOf "hank"))
       (rule "secrets/clients/hysteria-gizmo\\.yaml$" (admins ++ map host ["gizmo" "r6s" "r5s" "h610"]))
+      # tag:server auth key for joining the official tailnet: every keyed host, including
+      # the ones other admins run, since each joins on its own.
+      (rule "secrets/clients/tailscale\\.yaml$" (admins ++ map host keyed))
     ]
     ++ map (n: rule "secrets/hosts/${lib.escapeRegex n}\\.yaml$" (readersOf n)) keyed
     ++ [
