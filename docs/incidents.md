@@ -4,6 +4,30 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-16 · gizmo 的盘快满了：账号的 home generation 从来不过期 {#gizmo-home-generations}
+
+**症状：** gizmo（29G eMMC）根分区 84%，`/nix` 21G，`nix-gc` 每周照跑，`--print-dead` 却只有 1 条。
+
+**根因：两类 GC root 没人清。**
+
+- 账号自己的 profile。`nix.gc` 以 root 跑 `nix-collect-garbage --delete-older-than 30d`，只过期
+  `/nix/var/nix/profiles` 和 root 自己的 profile；各账号 `~/.local/state/nix/profiles` 下的
+  `home-manager`、`profile`、deploy-rs 的 `home-<account>` 一代都不会删。只有 home-sync 主机自己留
+  10 代。gizmo 上三个账号（hank、linwhite、nix）每次换 nixpkgs 各多一套 1.4–2 G 的 home。
+- 改名前留下的 r5sjp 系统：hank 的 `~/.config/nix-config/result`（2026-06-22）和
+  `~/.cache/tsname-system-r5sjp`（2026-09-11）两个 indirect root，单独占 4.6G。
+
+20.6G 的活闭包里，当前系统 + 开机系统 + 当前 home 只要 9.6G。删掉这两类 root（只留每个 profile
+的当前代），GC 后从剩 4.5G 到剩 12G 以上；系统 generation 没动。
+
+**误导人的地方：** 只删旧的 `home-manager-N` 几乎不腾空间——同一批包还被 `profile-N` 和
+`home-<account>-N` 拽着，三类得一起删。按每类 root 单独去掉算差值，才看得出谁真的占地方。
+
+**修法：** `system/modules/nix-gc-homes.nix`，在 `nix-gc` 的 preStart 里以各账号身份对它的每个
+profile 跑 `nix-env --delete-generations`，年龄取 `nix.gc.options` 的 30d。
+
+---
+
 ## 2026-12-15 · seraph 用 llama.cpp 跑 Qwen4：专家缓存比整层放 GPU 快 {#seraph-qwen4-gguf}
 
 给 Lumiverse 加的 `qwen4-uncensored-q4`（OpenUncensored Q4_K_M），RTX 5070 12 GB + 30 GiB 内存，

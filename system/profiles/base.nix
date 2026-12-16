@@ -9,6 +9,7 @@
   # NixOS only; macOS hosts start from system/profiles/darwin.nix.
   imports = [
     ../modules/nix.nix
+    ../modules/nix-gc-homes.nix
     ../modules/users.nix
     ../modules/home-manager-cli.nix
     # sshd 只认 key,不管哪台、谁打开的 sshd。
