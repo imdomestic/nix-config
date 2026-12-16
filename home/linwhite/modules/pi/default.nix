@@ -120,7 +120,7 @@ in {
       {
         ninfer = {
           name = "NInfer";
-          baseUrl = "http://taipan.inner.imdomestic.com:8000/v1";
+          baseUrl = "http://taipan:8000/v1";
           api = "openai-completions";
           apiKey = "ninfer";
           compat = {

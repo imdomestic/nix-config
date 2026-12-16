@@ -82,9 +82,9 @@ in {
     ../../system/modules/keyd
     ../../system/modules/qq-bot-postgres-ha.nix
     # 监控的第二份(tank 是第一份)。开关读 ./host.nix 的 roles,不在这里写。
-    #   Prometheus    http://h610.inner.imdomestic.com:9009
-    #   Alertmanager  http://h610.inner.imdomestic.com:9093
-    #   Grafana       http://h610.inner.imdomestic.com:3000
+    #   Prometheus    http://h610:9009
+    #   Alertmanager  http://h610:9093
+    #   Grafana       http://h610:3000
     ../../system/modules/monitoring
   ];
 

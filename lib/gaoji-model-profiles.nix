@@ -41,7 +41,7 @@
   agy = model: aliases: {
     provider = "agy";
     protocol = "openai-chat";
-    base_url = "https://${agyPlacement.tsName}/agy/v1";
+    base_url = "https://${agyPlacement.httpsName}/agy/v1";
     api_key_env = "AGY_API_KEY";
     inherit model aliases;
     timeout_seconds = 90;
@@ -175,7 +175,7 @@ in {
       "qwen-local" = {
         provider = "qwen";
         protocol = "openai-chat";
-        base_url = "http://taipan.inner.imdomestic.com:8000/v1";
+        base_url = "http://taipan:8000/v1";
         api_key_required = false;
         model = "qwen4-35b-a3b";
         timeout_seconds = 45;

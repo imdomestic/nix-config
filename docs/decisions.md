@@ -31,10 +31,16 @@ encore 和 seraph 走在前面:linwhite 用自己的账号手动登进了官方 
 `tailscale-migrate`,所以还没有 `tag:server`),地址是官方分配的 `100.86.95.108` 和
 `100.90.120.42`,不是 `100.64.0.43` / `.44`。它们的 tsName 已改成官方名字,
 `transitionAddresses` 里暂时填的是这两个现在的地址,encore 的 vex 也从那里取地址;
-SMB 白名单加上了 aegis 和 ruin 的新地址。后台把这两台的地址改回 `100.64.0.43` / `.44`
-之后:把那两行改回去,部署,然后重启这两台。已经绑在当前地址上的服务(rex-login-server、
-samba-smbd、各个 exporter、seraph 的 nginx 和 bonsai 网关、vexd)不会自己跟着换地址,
-地址一变就成了死监听。
+SMB 白名单加上了 aegis 和 ruin 的新地址。12-17 地址改回 `.43` / `.44`,表也改回去了。
+已经绑在旧地址上的服务(rex-login-server、samba-smbd、各个 exporter、seraph 的 nginx 和
+bonsai 网关、vexd)不会自己跟着换地址,所以这两台部署后要重启。
+
+名字分三种。registry 生成的(部署目标、监控、placement 拼出的 http 地址、nginx upstream、
+NFS export)用 tsName 全名:nginx 和容器里的解析器不走 search domain。手写的 http 地址用
+短名(`http://taipan:8000`),MagicDNS 的 search domain 和 `/etc/hosts` 都能解析它,两个
+tailnet 上一样。带证书的四个名字(gizmo、taipan、vex、gaoji 的 `*.inner.imdomestic.com`,
+Cloudflare DNS-01 签)留在自己的域名上(`lib/tailnet.nix` 的 `httpsName`):MagicDNS 不解析
+别的后缀,所以它们是 Cloudflare 公网 DNS 里指向固定 tailnet 地址的 A 记录。
 
 ## 2026-12-15 · captive portal 自动登录删掉 {#captive-portal-removed}
 

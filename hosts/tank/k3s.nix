@@ -51,6 +51,8 @@ in {
       "--flannel-iface=tailscale0"
       # kubectl 从 tailnet 连进来。
       "--tls-san=tank.inner.imdomestic.com"
+      "--tls-san=${config.my.host.tsName}"
+      "--tls-san=tank"
       "--tls-san=100.64.0.4"
       "--disable=traefik"
     ];

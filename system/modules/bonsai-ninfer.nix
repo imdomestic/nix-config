@@ -125,7 +125,7 @@ in {
         lib.mapAttrs (id: model: {
           inherit (bonsai) image;
           autoStart = false;
-          environment.NO_PROXY = "127.0.0.1,localhost,.inner.imdomestic.com";
+          environment.NO_PROXY = "127.0.0.1,localhost,.inner.imdomestic.com,.tail57be15.ts.net";
           volumes = [
             "${bonsai.directory}/models:/models:ro"
             "${bonsai.directory}/service-logs:/logs:rw"

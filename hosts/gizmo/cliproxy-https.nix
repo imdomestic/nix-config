@@ -4,7 +4,9 @@
   pkgs,
   ...
 }: let
-  domain = config.my.host.tsName;
+  # The certificate's name (lib/tailnet.nix); nginx still binds the tailnet address.
+  domain = (import ../../lib/tailnet.nix).httpsName config.networking.hostName;
+  inherit (config.my.host) tsName;
   upstream = "http://${config.services.cliproxy.bindAddress}:${toString config.services.cliproxy.port}";
   orderUnit = "acme-order-renew-${domain}.service";
   verifyCertificate = pkgs.writeShellScript "cliproxy-https-certificate-ready" ''
@@ -19,7 +21,7 @@
 in {
   assertions = [
     {
-      assertion = config.services.cliproxy.enable && config.services.cliproxy.bindAddress == domain;
+      assertion = config.services.cliproxy.enable && config.services.cliproxy.bindAddress == tsName;
       message = "CLIProxy HTTPS requires its HTTP upstream on this host's Tailscale address.";
     }
   ];
@@ -59,7 +61,7 @@ in {
       onlySSL = true;
       listen = [
         {
-          addr = domain;
+          addr = tsName;
           port = 443;
           ssl = true;
         }

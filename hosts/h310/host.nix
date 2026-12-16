@@ -4,7 +4,7 @@
     kind = "nixos";
     inChina = true;
     roles = ["server"];
-    tsName = "h310.inner.imdomestic.com";
+    tsName = "h310.tail57be15.ts.net";
     # h310 只有 tsName,没有 wireguard 地址,keyscan 走 tailnet。它的 22 端口是
     # Tailscale SSH 接的(banner 是 SSH-2.0-Tailscale),但透传出来的就是本机
     # /etc/ssh/ssh_host_ed25519_key —— 已和机器上那份逐字比对过。换台机器扫之前

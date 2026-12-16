@@ -212,7 +212,7 @@ in {
           # entry. Flash and Hydrogen watched a clip's picture and sound there
           # (2026-11-30).
           agy-completions = {
-            base_url = "https://${agyPlacement.tsName}/agy/v1";
+            base_url = "https://${agyPlacement.httpsName}/agy/v1";
             protocol = "chat";
             api_key_file = secret "agy-completions-api-key";
             stream_idle_timeout_secs = 240;
@@ -324,7 +324,7 @@ in {
           taipan = {
             # Through gizmo: tank ↔ taipan has no path but DERP
             # (docs/incidents.md#gizmo-peer-relay).
-            base_url = "http://gizmo.inner.imdomestic.com:8100/v1";
+            base_url = "http://gizmo:8100/v1";
             protocol = "chat";
             api_key_file = secret "taipan-api-key";
             models = {
@@ -337,7 +337,7 @@ in {
           # Not here, as of 2026-10-29: grok-4.5 (its relay answers 403
           # "Task APIs are private during staging deployment").
           h610 = {
-            base_url = "http://h610.inner.imdomestic.com:11435/v1";
+            base_url = "http://h610:11435/v1";
             protocol = "chat";
             # llama.cpp's --ctx-size in hosts/h610/qwen35-sycl.nix.
             models."qwen3.5-4b-q4_k_m" = {

@@ -4,7 +4,7 @@
     kind = "nixos";
     inChina = true;
     roles = ["server" "router"];
-    tsName = "r2s.inner.imdomestic.com";
+    tsName = "r2s.tail57be15.ts.net";
     ageKey = "age1gf9jpsr9zr2myn780m8emtk5qzfz87jqdlrju744cvmj3v02nqpsdkkueh";
     lanRoutes = ["192.168.4.0/24"];
     maxTier = "interactive";

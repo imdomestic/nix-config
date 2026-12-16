@@ -1,7 +1,9 @@
 # Tailscale names
 
-The managed fleet uses `tsName = "<node>.inner.imdomestic.com"` in each host
-registry entry. `flake/_lib/host-facts.nix` forwards it as `config.my.host.tsName` to all
+The managed fleet uses `tsName = "<node>.tail57be15.ts.net"` (the official
+tailnet's MagicDNS name) in each host registry entry; hand-written plain-HTTP
+addresses use the bare host name, and names with a certificate stay on
+`<node>.inner.imdomestic.com` (`docs/decisions.md#official-tailscale`). `flake/_lib/host-facts.nix` forwards it as `config.my.host.tsName` to all
 four evaluators. A non-null name enables the existing deployment, telemetry and
 Tailscale defaults. No allocated Tailscale IP is required in this inventory.
 Do not assume the registry name equals the actual MagicDNS name: verify the

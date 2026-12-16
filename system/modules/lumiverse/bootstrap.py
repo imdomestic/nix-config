@@ -24,9 +24,9 @@ MARKER = "nixLumiverseBootstrapId"
 BASE_URLS = {
     "http://127.0.0.1:8002/cliproxy/v1",
     "http://127.0.0.1:8002/bonsai/v1",
-    "http://taipan.inner.imdomestic.com:8000/v1",
-    "http://h610.inner.imdomestic.com:11435/v1",
-    "http://tank.inner.imdomestic.com:11434/v1",
+    "http://taipan.tail57be15.ts.net:8000/v1",
+    "http://h610.tail57be15.ts.net:11435/v1",
+    "http://tank.tail57be15.ts.net:11434/v1",
 }
 
 

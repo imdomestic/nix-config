@@ -61,8 +61,8 @@ in {
       # WSL autoProxy otherwise sends private fleet endpoints through the Windows proxy (502).
       postBuild = ''
         wrapProgram "$out/bin/pi" \
-          --run 'export NO_PROXY="''${NO_PROXY:+$NO_PROXY,}localhost,127.0.0.1,::1,.inner.imdomestic.com"' \
-          --run 'export no_proxy="''${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1,.inner.imdomestic.com"'
+          --run 'export NO_PROXY="''${NO_PROXY:+$NO_PROXY,}localhost,127.0.0.1,::1,.inner.imdomestic.com,.tail57be15.ts.net,taipan"' \
+          --run 'export no_proxy="''${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1,.inner.imdomestic.com,.tail57be15.ts.net,taipan"'
       '';
     })
   ];
@@ -86,7 +86,7 @@ in {
       {
         ninfer = {
           name = "NInfer";
-          baseUrl = "http://taipan.inner.imdomestic.com:8000/v1";
+          baseUrl = "http://taipan:8000/v1";
           api = "openai-completions";
           apiKey = "ninfer";
           compat = {

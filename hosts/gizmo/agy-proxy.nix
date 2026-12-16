@@ -18,7 +18,7 @@ in {
   sops.secrets."agy-proxy/oauth_client".restartUnits = ["agy-proxy.service"];
 
   # Native OAuth/control endpoints stay private; see docs/agy-proxy.md.
-  services.nginx.virtualHosts.${config.my.host.tsName}.locations = {
+  services.nginx.virtualHosts.${(import ../../lib/tailnet.nix).httpsName config.networking.hostName}.locations = {
     "^~ /agy/v1beta/" = {
       proxyPass = "http://127.0.0.1:${toString cfg.port}/v1beta/";
       extraConfig = ''

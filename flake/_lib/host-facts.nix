@@ -60,7 +60,7 @@
   tsName = lib.mkOption {
     type = lib.types.nullOr (lib.types.strMatching "[a-z0-9-]+([.][a-z0-9-]+)+");
     default = null;
-    example = "h610.inner.imdomestic.com";
+    example = "h610.tail57be15.ts.net";
     description = ''
       Fully qualified MagicDNS name. A non-null name opts this host into
       Tailscale, deployment and telemetry. Connections use this name; listeners

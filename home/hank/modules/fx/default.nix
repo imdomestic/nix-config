@@ -12,8 +12,8 @@
   cliproxy = import ../../../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
   codex62 = import ../../../../lib/codex-6.2.nix;
   gptLevels = import ../pi/gpt-levels.nix {inherit lib;};
-  cliproxyHttps = "https://${config.my.fleet.placements.cliproxy.tsName}/v1";
-  ninferHttps = "https://${config.my.fleet.placements.qwen-ninfer.tsName}/v1";
+  cliproxyHttps = "https://${config.my.fleet.placements.cliproxy.httpsName}/v1";
+  ninferHttps = "https://${config.my.fleet.placements.qwen-ninfer.httpsName}/v1";
 
   fx = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.fx;
   # fx 的 key 只能来自环境变量;启动时从 sops 读,已设的不覆盖。

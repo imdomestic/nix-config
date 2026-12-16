@@ -29,7 +29,7 @@ assert llm['default'] == {'model': 'agy-completions/gemini-3.8-flash-tiered', 'e
 assert llm['job'] == {'model': 'taipan/qwen4-35b-a3b', 'effort': 'high'}
 job_provider, job_model = llm['job']['model'].split('/', 1)
 assert llm['providers'][job_provider]['protocol'] == 'chat'
-assert llm['providers'][job_provider]['base_url'] == 'http://taipan.inner.imdomestic.com:8000/v1'
+assert llm['providers'][job_provider]['base_url'] == 'http://taipan:8000/v1'
 assert llm['providers'][job_provider]['api_key_file'] == '/run/secrets/maxx/taipan-api-key'
 assert job_model in llm['providers'][job_provider]['models']
 # Gemini is agy-proxy's alone (docs/agy-proxy.md).

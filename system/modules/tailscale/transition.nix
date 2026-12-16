@@ -1,7 +1,8 @@
-# While the fleet moves from headscale to the official tailnet: both names of
-# every server in /etc/hosts, the registry's tsName first (what a reverse lookup
-# answers, which PostgreSQL's HBA compares), and `tailscale-migrate` to move
-# this node across with a way back. docs/decisions.md#official-tailscale.
+# While the fleet moves from headscale to the official tailnet: every server's
+# names in /etc/hosts (the registry's tsName first, what a reverse lookup
+# answers; then the other tailnet's name and the bare host name), and
+# `tailscale-migrate` to move this node across with a way back.
+# docs/decisions.md#official-tailscale.
 {
   config,
   lib,
@@ -12,12 +13,11 @@
   tailnet = import ../../../lib/tailnet.nix;
   inherit (config.my.fleet) hosts;
   # The name a server's tsName is not, on the other tailnet's domain.
-  alias = tsName: let
-    short = builtins.head (lib.splitString "." tsName);
-  in
+  short = tsName: builtins.head (lib.splitString "." tsName);
+  alias = tsName:
     if lib.hasSuffix ".${tailnet.domain}" tsName
-    then "${short}.${tailnet.legacyDomain}"
-    else "${short}.${tailnet.domain}";
+    then "${short tsName}.${tailnet.legacyDomain}"
+    else "${short tsName}.${tailnet.domain}";
   present = lib.filterAttrs (n: _: (hosts.${n}.tsName or null) != null) tailnet.transitionAddresses;
   server = config.my.host.tsName != null;
 
@@ -92,7 +92,7 @@
 in {
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      networking.hosts = lib.mapAttrs' (n: ip: lib.nameValuePair ip [hosts.${n}.tsName (alias hosts.${n}.tsName)]) present;
+      networking.hosts = lib.mapAttrs' (n: ip: lib.nameValuePair ip [hosts.${n}.tsName (alias hosts.${n}.tsName) (short hosts.${n}.tsName)]) present;
     }
     (lib.mkIf server {
       sops.secrets.tailscale_server_authkey = {

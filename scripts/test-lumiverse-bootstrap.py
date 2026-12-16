@@ -148,7 +148,7 @@ class BootstrapTests(unittest.TestCase):
                 {"id": "bonsai", "name": "Bonsai Hikari", "provider": "custom",
                  "baseUrl": "http://127.0.0.1:8002/bonsai/v1", "defaultModel": "fixture-hikari"},
                 {"id": "qwen", "name": "Qwen (offline)", "provider": "custom",
-                 "baseUrl": "http://taipan.inner.imdomestic.com:8000/v1", "defaultModel": "fixture-qwen"},
+                 "baseUrl": "http://taipan.tail57be15.ts.net:8000/v1", "defaultModel": "fixture-qwen"},
             ],
         }
 

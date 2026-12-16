@@ -3,7 +3,7 @@
     system = "x86_64-linux";
     kind = "nixos";
     roles = ["server" "gpu-compute" "desktop" "gui"];
-    tsName = "taipan.inner.imdomestic.com";
+    tsName = "taipan.tail57be15.ts.net";
     ageKey = "age1qpgrpyp6swk2a2hystwaryaulrvyrtjecmzzjlnjawsn50ckg3fqj8rsaf";
     gpuMonitoring = {
       enable = true;

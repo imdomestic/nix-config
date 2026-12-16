@@ -6,10 +6,12 @@
   pkgs,
   ...
 }: let
-  domain = config.my.host.tsName;
+  # The certificate's name (lib/tailnet.nix); nginx still binds the tailnet address.
+  domain = (import ../../lib/tailnet.nix).httpsName config.networking.hostName;
+  inherit (config.my.host) tsName;
   cfg = config.services.llamaSwapGateway;
   # The gateway binds the tailnet IPv4 address only, which is what the name resolves to here.
-  upstream = "http://${domain}:${toString cfg.port}";
+  upstream = "http://${tsName}:${toString cfg.port}";
   orderUnit = "acme-order-renew-${domain}.service";
   verifyCertificate = pkgs.writeShellScript "ninfer-https-certificate-ready" ''
     set -eu
@@ -69,7 +71,7 @@ in {
       onlySSL = true;
       listen = [
         {
-          addr = domain;
+          addr = tsName;
           port = 443;
           ssl = true;
         }

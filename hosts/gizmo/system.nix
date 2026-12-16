@@ -143,7 +143,7 @@ in {
   services.journald.upload = {
     enable = true;
     settings.Upload = {
-      URL = "http://tank.inner.imdomestic.com:19532";
+      URL = "http://tank:19532";
       NetworkTimeoutSec = "30s";
     };
   };

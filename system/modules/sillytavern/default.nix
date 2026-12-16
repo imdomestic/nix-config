@@ -344,7 +344,7 @@ in {
           };
           # Gemini, on agy-proxy's Chat entry (docs/agy-proxy.md).
           "^~ /agy/v1/" = {
-            proxyPass = "https://${placements.agy-proxy.tsName}/agy/v1/";
+            proxyPass = "https://${placements.agy-proxy.httpsName}/agy/v1/";
             extraConfig = ''
               include ${config.sops.templates."sillytavern-agy-header".path};
               proxy_ssl_server_name on;

@@ -31,7 +31,7 @@ class Mount:
             return False
         url = urlsplit("smb:" + self.source)
         return (
-            url.hostname in {server, f"{server}.inner.imdomestic.com"}
+            url.hostname in {server, f"{server}.inner.imdomestic.com", f"{server}.tail57be15.ts.net"}
             and unquote(url.path) == f"/{share}"
             and unquote(url.username or "") == "linwhite"
         )

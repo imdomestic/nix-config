@@ -69,7 +69,7 @@ others. The only home file every account loads is `flake/_lib/home-base.nix`.
     system = "x86_64-linux";
     kind = "nixos";                 # nixos | darwin | home
     roles = ["server" "desktop" "gui"]; # the one knob for what the machine is
-    tsName = "example.inner.imdomestic.com"; # opts into tailscale, deploy, telemetry
+    tsName = "example.tail57be15.ts.net"; # opts into tailscale, deploy, telemetry
     sshUser = "root";
     inChina = true;                 # SJTU mirror first; off by default
     ageKey = "age1…";               # the host's sops key (ssh host key via ssh-to-age)
@@ -196,10 +196,11 @@ Every new file has to be `git add`ed before Nix sees it — an untracked
    import `../../system/modules/fleet-node.nix` in `host.nix` to enable
    Tailscale, node telemetry, and Rex login server (and
    `../../system/modules/home-sync.nix` if it should sync homes from main).
-   The first login to headscale is done once on the machine; CI picks it up
+   The first login (`tailscale login` with the `tag:server` key in
+   `secrets/clients/tailscale.yaml`) is done once on the machine; CI picks it up
    from `ciMatrix` on its own.
-3. Too small to build: `buildOn`. A LAN behind it: `lanRoutes` (headscale's
-   policy approves it from the registry).
+3. Too small to build: `buildOn`. A LAN behind it: `lanRoutes` (the tailnet
+   policy, `flake/tailscale-policy.nix`, approves it from the registry).
 4. Secrets: `ssh-keyscan -t ed25519 <host> | ssh-to-age` into `ageKey`,
    `just sops-config`, then create `secrets/hosts/<name>.yaml`.
 5. First activation on the machine itself (`nixos-rebuild switch --flake
@@ -208,7 +209,7 @@ Every new file has to be `git add`ed before Nix sees it — an untracked
 **Retire a machine.** Delete `hosts/<name>/` and `secrets/hosts/<name>.yaml`,
 run `just sops-config`, then `sops updatekeys` on every file it could read
 (`sops rotate` to really revoke: old ciphertexts in git history still open
-with its key). Remove the node from headscale. If the reason is not obvious,
+with its key). Remove the node from the tailnet. If the reason is not obvious,
 add a `docs/decisions.md` entry.
 
 **Add or change an account.** An existing account on another machine is
@@ -471,7 +472,7 @@ ssh hank@<构建机> \
 ## Deploys
 
 Servers and routers are deployed with deploy-rs using the MagicDNS names in
-`tsName`. The initiator must resolve `*.inner.imdomestic.com`; see
+`tsName`. The initiator must be on the official tailnet to resolve them; see
 `docs/services/tailscale-names.md`. `autoRollback` and `magicRollback` are enabled.
 Targets are every NixOS host with a `tsName`; list them from the flake instead
 of trusting a hand-written list:

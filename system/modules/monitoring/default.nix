@@ -144,7 +144,7 @@ in {
     webhookUrl = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "http://h610.inner.imdomestic.com:9722/alert";
+      example = "http://h610:9722/alert";
       description = ''
         告警投递的去处。**null 时告警只进 Alertmanager 界面,不往外发。**
 

@@ -106,7 +106,7 @@ in {
     lib.mapAttrs (name: m: {
       inherit image;
       autoStart = false;
-      environment.NO_PROXY = "127.0.0.1,localhost,.inner.imdomestic.com";
+      environment.NO_PROXY = "127.0.0.1,localhost,.inner.imdomestic.com,.tail57be15.ts.net";
       volumes = [
         "${m.stateDirectory}/models:/models:ro"
         "${m.stateDirectory}/logs:/logs"

@@ -39,6 +39,8 @@ in {
     in {
       inherit (p) host port;
       inherit (host) tsName;
+      # Where the service has a certificate: its own name, not the MagicDNS one.
+      httpsName = (import ../../lib/tailnet.nix).httpsName p.host;
     })
     config.placements;
 }

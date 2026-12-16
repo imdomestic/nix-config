@@ -186,7 +186,7 @@ in {
         npm = "@ai-sdk/google";
         name = "agy (${config.my.fleet.placements.agy-proxy.host})";
         options = {
-          baseURL = "https://${config.my.fleet.placements.agy-proxy.tsName}/agy/v1beta";
+          baseURL = "https://${config.my.fleet.placements.agy-proxy.httpsName}/agy/v1beta";
           apiKey = "{file:${config.sops.secrets."agy-proxy/api_key".path}}";
         };
         models =
@@ -208,7 +208,7 @@ in {
       provider.ninfer = {
         npm = "@ai-sdk/openai-compatible";
         name = "NInfer";
-        options.baseURL = "http://taipan.inner.imdomestic.com:8000/v1";
+        options.baseURL = "http://taipan:8000/v1";
         models = {
           "qwen4-35b-a3b" = {
             name = "qwen4-35b-a3b";
