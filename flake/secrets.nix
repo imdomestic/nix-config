@@ -56,6 +56,9 @@
       # tank 集群的 cluster-admin token,只给 hank 自己的机器(home/hank/modules/kube)。
       (rule "secrets/clients/kube-tank\\.yaml$" (keysOf "hank"))
       (rule "secrets/clients/hysteria-gizmo\\.yaml$" (admins ++ map host ["gizmo" "r6s" "h610"]))
+      # tag:server auth key for joining the official tailnet: every keyed host, including
+      # the ones other admins run, since each joins on its own.
+      (rule "secrets/clients/tailscale\\.yaml$" (admins ++ map host keyed))
     ]
     ++ map (n: rule "secrets/hosts/${lib.escapeRegex n}\\.yaml$" (readersOf n)) keyed
     ++ [
