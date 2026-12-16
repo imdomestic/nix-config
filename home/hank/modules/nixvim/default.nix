@@ -1488,9 +1488,11 @@ in {
         ];
       };
 
-      markview = {
+      # 不用 markview:开着 wrap 时它碰到宽表格直接不画,render-markdown 会在
+      # 单元格里折行把表塞进窗口(pipe_table.wrap,默认开)。
+      render-markdown = {
         enable = true;
-        lazyLoad.settings.ft = ["markdown" "md"];
+        lazyLoad.settings.ft = "markdown";
       };
 
       todo-comments = {

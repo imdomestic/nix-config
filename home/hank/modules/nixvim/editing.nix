@@ -31,7 +31,7 @@ in {
       # grammar 还会被它留在 store 里。非 dev 的终端 nvim 在 default.nix 里再收窄。
       # 没有的:jsonc(json 兼管)、lean(lean.nvim 走 LSP 语义高亮)。
       grammarPackages = lib.mkDefault (with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
-        # nvim 自身和插件(noice / markview)要的
+        # nvim 自身和插件(noice / render-markdown)要的
         c
         lua
         luadoc
