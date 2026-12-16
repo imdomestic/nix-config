@@ -1,6 +1,7 @@
 {
   users.hank = {
     tier = "dev";
+    tailscaleLogins = ["hankchogan@gmail.com"];
     # sops key 所在的机器不在 registry 里。
     ageKeys = {
       "1" = "age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat";
