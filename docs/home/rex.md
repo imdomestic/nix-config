@@ -203,8 +203,10 @@ It listens on `tailnet://:7297` (opened on `tailscale0`), asks the host's
 tailscaled who each caller is, and starts or reuses a Rex server for the
 matching operating system account, as that account. Every account in the
 host's registry entry is listed in `/etc/rex/accounts.jsonc`, reachable only
-by the headscale login of the same name (`tailscale:<account>@imdomestic.com`),
-which is also that login's default account. Each person therefore sees only
+by the headscale login of the same name (`tailscale:<account>@imdomestic.com`)
+and by the account's logins on the official tailnet
+(`users.<account>.tailscaleLogins` in `home/<account>/user.nix`); each is
+also that login's default account. Each person therefore sees only
 their own sessions, without naming an account:
 `http://tank.inner.imdomestic.com:7297`. A login with no account of its name
 on the host, such as `max`, is refused. Giving someone access to another host

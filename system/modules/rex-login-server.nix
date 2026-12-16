@@ -4,8 +4,11 @@
   lib,
   ...
 }: let
-  # Headscale names each person <account>@imdomestic.com.
-  login = account: "tailscale:${account}@imdomestic.com";
+  # Headscale names each person <account>@imdomestic.com; the official tailnet
+  # by their own login, from the account table (`users.<account>.tailscaleLogins`).
+  logins = account:
+    map (l: "tailscale:${l}")
+    (["${account}@imdomestic.com"] ++ (config.my.host.users.${account}.tailscaleLogins or []));
   accounts = config.my.host.usernames;
 in {
   imports = [inputs.rex.nixosModules.default];
@@ -21,8 +24,8 @@ in {
 
   services.rex.loginServer = {
     enable = true;
-    accounts = lib.genAttrs accounts (account: {principals = [(login account)];});
-    defaults = lib.listToAttrs (map (account: lib.nameValuePair (login account) account) accounts);
+    accounts = lib.genAttrs accounts (account: {principals = logins account;});
+    defaults = lib.listToAttrs (lib.concatMap (account: map (p: lib.nameValuePair p account) (logins account)) accounts);
     extraListen = ["tailnet://:7297"];
   };
 

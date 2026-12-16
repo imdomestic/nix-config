@@ -33,6 +33,16 @@ in {
             account instead, root included.
           '';
         };
+        tailscaleLogins = mkOption {
+          type = types.listOf types.str;
+          default = [];
+          example = ["someone@example.com"];
+          description = ''
+            This person's logins on the official Tailscale tailnet. Headscale's
+            `<account>@imdomestic.com` is implied; the Rex login server admits
+            these as well, as this account.
+          '';
+        };
         ageKeys = mkOption {
           type = types.attrsOf (types.strMatching "age1[0-9a-z]{58}");
           default = {};

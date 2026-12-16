@@ -20,12 +20,16 @@ in
     {
       my.host = {
         inherit (h) name system kind roles inChina operators tsName lanRoutes gpuMonitoring usernames;
-        # The account table's ssh keys travel with each account
-        # (system/modules/users.nix turns them into authorized keys).
+        # The account table's ssh keys and tailnet logins travel with each account
+        # (system/modules/users.nix turns the keys into authorized keys,
+        # rex-login-server.nix admits the logins).
         users = lib.mapAttrs (a: acct: let
           keys = config.users.${a}.sshKeys or [];
+          logins = config.users.${a}.tailscaleLogins or [];
         in
-          acct // lib.optionalAttrs (keys != []) {sshKeys = keys;})
+          acct
+          // lib.optionalAttrs (keys != []) {sshKeys = keys;}
+          // lib.optionalAttrs (logins != []) {tailscaleLogins = logins;})
         h.users;
       };
       my.fleet = fleet;
