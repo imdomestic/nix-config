@@ -1,10 +1,10 @@
 # Hank 的 VS Code / Neovim 配置
 
-入口在 `home/hank/modules/nixvim/`：
+入口在独立仓库 `github:HCHogan/nvim`（通过 flake input `inputs.nvim` 引入）：
 
-- `default.nix`：终端 Neovim。
-- `editing.nix`：两边共享的 leader、搜索习惯、surround、Flash 和 Tree-sitter 文本对象。
-- `vscode.nix`：独立 nixvim 包，只加载共享编辑功能，并把 IDE 操作交给 VS Code。
+- `packages.<system>.default`：终端 Neovim（加载 `lua/core/` 和 `lua/terminal/`）。
+- `lua/core/`：两边共享的 leader、搜索习惯、surround、Flash 和 Tree-sitter 文本对象。
+- `packages.<system>.vscode`：独立精简包，只加载 `lua/core/` 和 `lua/vscode/`，把 IDE 操作交给 VS Code。
 - `snippets/`：Rust `cp` / `cpi` 模板，两边复用。
 
 Home Manager 接线在 `home/hank/modules/vscode/`，目前只在 praxic 的 hank home
@@ -32,8 +32,8 @@ GUI 中手动设置的字体和字号仍优先。
 - 想把 GUI 试出的设置带到其他机器时，需要手动把它整理进仓库；不会自动写回 Nix。
 - 若自己覆盖了 Neovim 可执行文件路径，该覆盖同样优先；重置这一项才能重新使用
   仓库生成的轻量包。不要把临时 `/nix/store` 路径抄进用户设置。
-- Lua 内的 leader 映射仍在 `hank/vscode.nix` 修改。GUI Keyboard Shortcuts
-  管理的是 VS Code 收到的按键，不会编辑 nixvim 的映射表。
+- Lua 内的 leader 映射在 `github:HCHogan/nvim` 的 `lua/vscode/init.lua` 修改。GUI Keyboard Shortcuts
+  管理的是 VS Code 收到的按键，不会编辑 Neovim 的映射表。
 
 依据：[VS Code configurationDefaults](https://code.visualstudio.com/api/references/contribution-points#contributes.configurationDefaults)
 和 [键盘规则优先级](https://code.visualstudio.com/docs/configure/keybindings#_keyboard-rules)。

@@ -114,9 +114,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    defaulx = {
-      url = "github:HCHogan/defaulx";
-      inputs.nixpkgs.follows = "nixpkgs";
+    nvim = {
+      url = "github:HCHogan/nvim";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
     # Max, the Rust rewrite, on tank as maxx.

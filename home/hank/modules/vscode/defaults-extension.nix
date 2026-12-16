@@ -4,6 +4,7 @@
   vscode-utils,
   writeText,
   neovim,
+  rustSnippets,
   editorFont,
 }: let
   platform =
@@ -92,7 +93,7 @@ in
       runHook preInstall
       mkdir -p "$out/$installPrefix/snippets"
       cp ${writeText "nixvim-defaults-package.json" (builtins.toJSON manifest)} "$out/$installPrefix/package.json"
-      cp ${../nixvim/snippets/rust.json} "$out/$installPrefix/snippets/rust.json"
+      cp ${rustSnippets} "$out/$installPrefix/snippets/rust.json"
       runHook postInstall
     '';
     passthru = {inherit neovim manifest;};

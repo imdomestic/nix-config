@@ -257,20 +257,20 @@ Home Manager module options** (`programs.*`, `services.*`, etc.).
 - Only fall back to raw files for assets that are genuinely not configuration
   (scripts, wallpapers, snippets), e.g. `home/hank/modules/claude-code/statusline.sh`.
 
-### Neovim: nixvim only
+### Neovim: nixvim in-repo (Hank uses external flake)
 
-Neovim is configured with **nixvim** (flake input, pinned to the `nixos-26.11`
-branch). Each account's nixvim lives in its own directory:
-`home/hank/modules/nixvim/` is Hank's terminal baseline (`default.nix`),
-with `vscode.nix` for VS Code and `editing.nix` shared by both.
-`home/{kenneth,linwhite}/modules/nixvim/` are independent copies (forked
-from hank's on 2026-10-06): each has its own `base.nix`, `editing.nix`,
-`options.nix` and `snippets/`, plus `default.nix` with that account's
-overrides. A change in one does not reach the others.
+Hank's Neovim configuration lives in its own standalone flake
+(`inputs.nvim`, `github:HCHogan/nvim`, pure Lua + `wrapNeovimUnstable` on
+Neovim 0.13) and is consumed here as `packages.<system>.{default,vscode}`.
 
-- **Never copy `.lua` files or a whole `nvim/` directory into the repo.**
-- Declare plugins via `plugins.*`, options via `opts`/`globals`, keymaps via
-  `keymaps` — all in Nix.
+Other accounts' in-repo Neovim configs use **nixvim** (flake input, pinned to
+the `nixos-26.11` branch). `home/{kenneth,linwhite,fendada}/modules/nixvim/`
+are independent copies: each has its own modules and overrides, and a change in
+one does not reach the others.
+
+- **Never copy `.lua` files or a whole `nvim/` directory into this repo.**
+- For in-repo nixvim accounts, declare plugins via `plugins.*`, options via
+  `opts`/`globals`, keymaps via `keymaps` — all in Nix.
 - Inline Lua is acceptable only for small glue that nixvim cannot express,
   via `extraConfigLua` or `plugins.<name>.settings.*.__raw`; keep it minimal.
 

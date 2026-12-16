@@ -5,12 +5,10 @@
   config,
   ...
 }: let
-  neovim = inputs.nixvim.legacyPackages.${pkgs.stdenv.hostPlatform.system}.makeNixvimWithModule {
-    inherit pkgs;
-    module = ../nixvim/vscode.nix;
-  };
+  neovim = inputs.nvim.packages.${pkgs.stdenv.hostPlatform.system}.vscode;
   defaultsExtension = pkgs.callPackage ./defaults-extension.nix {
     inherit neovim;
+    rustSnippets = "${inputs.nvim}/snippets/rust.json";
     editorFont = {
       family = lib.concatMapStringsSep ", " builtins.toJSON (lib.toList config.programs.ghostty.settings.font-family);
       size = lib.last (lib.toList config.programs.ghostty.settings.font-size);

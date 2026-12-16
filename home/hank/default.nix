@@ -25,14 +25,15 @@
   '';
 in {
   imports = [
-    # 精简版 nixvim(nix 支持常开);dev.nix 会把 my.nixvim.dev.enable 打开
-    ./modules/nixvim/default.nix
     ./modules/vscode
     ./modules/ghostty/neovide-cursor.nix
     ./modules/yazi
     ./modules/fzf.nix
     ./modules/helix
   ];
+
+  # Replaced by inputs.nvim (github:HCHogan/nvim); profiles/shell.nix enables plain neovim.
+  programs.neovim.enable = lib.mkForce false;
 
   # macOS shader redraw cost: docs/incidents.md#ghostty-shader-vsync.
   my.ghostty.neovideCursor.enable = false;
@@ -756,6 +757,7 @@ in {
   # 会被每台 nix 管的机器写进 shell 环境,ssh 过去自然生效,不用折腾 SendEnv。
   home.sessionVariables =
     {
+      EDITOR = "nvim";
       SNACKS_GHOSTTY = "1";
 
       # KUBECONFIG 在 modules/kube 里,只有导入 dev.nix 的机器有。
@@ -798,6 +800,7 @@ in {
   '';
 
   home.packages = [
+    inputs.nvim.packages.${pkgs.stdenv.hostPlatform.system}.default
     pkgs.zsh-completions
 
     # snacks.image 的转换在 **nvim 所在的机器** 上跑,所以 ssh 过去看图要求远端也有

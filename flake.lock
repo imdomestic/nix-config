@@ -270,26 +270,6 @@
         "type": "github"
       }
     },
-    "defaulx": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792668309,
-        "narHash": "sha256-Di3TMg/XhiXCLK2F7rwfG/umZwcA48DxsfNUp2WrUSE=",
-        "owner": "HCHogan",
-        "repo": "defaulx",
-        "rev": "262027e4e0ded7bbecf1542b6ab7b0ea45e5bb3b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "HCHogan",
-        "repo": "defaulx",
-        "type": "github"
-      }
-    },
     "deploy-rs": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -1594,6 +1574,26 @@
         "type": "github"
       }
     },
+    "nvim": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797441020,
+        "narHash": "sha256-YpLChSZgy24IYqhiZLh+ovY88wHkvvB0TX01Oa9w8Xg=",
+        "owner": "HCHogan",
+        "repo": "nvim",
+        "rev": "455814adc8d4380f575f77ca12eca0f68e9619d7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "HCHogan",
+        "repo": "nvim",
+        "type": "github"
+      }
+    },
     "pre-commit": {
       "inputs": {
         "flake-compat": "flake-compat_3",
@@ -1769,7 +1769,6 @@
       "inputs": {
         "NixVirt": "NixVirt",
         "agy-proxy": "agy-proxy",
-        "defaulx": "defaulx",
         "deploy-rs": "deploy-rs",
         "determinate": "determinate",
         "disko": "disko",
@@ -1790,6 +1789,7 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixvim": "nixvim",
         "nur": "nur",
+        "nvim": "nvim",
         "qq-bot": "qq-bot",
         "rex": "rex",
         "sops-nix": "sops-nix",
