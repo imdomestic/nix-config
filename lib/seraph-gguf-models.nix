@@ -64,10 +64,12 @@
       context = 262144;
       output = 8192;
       # Experts stay in RAM behind a GPU cache, which beats whole layers on the GPU:
-      # docs/incidents.md#seraph-qwen4-gguf. 262K's KV takes the cache down to 3500 MiB,
-      # leaving ~500 MiB with an image: docs/incidents.md#seraph-qwen4-262k.
+      # docs/incidents.md#seraph-qwen4-gguf. A q4_0 KV at 262K leaves the cache 5000 MiB
+      # and ~600 MiB with an image; q4_0 costs no measurable perplexity, and K q8_0 with
+      # V q4_0 prefills half as fast: docs/incidents.md#seraph-qwen4-262k.
       # The image cap keeps a large picture's encode fast and inside that margin.
-      extraArgs = ["--n-cpu-moe" "40" "--moe-cache-mib" "3500" "--image-max-tokens" "2048" "--fit" "off"];
+      kvType = "q4_0";
+      extraArgs = ["--n-cpu-moe" "40" "--moe-cache-mib" "5000" "--image-max-tokens" "2048" "--fit" "off"];
       # Qwen's non-thinking recommendation.
       defaultParams = {
         temperature = 0.7;

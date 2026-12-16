@@ -61,9 +61,9 @@
       "-fa"
       "on"
       "-ctk"
-      "q8_0"
+      (model.kvType or "q8_0")
       "-ctv"
-      "q8_0"
+      (model.kvType or "q8_0")
       "-ngl"
       "99"
       "--jinja"
