@@ -11,6 +11,10 @@ in
       users.users.max = {
         description = "Max fleet operator";
         shell = pkgs.bashInteractive;
+        # One key per chat VM that operates the fleet, for sshd once Tailscale SSH is off.
+        openssh.authorizedKeys.keys = [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKd55uvriIrHnD33HL9p5WSFRtOPRhUZ5DvL6Kxb6YUR maxx@c153734"
+        ];
         home =
           if darwin
           then "/Users/max"
