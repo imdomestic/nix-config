@@ -11,6 +11,22 @@
 
 ---
 
+## 2026-12-17 · 从自建 headscale 换到官方 Tailscale,Tailscale SSH 关掉 {#official-tailscale}
+
+headscale 和它内嵌的 DERP 都在 h610 上,h610 一挂,新设备登不进来、重启过的节点连不上、
+国内两台打不通直连的机器也没了中转。换成官方控制面(tailnet `tail57be15.ts.net`,免费
+Personal 版)把这个单点交出去:5 个真人各用自己的账号登个人设备,服务器打 `tag:server`,
+Max 每个对话 VM 和 gaoji 各一个 tag。
+
+免费版给 6 个用户、50 个 tag 节点,但 Tailscale SSH 只给 5 台主机。舰队里十几台都要互相
+ssh(deploy-rs、tank 往 r6s 的远程构建、maxx 备份、Max 和 gaoji 的运维),所以 Tailscale
+SSH 全部关掉,tailnet 地址上的 22 端口回到 sshd + 密钥:机器之间要连的,在对端放一把只能
+做那件事的密钥(tank 的 root 在 r6s 上只能跑 `nix-daemon --stdio`,在 h610 上只能开 sftp)。
+
+MagicDNS 名字改成 `<host>.tail57be15.ts.net`,自定义子域是 Enterprise 才有。服务器的
+tailnet 地址在官方后台改回原来的 `100.64.0.x`,写死这些地址的配置因此不用动。tokyo 已
+停租,新 policy 里没有它;peer relay 在 gizmo。
+
 ## 2026-12-15 · captive portal 自动登录删掉 {#captive-portal-removed}
 
 `my.captivePortal` 只为 rpi4 那条 iglu hotspot(MikroTik,Vostro/Superloop)写过。

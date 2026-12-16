@@ -14,8 +14,9 @@ Max（maxx，跑在 tank 上）让指定群聊的 VM 用普通 `ssh <host>` 以 
   `docs/design/vm.md` 的 "Tailnets"。
 - `hosts/h610/system.nix`：Headscale 策略里 `max@imdomestic.com` 属于 `group:imdomestic`。
 
-Tailscale SSH 的目标机必须在自己的客户端上开启 SSH；在 tailnet 地址上 22 端口是
-Tailscale SSH，不到 sshd。
+Tailscale SSH 已关（`docs/decisions.md#official-tailscale`）：tailnet 地址上的 22 端口是
+sshd，只收密钥。Max 每个对话 VM 的公钥在 `system/modules/max-operator.nix`，gaoji 的在
+`system/modules/gaoji-operator.nix`。
 
 旧 maxops（Hub、Agent、Executor）已移除；Gaoji 的控制服务和 worker 保留，主机元数据用
 `clusterControl`。

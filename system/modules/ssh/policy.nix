@@ -1,6 +1,6 @@
-# How sshd authenticates, wherever it runs: keys only. On tailnet addresses
-# port 22 belongs to Tailscale SSH (system/modules/tailscale), which never
-# reaches sshd. The fleet's keys (./keys.nix) work for every account.
+# How sshd authenticates, wherever it runs: keys only, tailnet addresses
+# included (Tailscale SSH is off, system/modules/tailscale). The fleet's keys
+# (./keys.nix) work for every account.
 # Imported by system/profiles/base.nix; ./default.nix is what turns sshd on.
 {lib, ...}: {
   environment.etc."ssh/authorized_keys.d/master" = {

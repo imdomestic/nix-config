@@ -68,11 +68,8 @@
   programs.zsh.enable = true;
   programs.nix-index-database.comma.enable = true;
 
-  # WSL 通过 Windows 节点连接，显式启用 Tailscale 与 Tailscale SSH。
-  my.tailscale = {
-    enable = true;
-    ssh = true;
-  };
+  # WSL 通过 Windows 节点连接，显式启用 Tailscale。
+  my.tailscale.enable = true;
 
   services.openssh = {
     enable = true;

@@ -111,8 +111,8 @@
 
       # --- 远程构建会话:谁在用这台机器编东西 ---
       #
-      # tailscale SSH 的包装进程带 --remote-ip=<tailnet 地址>,而每个远程
-      # 构建都是一路 `nix-daemon --stdio`。数 IP 就知道是替谁在干活。
+      # 每个远程构建都是 sshd 起的一路 `nix-daemon --stdio`,它的环境里有
+      # SSH_CONNECTION=<来源地址> ...。数来源地址就知道是替谁在干活。
       declare -A ip_name=()
       while read -r dns name; do
         while read -r ip _; do
@@ -123,22 +123,24 @@
       # 匹配全部用 bash 内置的 case,不调 grep —— grep 不在 runtimeInputs 里,
       # 而 writeShellApplication 会把 PATH 限死;调它会是运行时才暴露的
       # "command not found",shellcheck 也查不出来(见 modules/telemetry/mesh.nix
-      # 里 awk 那次的注释)。
+      # 里 awk 那次的注释)。只认 argv[0] 是 nix-daemon 的进程,不把替它
+      # 跑命令的那层 shell 也算进去。
       declare -A sessions=()
-      while read -r args; do
-        case "$args" in
-          *"--cmd=nix-daemon --stdio"*)
-            case "$args" in
-              *--remote-ip=*)
-                rest="''${args#*--remote-ip=}"
-                ip="''${rest%% *}"
-                key="''${ip_name[$ip]:-$ip}"
-                sessions[$key]=$(( ''${sessions[$key]:-0} + 1 ))
-                ;;
-            esac
-            ;;
-        esac
-      done < <(ps -eo args= 2>/dev/null || true)
+      while read -r pid exe rest; do
+        [ "''${exe##*/}" = nix-daemon ] && [ "$rest" = --stdio ] || continue
+        ip=
+        while IFS= read -r -d "" kv; do
+          case "$kv" in
+            SSH_CONNECTION=*)
+              ip="''${kv#SSH_CONNECTION=}"
+              ip="''${ip%% *}"
+              ;;
+          esac
+        done < "/proc/$pid/environ" 2>/dev/null || true
+        [ -n "$ip" ] || continue
+        key="''${ip_name[$ip]:-$ip}"
+        sessions[$key]=$(( ''${sessions[$key]:-0} + 1 ))
+      done < <(ps -eo pid=,args= 2>/dev/null || true)
 
       {
         echo "# HELP nix_build_running A derivation currently being built on this machine."

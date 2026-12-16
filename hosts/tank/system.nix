@@ -62,6 +62,8 @@
   # aarch64 的构建交给 r6s 原生跑，不在这里用 binfmt 模拟：qemu-user 下要起很多
   # 进程的构建慢 28 倍（docs/decisions.md#flake-updater）。r6s 是网关，内存 7.6 GB，
   # 所以同时只给两个。
+  # tank 的 root 出门用的 ssh 密钥：r6s 的远程构建和 h610 上的 maxx 备份。
+  sops.secrets."ssh/root_ed25519" = {};
   nix.buildMachines = [
     {
       hostName = config.my.fleet.hosts.r6s.tsName;
@@ -70,7 +72,9 @@
       system = "aarch64-linux";
       maxJobs = 2;
       supportedFeatures = ["big-parallel"];
-      # r6s 的 /etc/ssh/ssh_host_ed25519_key.pub；Tailscale SSH 出示的就是它。
+      # tank 的 root 密钥；r6s 只让它跑 nix-daemon（hosts/r6s/system.nix）。
+      sshKey = config.sops.secrets."ssh/root_ed25519".path;
+      # r6s 的 /etc/ssh/ssh_host_ed25519_key.pub。
       publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSU1GTE9ZdEo3Tm5OV1BnYkJuZ0ViamlDeHMvUmNkRlZaQXNHOUhaRWs5Ymggcm9vdEBuaXhvcwo=";
     }
   ];

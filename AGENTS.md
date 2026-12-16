@@ -194,7 +194,7 @@ Every new file has to be `git add`ed before Nix sees it — an untracked
    and, for `nixos` / `darwin`, `system.nix` + `hardware-configuration.nix`.
 2. A `tsName` puts it into `inventory` (monitoring targets) and `deploy.nodes`;
    import `../../system/modules/fleet-node.nix` in `host.nix` to enable
-   Tailscale + Tailscale SSH, node telemetry, and Rex login server (and
+   Tailscale, node telemetry, and Rex login server (and
    `../../system/modules/home-sync.nix` if it should sync homes from main).
    The first login to headscale is done once on the machine; CI picks it up
    from `ciMatrix` on its own.
@@ -658,8 +658,10 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
   or transparent proxying runs. Forwarding is not filtered, so a router's
   firewall does not shield the LAN behind it.
 - **sshd takes keys only** (`system/modules/ssh/policy.nix`, in the base
-  profile; macOS gets the same as an sshd_config.d drop-in). On tailnet
-  addresses port 22 is Tailscale SSH and never reaches sshd.
+  profile; macOS gets the same as an sshd_config.d drop-in), on tailnet
+  addresses too: Tailscale SSH is off (`docs/decisions.md#official-tailscale`).
+  A machine that sshes to another needs a key there, like tank's root
+  (`ssh/root_ed25519` in its sops file).
 - **Determinate hosts** (`praxic`, `aegis`, `kenneth`, `m1elite`) set
   `nix.enable = false`,
   which drops nix-darwin's entire nix module — `nix.settings` and `nix.registry`

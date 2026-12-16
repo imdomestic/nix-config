@@ -371,6 +371,10 @@
   programs.zsh.enable = true;
 
   services.openssh.enable = true;
+  # tank 的 root 把 aarch64 构建交给这里（hosts/tank/system.nix 的 buildMachines），这把密钥只能跑 nix-daemon。
+  users.users.root.openssh.authorizedKeys.keys = [
+    ''command="${config.nix.package}/bin/nix-daemon --stdio",restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMW6dL42vYShcArQhuSlX948wgD7SMS1n72hM0ZGBOfz root@tank''
+  ];
 
   system.stateVersion = "26.05";
 }

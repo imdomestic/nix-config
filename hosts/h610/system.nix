@@ -847,6 +847,10 @@ in {
   xdg.portal.config.common.default = "*";
 
   services.openssh.enable = true;
+  # tank 的 root 往这里推 maxx 的 restic 备份（hosts/tank/maxx-backup.nix），这把密钥只能开 sftp。
+  users.users.root.openssh.authorizedKeys.keys = [
+    ''command="${pkgs.openssh}/libexec/sftp-server",restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMW6dL42vYShcArQhuSlX948wgD7SMS1n72hM0ZGBOfz root@tank''
+  ];
 
   services.headscale = {
     enable = true;

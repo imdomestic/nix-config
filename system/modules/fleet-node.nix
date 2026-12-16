@@ -1,4 +1,4 @@
-# Standard managed-node bundle: Tailscale (with Tailscale SSH), node telemetry,
+# Standard managed-node bundle: Tailscale (ssh goes to sshd), node telemetry,
 # and Rex login server. Managed hosts with a `tsName` list this module
 # explicitly in `hosts/<name>/host.nix` instead of relying on `tsName` to
 # enable host services implicitly.
@@ -19,9 +19,6 @@
     }
   ];
 
-  my.tailscale = {
-    enable = lib.mkDefault true;
-    ssh = lib.mkDefault true;
-  };
+  my.tailscale.enable = lib.mkDefault true;
   my.telemetry.enable = lib.mkDefault true;
 }

@@ -53,10 +53,7 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   my = {
-    tailscale = {
-      enable = true;
-      ssh = true;
-    };
+    tailscale.enable = true;
   };
   system.stateVersion = "26.05";
 }

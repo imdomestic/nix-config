@@ -146,11 +146,8 @@
   };
   services.openssh.enable = true;
   my.fonts.cascadiaItalic = true;
-  # 没有 tsName(不是部署目标),所以显式开启 Tailscale 与 Tailscale SSH。
-  my.tailscale = {
-    enable = true;
-    ssh = true;
-  };
+  # 没有 tsName(不是部署目标),所以显式开启 Tailscale。
+  my.tailscale.enable = true;
 
   # services.ollama = {
   #   enable = true;

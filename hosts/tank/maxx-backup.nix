@@ -10,13 +10,12 @@
   ...
 }: let
   sqlite = "${pkgs.lib.getBin pkgs.sqlite}/bin/sqlite3";
-  # tank's root is h610's root through Tailscale SSH, with no key; a user
-  # of its own on h610 would hold nothing back. tailscaled shows h610's
-  # /etc/ssh/ssh_host_ed25519_key.
+  # tank's root key, which h610 lets open sftp and nothing else
+  # (hosts/h610/system.nix).
   knownHosts = pkgs.writeText "h610-known-hosts" ''
     h610.inner.imdomestic.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH76Na3Lc8mPT2wjG/su5xRaE7OptqY1nlVoRf+yDRPy
   '';
-  sftp = "ssh -o BatchMode=yes -o UserKnownHostsFile=${knownHosts} root@h610.inner.imdomestic.com -s sftp";
+  sftp = "ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ${config.sops.secrets."ssh/root_ed25519".path} -o UserKnownHostsFile=${knownHosts} root@h610.inner.imdomestic.com -s sftp";
   repository = "sftp:root@h610.inner.imdomestic.com:/var/lib/restic/tank-maxx";
   password = config.sops.secrets."maxx/restic-password".path;
 
