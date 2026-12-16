@@ -3,7 +3,7 @@
     system = "x86_64-linux";
     kind = "nixos";
     roles = ["server"];
-    tsName = "seraph.inner.imdomestic.com";
+    tsName = "seraph.tail57be15.ts.net";
     ageKey = "age12z6tru33ag256gs62fufpjkxnjta3mjn5ryv6uvqaukre7yx4g7q37am5f";
 
     modules = [

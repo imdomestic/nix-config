@@ -5,7 +5,8 @@
   ...
 }: let
   cfg = config.my.linwhiteSmb;
-  allowedClients = ["100.64.0.25"] ++ cfg.extraClientAddresses;
+  # aegis: its headscale address, then its official-tailnet one.
+  allowedClients = ["100.64.0.25" "100.120.24.70"] ++ cfg.extraClientAddresses;
   nftAllowedClients =
     if builtins.length allowedClients == 1
     then builtins.head allowedClients

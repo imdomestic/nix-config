@@ -27,6 +27,15 @@ MagicDNS 名字改成 `<host>.tail57be15.ts.net`,自定义子域是 Enterprise �
 tailnet 地址在官方后台改回原来的 `100.64.0.x`,写死这些地址的配置因此不用动。两个 tailnet 并存期间,每台在 `/etc/hosts` 里把服务器的两种名字都指向这个地址(`lib/tailnet.nix` 的 `transitionAddresses`,全部过去后删掉),名字在哪边都解析得一样;每台用 `tailscale-migrate` 换过去,旧 profile 留着,超时不确认就自动切回。policy 从 registry 生成(`flake/tailscale-policy.nix`),推到 main 由 CI 应用。tokyo 已
 停租,新 policy 里没有它;peer relay 在 gizmo。
 
+encore 和 seraph 走在前面:linwhite 用自己的账号手动登进了官方 tailnet(没用
+`tailscale-migrate`,所以还没有 `tag:server`),地址是官方分配的 `100.86.95.108` 和
+`100.90.120.42`,不是 `100.64.0.43` / `.44`。它们的 tsName 已改成官方名字,
+`transitionAddresses` 里暂时填的是这两个现在的地址,encore 的 vex 也从那里取地址;
+SMB 白名单加上了 aegis 和 ruin 的新地址。后台把这两台的地址改回 `100.64.0.43` / `.44`
+之后:把那两行改回去,部署,然后重启这两台。已经绑在当前地址上的服务(rex-login-server、
+samba-smbd、各个 exporter、seraph 的 nginx 和 bonsai 网关、vexd)不会自己跟着换地址,
+地址一变就成了死监听。
+
 ## 2026-12-15 · captive portal 自动登录删掉 {#captive-portal-removed}
 
 `my.captivePortal` 只为 rpi4 那条 iglu hotspot(MikroTik,Vostro/Superloop)写过。

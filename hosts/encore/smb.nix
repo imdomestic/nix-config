@@ -8,7 +8,8 @@
   services.samba.settings.global."server min protocol" = lib.mkForce "SMB2_10";
 
   my.linwhiteSmb = {
-    extraClientAddresses = ["100.64.0.20"];
+    # ruin: its headscale address, then its official-tailnet one.
+    extraClientAddresses = ["100.64.0.20" "100.95.42.63"];
     extraUsers = ["ruin"];
   };
 

@@ -3,6 +3,8 @@
   pkgs,
   ...
 }: let
+  # encore's tailnet address: the transition table's while the fleet moves.
+  tailnetAddress = (import ../../lib/tailnet.nix).transitionAddresses.encore or "100.64.0.43";
   fabric = {
     enabled = true;
     agent = "fabric-26-3";
@@ -48,8 +50,8 @@ in {
     executable = "/nix/var/nix/profiles/vex/bin/vexd";
     dns = {
       enable = true;
-      listenAddresses = ["100.64.0.43" "10.1.2.137"];
-      answerAddress = "100.64.0.43";
+      listenAddresses = [tailnetAddress "10.1.2.137"];
+      answerAddress = tailnetAddress;
     };
     firewallInterfaces = ["tailscale0" "wlo1"];
     settings = {
@@ -58,7 +60,7 @@ in {
         listen = [];
         listeners = [
           {
-            address = "100.64.0.43:8790";
+            address = "${tailnetAddress}:8790";
             tls = true;
             scope = "public";
           }
