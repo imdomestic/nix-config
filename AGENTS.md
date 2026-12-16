@@ -589,7 +589,8 @@ change to tank), only when someone in the chat asks for it:
 
 Max operates these targets through ordinary SSH as the full-sudo `max` account,
 using its own Tailscale client. The bot (maxx) runs on `tank`; Max joins the tailnet
-itself from a chat's VM, and its node is let in with `headscale nodes register` on h610.
+itself from a chat's VM, logged in with a `tag:max` auth key; the tailnet policy lets
+that tag reach the servers and nothing else.
 Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operations.md`.
 
 ## CI
