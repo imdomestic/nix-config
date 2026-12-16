@@ -62,6 +62,8 @@
       # tag:server auth key for joining the official tailnet: every keyed host, including
       # the ones other admins run, since each joins on its own.
       (rule "secrets/clients/tailscale\\.yaml$" (admins ++ map host keyed))
+      # The tailnet's API token administers the whole tailnet: admins only.
+      (rule "secrets/clients/tailscale-api\\.yaml$" admins)
     ]
     ++ map (n: rule "secrets/hosts/${lib.escapeRegex n}\\.yaml$" (readersOf n)) keyed
     ++ [
