@@ -10,8 +10,10 @@
     kind = "headplane";
     tsName = config.my.host.tsName;
   };
+  # resolved, not MagicDNS directly: it also answers from /etc/hosts, where the
+  # move between tailnets keeps both names (system/modules/tailscale/transition.nix).
   services.nginx.resolver = {
-    addresses = ["100.100.100.100"];
+    addresses = ["127.0.0.53"];
     valid = "30s";
     ipv6 = false;
   };

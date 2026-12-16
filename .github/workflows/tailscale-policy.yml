@@ -1,0 +1,30 @@
+# Applies tailscale-policy.json (rendered from flake/tailscale-policy.nix) to the
+# official tailnet: tested on pull requests, applied on main. ci.yml checks the
+# file matches the flake. The OAuth client has only the policy_file scope.
+name: tailscale policy
+
+on:
+  push:
+    branches: [main]
+    paths: [tailscale-policy.json, .github/workflows/tailscale-policy.yml]
+  pull_request:
+    paths: [tailscale-policy.json, .github/workflows/tailscale-policy.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: tailscale-policy
+  cancel-in-progress: false
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tailscale/gitops-acl-action@v1
+        with:
+          # "-": the tailnet the OAuth client belongs to.
+          tailnet: "-"
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          policy-file: tailscale-policy.json
+          action: ${{ github.event_name == 'pull_request' && 'test' || 'apply' }}

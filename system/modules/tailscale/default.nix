@@ -10,7 +10,7 @@
 }: let
   cfg = config.my.tailscale;
 in {
-  imports = [./bind.nix ./guards.nix];
+  imports = [./bind.nix ./guards.nix ./transition.nix];
 
   options.my.tailscale = {
     enable = lib.mkOption {

@@ -1,0 +1,78 @@
+{
+  "autoApprovers": {
+    "exitNode": [
+      "tag:server"
+    ],
+    "routes": {
+      "10.1.2.0/24": [
+        "tag:server"
+      ],
+      "192.168.2.0/24": [
+        "tag:server"
+      ],
+      "192.168.20.0/24": [
+        "tag:server"
+      ],
+      "192.168.22.0/24": [
+        "tag:server"
+      ],
+      "192.168.4.0/24": [
+        "tag:server"
+      ]
+    }
+  },
+  "grants": [
+    {
+      "dst": [
+        "autogroup:member",
+        "tag:server",
+        "10.1.2.0/24",
+        "192.168.4.0/24",
+        "192.168.20.0/24",
+        "192.168.22.0/24",
+        "192.168.2.0/24"
+      ],
+      "ip": [
+        "*"
+      ],
+      "src": [
+        "autogroup:member",
+        "tag:server"
+      ]
+    },
+    {
+      "dst": [
+        "autogroup:internet"
+      ],
+      "ip": [
+        "*"
+      ],
+      "src": [
+        "autogroup:member"
+      ]
+    },
+    {
+      "dst": [
+        "tag:server"
+      ],
+      "ip": [
+        "*"
+      ],
+      "src": [
+        "tag:max",
+        "tag:gaoji"
+      ]
+    }
+  ],
+  "tagOwners": {
+    "tag:gaoji": [
+      "autogroup:admin"
+    ],
+    "tag:max": [
+      "autogroup:admin"
+    ],
+    "tag:server": [
+      "autogroup:admin"
+    ]
+  }
+}

@@ -164,6 +164,15 @@ jobs:
             exit 1
           fi
 
+      # tailscale-policy.json 也是生成的;推到 main 就会被 tailscale-policy.yml 应用。
+      - name: tailscale-policy.json 与 flake/tailscale-policy.nix 一致
+        run: |
+          nix eval --raw .#tailscalePolicy | jq . > /tmp/tailscale-policy.json
+          if ! diff -u tailscale-policy.json /tmp/tailscale-policy.json; then
+            echo "::error::tailscale-policy.json 和 flake/tailscale-policy.nix 生成的不一致,跑 just tailscale-policy"
+            exit 1
+          fi
+
       # 和本地 `just lint` 是同两条命令,版本都跟 flake 的 nixpkgs 走。
       - name: 格式(alejandra)
         run: |

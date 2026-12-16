@@ -78,6 +78,11 @@ check-sops *hosts:
 sops-config:
   nix eval --raw .#sopsConfig > .sops.yaml
 
+# Render the official tailnet's policy from flake/tailscale-policy.nix; pushing it
+# to main applies it (.github/workflows/tailscale-policy.yml)
+tailscale-policy:
+  nix eval --raw .#tailscalePolicy | jq . > tailscale-policy.json
+
 # Cross-check the xray reverse-proxy domains: gizmo is the bridge side, the
 # portals are everyone else, and the reverse-*.hank.internal names have to match
 # exactly. A mismatch is silent — both ends start fine, ports listen, Reality
