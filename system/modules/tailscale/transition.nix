@@ -94,6 +94,12 @@ in {
     {
       networking.hosts = lib.mapAttrs' (n: ip: lib.nameValuePair ip [hosts.${n}.tsName (alias hosts.${n}.tsName) (short hosts.${n}.tsName)]) present;
     }
+    # NixOS maps the host name to 127.0.0.2, ahead of the line above: `tank` on
+    # tank would then miss every service bound to the tailnet address. Deleting
+    # the table brings this back unless the own line stays.
+    (lib.mkIf (present ? ${config.networking.hostName}) {
+      networking.hosts."127.0.0.2" = lib.mkForce [];
+    })
     (lib.mkIf server {
       sops.secrets.tailscale_server_authkey = {
         sopsFile = ../../../secrets/clients/tailscale.yaml;

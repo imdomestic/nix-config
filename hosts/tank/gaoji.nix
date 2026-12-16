@@ -132,7 +132,7 @@ in {
     content = ''
       HOST=${cfg.host}
       PORT=${toString cfg.port}
-      AI_POSTGRES_DSN=postgresql://qq_bot:${config.sops.placeholder."qq_bot/postgres_password"}@tank:55432/qq_bot?target_session_attrs=read-write&connect_timeout=3&sslmode=require
+      AI_POSTGRES_DSN=postgresql://qq_bot:${config.sops.placeholder."qq_bot/postgres_password"}@${config.my.host.tsName}:55432/qq_bot?target_session_attrs=read-write&connect_timeout=3&sslmode=require
       AI_POSTGRES_NODE_NAMES=tank
       AI_POSTGRES_POOL_MAX_SIZE=24
       AI_MEDIA_ROOT=/data/services/gaoji/media
