@@ -9,8 +9,12 @@ in
   lib.mkMerge [
     {
       users.users.gaoji = {
-        description = "gaoji fleet operator (Tailscale SSH from the gaoji-ops node)";
+        description = "gaoji fleet operator (ssh from the gaoji-ops node)";
         shell = pkgs.bashInteractive;
+        # The operations sandbox's key, for sshd once Tailscale SSH is off.
+        openssh.authorizedKeys.keys = [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGZ6Qao37IFEQDMYhOHot6L5FSmYJFNuiyuBYP5qKDvc gaoji@gaoji-sandbox"
+        ];
         home =
           if darwin
           then "/Users/gaoji"

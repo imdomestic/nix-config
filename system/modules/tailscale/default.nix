@@ -19,7 +19,7 @@
 }: let
   cfg = config.my.tailscale;
 in {
-  imports = [./bind.nix ./guards.nix];
+  imports = [./bind.nix ./guards.nix ./transition.nix];
 
   options.my.tailscale = {
     enable = lib.mkOption {
@@ -81,8 +81,7 @@ in {
 
     ssh = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.enable;
-      defaultText = lib.literalExpression "my.tailscale.enable";
+      default = false;
       description = ''
         启用 Tailscale SSH,让机器之间互相 ssh 不需要任何密钥。
 
@@ -116,7 +115,14 @@ in {
       # extraSetFlags 走的是独立的 tailscaled-set.service,跑 `tailscale set`。
       extraSetFlags =
         ["--accept-dns=true"]
-        ++ lib.optionals cfg.ssh ["--ssh"]
+        # 显式写 false:`tailscale set` 只改给出的项,少了 --ssh 不会把开着的关掉(backport of 5b4bcf51)。
+        ++ [
+          (
+            if cfg.ssh
+            then "--ssh"
+            else "--ssh=false"
+          )
+        ]
         ++ lib.optional (cfg.advertiseRoutes != []) "--advertise-routes=${lib.concatStringsSep "," cfg.advertiseRoutes}"
         ++ lib.optional cfg.exitNode "--advertise-exit-node";
     };
