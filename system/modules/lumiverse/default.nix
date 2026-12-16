@@ -7,6 +7,8 @@
   placement = config.my.fleet.placements.lumiverse;
   domain = config.my.host.tsName;
   origin = "http://${domain}:${toString placement.port}";
+  # MagicDNS short name: browsers opened as http://seraph:7861 send this Origin.
+  shortOrigin = "http://${config.my.host.name}:${toString placement.port}";
   port = 7860;
   state = "/var/lib/lumiverse";
   image = "ghcr.io/prolix-oc/lumiverse@sha256:3c6c0a94e3cabbcda04dcab1de3962a11b90440ec22d003e1dc8cb92c00be8f6";
@@ -85,7 +87,7 @@ in {
       OWNER_USERNAME = "linwhite";
       AUTH_BASE_URL = origin;
       TRUST_ANY_ORIGIN = "false";
-      TRUSTED_ORIGINS = "${origin},http://127.0.0.1:${toString port}";
+      TRUSTED_ORIGINS = "${origin},${shortOrigin},http://127.0.0.1:${toString port}";
       TRUSTED_PROXIES = "127.0.0.1/32,::1/128";
       LUMIVERSE_SMART_MONITOR = "false";
       LUMIVERSE_ST_MIGRATE = "false";

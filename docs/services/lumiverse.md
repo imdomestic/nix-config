@@ -5,7 +5,7 @@
 | 应用 | Tailnet 地址 | 登录 |
 | --- | --- | --- |
 | SillyTavern + Charites | http://seraph.inner.imdomestic.com:8000/ | 原来的 HTTP 认证，用户名 `linwhite` |
-| Lumiverse | **http://seraph.inner.imdomestic.com:7861/** | 页内登录，用户名 `linwhite`，独立密码 |
+| Lumiverse | **http://seraph.tail57be15.ts.net:7861/**（或短名 http://seraph:7861/） | 页内登录，用户名 `linwhite`，独立密码 |
 
 Lumiverse 初始密码：
 
@@ -81,7 +81,8 @@ taipan Qwen4 35B-A3B、h610 Qwen3.5 4B、tank Ollama。默认选中本机 Hikari
 
 网络边界：Bun 只监听 `127.0.0.1:7860`；nginx 只监听 Tailnet 地址 `:7861`，
 独立 nftables 守卫进一步限制接口。没有 Funnel、公网或 LAN 入口。保留应用
-原生认证，关闭任意 Origin 信任，仅信任声明的 Origin 与 loopback 反代。
+原生认证，关闭任意 Origin 信任，仅信任 MagicDNS 全名、短名两个 Origin 与 loopback
+反代；用别的地址打开登录页会被 403（“not allowed to sign in … current address”）。
 HTTP 由 Tailnet 隧道加密，但浏览器仍视其为非安全上下文；Push / 麦克风等
 依赖安全上下文的功能不可用。
 
