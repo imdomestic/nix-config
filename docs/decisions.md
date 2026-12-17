@@ -31,7 +31,8 @@ encore 和 seraph 走在前面:linwhite 用自己的账号手动登进了官方 
 `tailscale-migrate`,所以还没有 `tag:server`),地址是官方分配的 `100.86.95.108` 和
 `100.90.120.42`,不是 `100.64.0.43` / `.44`。它们的 tsName 已改成官方名字,
 `transitionAddresses` 里暂时填的是这两个现在的地址,encore 的 vex 也从那里取地址;
-SMB 白名单加上了 aegis 和 ruin 的新地址。12-17 地址改回 `.43` / `.44`,表也改回去了。
+SMB 白名单加上了 aegis 和 ruin 的新地址。12-17 地址改回 `.43` / `.44`,表也改回去了;
+两台也在后台打上了 `tag:server`,关了 key 过期。
 已经绑在旧地址上的服务(rex-login-server、samba-smbd、各个 exporter、seraph 的 nginx 和
 bonsai 网关、vexd)不会自己跟着换地址,所以这两台部署后要重启。
 
