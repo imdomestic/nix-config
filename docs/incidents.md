@@ -4,6 +4,27 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
+
+上游 NInfer 没有 Gemma 4（上游 issue #326 只是提案），只有 iamwavecut 的 fork NInfer-all 支持。
+制品是 HF `WaveCut/Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP-NInfer-all`：HauhauCS 的
+Balanced 去审查版（Q4_K_M，GGUF 块原样搬进去、没有重新量化），带 MTP 草稿头和 vision，
+文件 18,194,646,272 字节，sha256 `ca54b294…`，和模型卡一致。镜像固定在 `cuda13.4-7391f30b8ce9`
+（12-17 的 2026-12-17.2 release；cuda13.4 才有 sm_120a）。作者只在 3090 上量过，引擎自带
+`nvidia-geforce-rtx-5090-d-v2-sm120` 的设备档案。
+
+实测（5090 D v2，驱动 620.73）：4 路 × 131,072、`rk8v4` KV、MTP 2 草稿、vision 常驻显存，
+权重 16.9 GiB、KV 3,980 MiB、workspace 1,485 MiB，启动后剩 390 MiB，15 秒就绪。
+单路 decode 约 414 tok/s，4 路合计 737 tok/s；91,736 token 的 prompt prefill 9.4 s
+（约 9.8K tok/s），埋在第 371 段的信息答对；同一个 prompt 再发一次走前缀复用，53 ms 返回。
+看图正常，开锁原理这类原版会拒的请求直接回答。
+
+KV 选 `rk8v4`：NInfer-all 的文档里 8-bit 格式的困惑度和 F16 一致，decode 只慢不到 4%；
+`nvfp4` 在 3090 上要慢 11–17%（没有 E2M1 指令），困惑度也偏高。没试每路 262K：按 rk8v4 每 token
+约 5 KiB 加共享缓冲估算，4 路要再多约 3 GiB，放不下。
+主机内存方面，前缀镜像默认锁 8 GiB，和 Qwen4 的 8.5 GiB 不会同时出现，因为 llama-swap
+一次只载一个。
+
 ## 2026-12-17 · seraph 的 Qwen4 拉到 262K：专家缓存让出 2.5 GB {#seraph-qwen4-262k}
 
 接 [12-15 那次](#seraph-qwen4-gguf)。为什么不用 NInfer：NInfer 跑 Qwen4-35B-A3B 要求全部权重常驻显存
