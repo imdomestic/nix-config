@@ -43,9 +43,12 @@
     enable = true;
     caskArgs.no_quarantine = true;
     global.brewfile = true;
+    taps = ["teddychan/tap"];
     casks = [
       "moonlight"
       "aldente"
+      # Ice 本体在 macOS 27 上找不到菜单栏图标；ice-2 是为 27 重写的分支。
+      "teddychan/tap/ice-2"
     ];
   };
 
