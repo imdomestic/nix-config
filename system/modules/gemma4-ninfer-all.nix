@@ -9,7 +9,7 @@
 }: let
   model = "gemma4-26b-a4b-uncensored";
   port = 8104;
-  context = 131072;
+  context = 262144;
   stateDirectory = "/var/lib/gemma4";
   artifact = "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP-ninfer-v3.ninfer";
   # cuda13.4 is the build with sm_120a; pinned to the 2026-12-17.2 release's commit.
@@ -21,7 +21,8 @@
     host = "127.0.0.1";
     inherit port;
     max-context = context;
-    max-concurrency = 4;
+    # Two lanes are the most that hold 262K each in rk8v4 with vision on the device.
+    max-concurrency = 2;
     # 8-bit keys and values track F16 perplexity and decode within 4% of it.
     kv-dtype = "rk8v4";
     spec = "mtp";
@@ -102,7 +103,7 @@ in {
 
   services.llama-swap.settings.models.${model} = {
     name = model;
-    description = "Gemma 4 26B-A4B Uncensored (HauhauCS Balanced, Q4_K_M) on NInfer-all, MTP, vision, four lanes";
+    description = "Gemma 4 26B-A4B Uncensored (HauhauCS Balanced, Q4_K_M) on NInfer-all, MTP, vision, two lanes";
     cmd = lib.getExe runner;
     proxy = "http://127.0.0.1:${toString port}";
     checkEndpoint = "/health";
