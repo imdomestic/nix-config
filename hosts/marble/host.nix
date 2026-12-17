@@ -5,7 +5,7 @@
     inChina = true;
     roles = ["server"];
     sshUser = "hank";
-    # tsName = "marble.inner.imdomestic.com";
+    # tsName = "marble.tail57be15.ts.net";
 
     users.hank = {
       extraGroups = ["wheel"];
