@@ -39,6 +39,21 @@ quota/billing project，consumer 适配请求不发该 header。原因和只读�
 Google 以 `TOS_VIOLATION` 停用的账号仍会被分配请求，需要手动将其文件移到旁边同样私有的
 `/var/lib/agy-proxy/retired/`；申诉恢复后再移回。不要把 403 当成 429，也不要自动重放生成请求。
 
+## 单独的账号 {#dedicated}
+
+`hosts/gizmo/agy-proxy.nix` 的 `dedicated` 把个别账号移出号池，交给只服务一个客户端的独立实例：
+`agy-proxy-<名字>.service`，同一个服务用户、同样的沙盒和 client key，账号目录是
+`/var/lib/agy-proxy-<名字>/accounts/`，各占一个 loopback 端口。nginx 只转发
+`/agy-<名字>/v1/chat/completions` 这一个路径，原生 Gemini、Responses、模型列表和媒体接口都不对外。
+
+| 账号 | 端口 | 客户端 |
+| --- | --- | --- |
+| `3208`（Free 档：`/quota` 只有 Hydrogen 组，没有 Claude/GPT 组） | 8320 | Max 的 `agy-3208` provider |
+
+`agy-proxy-login` 只往号池目录写。要把账号放进独立实例，先照常登录，再把 `<名字>.json` 移到
+实例自己的目录下（属主和权限不变）。号池在下一次分配时就不再用它，实例也不用重启。
+文件同时在两个目录里会让两个进程各自刷新同一个 token，所以只能放一处。
+
 ## 额度 {#quota}
 
 `GET /quota` 只在 loopback 上，nginx 不转发，要 proxy key；行为见[上游说明](https://github.com/imdomestic/agy-proxy/blob/main/docs/agy-proxy.md#quota)。
@@ -110,7 +125,8 @@ curl -s -H "X-Goog-Api-Key: $(cat ~/.local/state/agy-proxy/client-key)" \
   `/run/secrets/maxx/agy-completions-api-key`，retries=0（避免把 429 自动重放）。Max 的 Chat 解析保留
   message / tool_call 上的未知字段，签名回放可用；没有 Gemini 原生协议。前台默认
   `agy-completions/gemini-3.8-flash-tiered`、effort `medium`；后台 agent 默认
-  `taipan/qwen4-35b-a3b`、effort `high`，不走 agy。型号在 `hosts/tank/maxx.nix`，
+  `taipan/qwen4-35b-a3b`、effort `high`，不走 agy。另有 provider `agy-3208`，只走 3208 那个号
+  （[独立实例](#dedicated)），型号是 Flash 和 Hydrogen，没有 Carbon。型号在 `hosts/tank/maxx.nix`，
   回归：`bash scripts/check-max-agy.sh`。
 
 Home 客户端改声明后要激活对应 home 并重开，系统 switch 不会激活它们。Max 则是系统配置，

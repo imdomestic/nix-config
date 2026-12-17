@@ -62,6 +62,25 @@
     video = true;
     price = prices.gemini-4-hydrogen;
   };
+  # The agy models a free account has: Flash and Hydrogen.
+  agyFree =
+    lib.mapAttrs (id: model: {
+      context_window = agyGemini.context;
+      max_output = model.output;
+      video = id == "gemini-3.8-flash-tiered";
+      price =
+        {
+          "gemini-3-flash" = prices.gemini-3-flash;
+          "gemini-3.1-flash-lite" = prices.gemini-3-1-flash-lite;
+          "gemini-3.5-flash-lite" = prices.gemini-3-5-flash-lite;
+          "gemini-3.8-flash-tiered" = prices.gemini-flash;
+        }
+        .${
+          id
+        };
+    })
+    agyGemini.models
+    // lib.genAttrs hydrogen.ids (_: googleHydrogen);
   # What `system-deploy` says of a switch that only Max can: see
   # `my.systemDeploy.checks.maxx` below. `maxx-sqlite` and `maxx-ssh` are the
   # max module's, on the system's path, which system-deploy passes on.
@@ -181,6 +200,7 @@ in {
         # and a stalled stream (stream_idle_timeout_secs) is waited out at
         # most twice.
         agy-completions.retries = 1;
+        agy-3208.retries = 1;
         # Claude's cache is asked for an hour: a group's next turn starts
         # after the last one's idle window, and of 1162 turns in the week
         # to 2026-11-30 only 11 started within five minutes of the one
@@ -217,28 +237,21 @@ in {
             api_key_file = secret "agy-completions-api-key";
             stream_idle_timeout_secs = 240;
             models =
-              lib.mapAttrs (id: model: {
-                context_window = agyGemini.context;
-                max_output = model.output;
-                video = id == "gemini-3.8-flash-tiered";
-                price =
-                  {
-                    "gemini-3-flash" = prices.gemini-3-flash;
-                    "gemini-3.1-flash-lite" = prices.gemini-3-1-flash-lite;
-                    "gemini-3.5-flash-lite" = prices.gemini-3-5-flash-lite;
-                    "gemini-3.8-flash-tiered" = prices.gemini-flash;
-                  }
-                  .${
-                    id
-                  };
-              })
-              agyGemini.models
-              // lib.genAttrs hydrogen.ids (_: googleHydrogen)
+              agyFree
               // lib.genAttrs (map (level: "gemini-4-carbon-${level}") ["low" "medium" "high"]) (_: {
                 context_window = 262144;
                 max_output = 65536;
                 price = prices.gemini-4;
               });
+          };
+          # The 3208 account alone, out of agy-proxy's pool: a free one,
+          # without Carbon (docs/agy-proxy.md#dedicated).
+          agy-3208 = {
+            base_url = "https://${agyPlacement.httpsName}/agy-3208/v1";
+            protocol = "chat";
+            api_key_file = secret "agy-completions-api-key";
+            stream_idle_timeout_secs = 240;
+            models = agyFree;
           };
           # OpenCode Go, directly and over Responses, not through cliproxy.
           # Over Chat Completions OpenCode dropped Muse's tool arguments:
