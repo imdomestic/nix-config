@@ -13,9 +13,10 @@ in
         users.users.gaoji = {
           description = "gaoji fleet operator (ssh from the gaoji-ops node)";
           shell = pkgs.bashInteractive;
-          # The operations sandbox's key, for sshd once Tailscale SSH is off.
+          # gaoji's operations key: it stays on tank in an agent the operations
+          # containers use but cannot read, and works only from the gaojiops node.
           openssh.authorizedKeys.keys = [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGZ6Qao37IFEQDMYhOHot6L5FSmYJFNuiyuBYP5qKDvc gaoji@gaoji-sandbox"
+            ''from="100.64.0.10" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB7zimAFrYzDhpDrdAsC7Ol4y8Qrce0ohU9xRorS/Fsx gaoji-ops@tank''
           ];
           home =
             if darwin
