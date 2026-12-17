@@ -66,6 +66,22 @@ in {
           })
           cliproxy.farm.models;
       }
+      {
+        name = "linwhite";
+        prefix = "linwhite";
+        base-url = cliproxy.linwhite.baseUrl;
+        api-key-entries = [{api-key = config.sops.placeholder."cliproxy/linwhite_api_key";}];
+        models =
+          lib.mapAttrsToList (id: displayName: {
+            name = id;
+            alias = id;
+            display-name = displayName;
+            max-context-length = cliproxy.linwhite.context;
+            input-modalities = ["text" "image"];
+            output-modalities = ["text"];
+          })
+          cliproxy.linwhite.models;
+      }
     ];
     rewind = {
       enable = true;
@@ -98,6 +114,10 @@ in {
     restartUnits = ["cliproxy.service"];
   };
   sops.secrets."cliproxy/farm_api_key" = {
+    owner = "cliproxy";
+    restartUnits = ["cliproxy.service"];
+  };
+  sops.secrets."cliproxy/linwhite_api_key" = {
     owner = "cliproxy";
     restartUnits = ["cliproxy.service"];
   };

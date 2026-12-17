@@ -101,4 +101,15 @@
       "gemini-4-neon" = "Gemini 4 Neon (farm)";
     };
   };
+  # linwhite 在 farmsharex 上的独立订阅，经 CLIProxy 的 linwhite/ 前缀。
+  # Max 直连它，不经 CLIProxy。
+  linwhite = {
+    baseUrl = "https://farmsharex.cn/v1";
+    context = 262144;
+    output = 65536;
+    models = {
+      "gemini-4-hydrogen" = "Gemini 4 Hydrogen (linwhite)";
+      "gemini-4-neon" = "Gemini 4 Neon (linwhite)";
+    };
+  };
 }

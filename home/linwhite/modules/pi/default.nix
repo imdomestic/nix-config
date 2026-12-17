@@ -184,6 +184,23 @@ in {
               rewindModels)
             ["rewind2" "rewind3" "rewind4"];
         };
+        cliproxy-chat = {
+          name = "CLIProxy Chat (${config.my.fleet.placements.cliproxy.host})";
+          inherit (cliproxy) baseUrl;
+          api = "openai-completions";
+          apiKey = "!${pkgs.coreutils}/bin/cat ${config.sops.secrets."cliproxy/api_key".path}";
+          models =
+            lib.mapAttrsToList (id: displayName: {
+              id = "linwhite/${id}";
+              name = displayName;
+              reasoning = true;
+              input = ["text" "image"];
+              contextWindow = cliproxy.linwhite.context;
+              maxTokens = cliproxy.linwhite.output;
+              cost = pricing.${id};
+            })
+            cliproxy.linwhite.models;
+        };
       }
       // (config.my.pi.providers or {});
   };

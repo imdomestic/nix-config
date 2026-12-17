@@ -68,4 +68,17 @@ in {
     cacheRead = 0.5;
     cacheWrite = 0;
   };
+  # farmsharex /api/pricing in yuan (Hydrogen ¥0.825 / 0.04125 / 4.125, Neon 2x; at 7.1 ¥/$).
+  "gemini-4-hydrogen" = {
+    input = 0.825 / 7.1;
+    output = 4.125 / 7.1;
+    cacheRead = 0.04125 / 7.1;
+    cacheWrite = 0;
+  };
+  "gemini-4-neon" = {
+    input = 1.65 / 7.1;
+    output = 8.25 / 7.1;
+    cacheRead = 0.0825 / 7.1;
+    cacheWrite = 0;
+  };
 }

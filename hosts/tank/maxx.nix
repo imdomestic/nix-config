@@ -20,7 +20,7 @@
   # github-git-auth: base64 of x-access-token:<the same token>, the basic
   # auth git's HTTPS takes. Change both together.
   # farm-api-key: farmsharex's key, for the farm provider.
-  secretNames = ["qq-app-id" "qq-app-secret" "discord-token" "owners" "github-token" "github-git-auth" "farm-api-key"];
+  secretNames = ["qq-app-id" "qq-app-secret" "discord-token" "owners" "github-token" "github-git-auth" "farm-api-key" "linwhite-api-key"];
   secret = name: config.sops.secrets."maxx/${name}".path;
   # Makers' list prices, US$ per million tokens, for the cost /status
   # shows; the public API's even where the model is free to us. Looked up
@@ -311,6 +311,22 @@ in {
               lib.mapAttrs (_: price: {
                 context_window = cliproxy.farm.context;
                 max_output = cliproxy.farm.output;
+                inherit price;
+              }) {
+                "gemini-4-hydrogen" = prices.farm-hydrogen;
+                "gemini-4-neon" = prices.farm-neon;
+              };
+          };
+          # linwhite 在 farmsharex 上的独立订阅，直连，不经 CLIProxy。
+          # CLIProxy 那边也配了同名 linwhite/ 入口供其他客户端用。
+          linwhite = {
+            base_url = cliproxy.linwhite.baseUrl;
+            protocol = "chat";
+            api_key_file = secret "linwhite-api-key";
+            models =
+              lib.mapAttrs (_: price: {
+                context_window = cliproxy.linwhite.context;
+                max_output = cliproxy.linwhite.output;
                 inherit price;
               }) {
                 "gemini-4-hydrogen" = prices.farm-hydrogen;
