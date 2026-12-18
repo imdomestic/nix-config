@@ -48,7 +48,7 @@ Google 以 `TOS_VIOLATION` 停用的账号仍会被分配请求，需要手动�
 
 | 账号 | 端口 | 客户端 |
 | --- | --- | --- |
-| `3208`（2026-12-18 的 `/quota`：Gemini 组含 Neon、Carbon、Hydrogen，另有 Claude 组） | 8320 | Max 的 `agy-3208` provider |
+| `3208`（2026-12-18 的 `/quota`：Gemini 组含 Neon、Carbon、Helium、Hydrogen，另有 Claude 组） | 8320 | Max 的 `agy-3208` provider |
 
 `agy-proxy-login` 只往号池目录写。要把账号放进独立实例，先照常登录，再把 `<名字>.json` 移到
 实例自己的目录下（属主和权限不变）。号池在下一次分配时就不再用它，实例也不用重启。
@@ -126,9 +126,10 @@ curl -s -H "X-Goog-Api-Key: $(cat ~/.local/state/agy-proxy/client-key)" \
   message / tool_call 上的未知字段，签名回放可用；没有 Gemini 原生协议。前台默认
   `agy-completions/gemini-3.8-flash-tiered`、effort `medium`；后台 agent 默认
   `taipan/qwen4-35b-a3b`、effort `high`，不走 agy。另有 provider `agy-3208`，只走 3208 那个号
-  （[独立实例](#dedicated)），型号是 Flash、Hydrogen 和 Neon；`agy-completions` 另有 Carbon。号池的
+  （[独立实例](#dedicated)），型号是 Flash、Hydrogen、Neon 和 Helium；`agy-completions` 另有 Carbon。号池的
   `/v1/models` 只列出 `gemini-4-neon-disabled`，但 `gemini-4-neon-{low,medium,high,xhigh}` 照样可用
-  （2026-12-18 实测）。型号在 `hosts/tank/maxx.nix`，
+  （2026-12-18 实测）。Helium 的 ID 是 `gemini-helium-{low,medium,high,xhigh}`，没有 `4`：
+  `gemini-4-helium-*` 上游回 404（2026-12-19 实测）；另有 `-tiered-high` / `-tiered-xhigh`，没接。型号在 `hosts/tank/maxx.nix`，
   回归：`bash scripts/check-max-agy.sh`。
 
 Home 客户端改声明后要激活对应 home 并重开，系统 switch 不会激活它们。Max 则是系统配置，

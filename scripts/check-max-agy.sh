@@ -16,9 +16,10 @@ flash = ['gemini-3-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'ge
 hydrogen = [f'gemini-4-hydrogen-{level}' for level in ['low', 'medium', 'high', 'xhigh']]
 neon = [f'gemini-4-neon-{level}' for level in ['low', 'medium', 'high', 'xhigh']]
 carbon = [f'gemini-4-carbon-{level}' for level in ['low', 'medium', 'high']]
+helium = [f'gemini-helium-{level}' for level in ['low', 'medium', 'high', 'xhigh']]
 expected = {
-    'agy-completions': ('agy', flash + hydrogen + neon + carbon),
-    'agy-3208': ('agy-3208', flash + hydrogen + neon),
+    'agy-completions': ('agy', flash + hydrogen + neon + helium + carbon),
+    'agy-3208': ('agy-3208', flash + hydrogen + neon + helium),
 }
 for name, (path, models) in expected.items():
     provider = llm['providers'][name]
@@ -27,7 +28,7 @@ for name, (path, models) in expected.items():
     assert provider['api_key_file'] == '/run/secrets/maxx/agy-completions-api-key'
     assert sorted(provider['models']) == sorted(models), (name, sorted(provider['models']))
     assert agent['models'][name]['retries'] == 1
-    for model in neon + carbon:
+    for model in neon + helium + carbon:
         if model in provider['models']:
             entry = provider['models'][model]
             assert entry['context_window'] == 262144
@@ -50,6 +51,6 @@ assert not any(model.startswith(('vertex/', 'vertex-c820/'))
                for entry in llm['providers'].values() for model in entry['models'])
 assert not any('vertex/' in json.dumps(llm[role]) or 'vertex-c820/' in json.dumps(llm[role])
                for role in ['job'])
-print('Max agy-completions: 15 models (Flash, Hydrogen, Neon, Carbon); agy-3208: 12 (no Carbon); one retry each')
+print('Max agy-completions: 19 models (Flash, Hydrogen, Neon, Helium, Carbon); agy-3208: 16 (no Carbon); one retry each')
 print('Max background agents: taipan Qwen4 35B-A3B / high; Gemini only through agy-proxy or farmsharex')
 PY

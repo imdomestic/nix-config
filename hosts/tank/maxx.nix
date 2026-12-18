@@ -32,7 +32,7 @@
     gemini-3-flash = price 0.5 0.05 3;
     gemini-3-1-flash-lite = price 0.25 0.025 1.5;
     gemini-3-5-flash-lite = price 0.3 0.03 2.5;
-    # Existing public-API estimate for Carbon and Neon, not the AGY subscription bill.
+    # Existing public-API estimate for Carbon, Neon and Helium, not the AGY subscription bill.
     gemini-4 = price 2 0.1 10;
     gemini-4-hydrogen = price 1.5 0.075 7.5;
     # farmsharex's own, which /api/pricing gives in yuan (2026-12-14):
@@ -85,13 +85,16 @@
     agyGemini.models
     // lib.genAttrs hydrogen.ids (_: googleHydrogen);
   # Gemini 4's other presets on agy-proxy, one ID per thinking level.
-  agyGemini4 = family: levels:
-    lib.genAttrs (map (level: "gemini-4-${family}-${level}") levels) (_: {
+  agyGemini4 = model: levels:
+    lib.genAttrs (map (level: "${model}-${level}") levels) (_: {
       context_window = 262144;
       max_output = 65536;
       price = prices.gemini-4;
     });
-  neon = agyGemini4 "neon" ["low" "medium" "high" "xhigh"];
+  # Helium has no `4` in its IDs: gemini-4-helium-* is a 404.
+  gemini4Shared =
+    agyGemini4 "gemini-4-neon" ["low" "medium" "high" "xhigh"]
+    // agyGemini4 "gemini-helium" ["low" "medium" "high" "xhigh"];
   # What `system-deploy` says of a switch that only Max can: see
   # `my.systemDeploy.checks.maxx` below. `maxx-sqlite` and `maxx-ssh` are the
   # max module's, on the system's path, which system-deploy passes on.
@@ -249,8 +252,8 @@ in {
             stream_idle_timeout_secs = 240;
             models =
               agyFree
-              // agyGemini4 "carbon" ["low" "medium" "high"]
-              // neon;
+              // agyGemini4 "gemini-4-carbon" ["low" "medium" "high"]
+              // gemini4Shared;
           };
           # The 3208 account alone, out of agy-proxy's pool
           # (docs/agy-proxy.md#dedicated).
@@ -259,7 +262,7 @@ in {
             protocol = "chat";
             api_key_file = secret "agy-completions-api-key";
             stream_idle_timeout_secs = 240;
-            models = agyFree // neon;
+            models = agyFree // gemini4Shared;
           };
           # OpenCode Go, directly and over Responses, not through cliproxy.
           # Over Chat Completions OpenCode dropped Muse's tool arguments:
