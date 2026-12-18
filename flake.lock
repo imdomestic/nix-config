@@ -1755,10 +1755,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1797522558,
-        "narHash": "sha256-+dGOtWzeJv5wmCbFoFLVM47cZKFg1SaGmiC/Fyttx68=",
+        "lastModified": 1797550113,
+        "narHash": "sha256-h/H3N7vi1E0L+jrIEOTjDgeClHqxgVjyFEsTuEClseo=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3398.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3443.tar.gz"
       },
       "original": {
         "type": "tarball",
