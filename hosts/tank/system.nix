@@ -53,6 +53,13 @@
   };
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # tank 用 LTS 内核，不跟 base 的 linuxPackages_latest。7.3.7 上从 2026-12-16
+  # 19:51 起内核每秒报一次 `BUG: Bad page map`（bcachefs 页的 mapcount 为负，
+  # 在 bch2_page_fault 路径上），virtiofsd 连 SIGKILL 都杀不掉，maxx 的 VM 一起
+  # 不回应，只能重启机器。LTS 用的是同一个 bcachefs 外置模块（1.39.7），
+  # 盘上格式不变。如果在 LTS 上还出现，问题就在 bcachefs 或内存。
+  boot.kernelPackages = pkgs.linuxPackages;
+
   boot.initrd.kernelModules = [
     "dm-snapshot"
     "dm-raid"
