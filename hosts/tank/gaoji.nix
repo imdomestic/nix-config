@@ -71,6 +71,8 @@ in {
           "qqo:conversation:e5a1f0462ebd578c1b2dd78ece2d61152f679ab915b1ff11c52abfac89acb637"
         ];
         loginServer = (import ../../lib/tailnet.nix).loginServer;
+        # The tags of that auth key: every start's `tailscale up` must repeat them.
+        advertiseTags = ["tag:gaoji"];
         # tank's own tailnet IPv4: operations containers reach tank through gaojiops.
         hostAddress = "100.64.0.4";
         inherit ((import ../../lib/tailnet.nix)) domain;
