@@ -75,10 +75,18 @@
         modalities = ["text"];
         efforts = ["low" "medium" "high" "xhigh" "max"];
       };
-      # 同样是 contributor 端点,上游拿请求训练。看得了图;思考档位不收 none
-      # (2026-12-06 实测)。
-      "muse-spark-1.3-contributor" = {
-        name = "Muse Spark 1.3 Contributor (OpenCode Go)";
+      # 目录只列 low/high/max(默认 max),medium 照收(2026-12-18 实测);
+      # 目录只写 Chat,Responses 上工具调用和推理两轮都正常(同日实测)。
+      # 按 $2/$10 计,吃 Go 额度是 DeepSeek 的七倍左右。
+      "kimi-k3.1-pro" = {
+        name = "Kimi K3.1 Pro (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["low" "medium" "high" "max"];
+      };
+      # Meta 的,接替下架的 Muse Spark 1.3;不是 contributor 端点,不拿请求
+      # 训练。上游推荐 Responses。
+      "muse-ember-1.1" = {
+        name = "Muse Ember 1.1 (OpenCode Go)";
         modalities = ["text" "image"];
         efforts = ["minimal" "low" "medium" "high" "xhigh" "max"];
       };

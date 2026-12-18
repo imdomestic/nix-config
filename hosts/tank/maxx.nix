@@ -54,6 +54,9 @@
     # Tencent's, as OpenCode Go bills them against its allowance (2026-12-04).
     hy4 = price 0.834 0.042 2.501;
     hy4-flash = price 0.07 0.003 0.281;
+    # As OpenCode Go lists them (2026-12-18).
+    kimi-k3-1-pro = price 2 0.2 10 // {written = 2;};
+    muse-ember = price 0.07 0.002 0.35;
     # On our own GPUs: no per-token price.
     local = price 0 0 0;
   };
@@ -279,8 +282,9 @@ in {
               "hy4-flash" = prices.hy4-flash;
               "hy4" = prices.hy4;
               "deepseek-v4.1-flash" = prices.deepseek-flash;
+              "kimi-k3.1-pro" = prices.kimi-k3-1-pro;
+              "muse-ember-1.1" = prices.muse-ember;
               # Free on Go, and with no maker's list price to show.
-              "muse-spark-1.3-contributor" = null;
               "iceman-contributor-free" = null;
             };
           };

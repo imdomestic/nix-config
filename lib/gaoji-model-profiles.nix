@@ -209,9 +209,9 @@ in {
       # org's region is Global. It names the colour of a plain picture
       # (2026-12-04), so it sees pictures.
       "opencode-deepseek-v4.1-flash" = opencode "deepseek-v4.1-flash" [];
-      # Contributor endpoint: free on Go, but OpenCode trains on its requests.
-      # Muse refuses none (2026-12-09).
-      "opencode-muse" = opencodeDirect "muse-spark-1.3-contributor" cliproxy.opencode.models."muse-spark-1.3-contributor".efforts ["muse"];
+      # Muse Ember 1.1, since Muse Spark 1.3 left OpenCode Go (2026-12-18).
+      # The profile keeps its name, which gaoji's runtime /model choices hold.
+      "opencode-muse" = opencodeDirect "muse-ember-1.1" cliproxy.opencode.models."muse-ember-1.1".efforts ["muse"];
       # DeepSeek's own levels, as V4.1 Flash lists them.
       "opencode-deepseek-v4-pro" = opencodeDirect "deepseek-v4-pro" ["low" "medium" "high" "max"] ["ds-pro"];
       # Think before answering, as Max's default does; deeper thinking needs a longer timeout.
