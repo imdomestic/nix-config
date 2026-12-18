@@ -118,18 +118,37 @@ in {
             chatTemplateKwargs.enable_thinking."$var" = "thinking.enabled";
           };
           models = map (model:
-            model
-            // {
+            {
               reasoning = true;
               thinkingLevelMap = qwenLevels;
               input = ["text" "image"];
               cost = free;
-            }) [
+            }
+            // model) [
             {
               id = "qwen4-35b-a3b";
               name = "Qwen4 35B-A3B · NVFP4 KV · 262K · Vision · MTP3";
               contextWindow = 262144;
               maxTokens = 131072;
+            }
+            {
+              id = "qwen4-35b-a3b-uncensored";
+              name = "Qwen4 35B-A3B Uncensored · NVFP4 KV · 262K · Vision · MTP3";
+              contextWindow = 262144;
+              maxTokens = 131072;
+            }
+            {
+              id = "gemma4-26b-a4b-uncensored";
+              name = "Gemma 4 26B-A4B Uncensored · rk8v4 KV · 262K · Vision · MTP2";
+              contextWindow = 262144;
+              maxTokens = 131072;
+              # Gemma 4 只有思考开 / 关，没有强度。
+              thinkingLevelMap =
+                qwenLevels
+                // {
+                  low = null;
+                  xhigh = null;
+                };
             }
           ];
         };
