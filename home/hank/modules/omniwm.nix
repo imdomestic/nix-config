@@ -113,10 +113,14 @@
     # 与 AeroSpace / niri 一样 8px;edgeGaps 关掉,屏幕边缘只留 outer,不再叠一层 inner。
     gaps = {
       size = 8;
+      # 独占一个工作区的窗口也留 outer gap,不贴满屏。
+      fullscreenUsesOuterGaps = true;
       outer = {
         left = 8;
         right = 8;
-        top = 8;
+        # top 从屏幕物理顶边量、先扣掉菜单栏:内置屏(刘海)菜单栏 34pt,
+        # 34 + 8 才是菜单栏下 8px。菜单栏矮的外接屏上会大一些。
+        top = 42;
         bottom = 8;
       };
     };
