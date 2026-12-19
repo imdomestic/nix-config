@@ -102,6 +102,14 @@
       updateChecksEnabled = false;
     };
 
+    # 不画焦点窗口的边框。
+    borders.enabled = false;
+
+    # 菜单栏保持 macOS 原样:不叠 OmniWM 的工作区栏,也不藏别的应用的图标。
+    # 菜单栏里只剩 OmniWM 自己的状态图标。
+    workspaceBar.enabled = false;
+    hiddenBar.enabled = false;
+
     # 与 AeroSpace / niri 一样 8px;edgeGaps 关掉,屏幕边缘只留 outer,不再叠一层 inner。
     gaps = {
       size = 8;
