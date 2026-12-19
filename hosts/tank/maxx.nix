@@ -235,7 +235,7 @@ in {
       llm = {
         # Default for agents in the groups' VMs; an explicit model selection overrides it.
         job = {
-          model = "taipan/qwen4-35b-a3b";
+          model = "taipan/muse-glimmer-1.5-30b";
           effort = "high";
         };
         # The Haskell max's models that see pictures, for /model; maxx
@@ -370,6 +370,11 @@ in {
             api_key_file = secret "taipan-api-key";
             models = {
               "qwen4-35b-a3b" = {
+                context_window = 262144;
+                price = prices.local;
+              };
+              # vLLM on taipan (system/modules/muse-glimmer): reasoning_effort low to xhigh.
+              "muse-glimmer-1.5-30b" = {
                 context_window = 262144;
                 price = prices.local;
               };
