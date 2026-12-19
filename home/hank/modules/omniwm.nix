@@ -102,6 +102,10 @@
       updateChecksEnabled = false;
     };
 
+    # macOS 不许窗口完全出屏,停放的窗口会在屏幕右缘露 1pt。OmniWM 用来盖它
+    # 的遮罩是两条 1pt 宽的纯黑窗口(左右各一条),比露出来的窗口边更显眼。
+    focus.parkingEdgeMasksEnabled = false;
+
     # 不画焦点窗口的边框。
     borders.enabled = false;
 
