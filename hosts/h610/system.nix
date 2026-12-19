@@ -16,7 +16,6 @@
   # 见 docs/incidents.md#sydney-tank-peer-relay。
   tsRelayClients = {
     praxic = "100.64.0.9";
-    m1elite = "100.64.0.1";
     taipan = "100.64.0.33";
     taipan-windows = "100.64.0.2";
     wsl = "100.64.0.14";

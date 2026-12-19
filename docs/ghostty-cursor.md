@@ -16,7 +16,7 @@ Hank 的 home 导入 `home/hank/modules/ghostty/neovide-cursor.nix`，Linux 启�
 GLSL 是程序资源，Nix 将其写入 store；Ghostty 配置仍全部使用 Home Manager
 原生选项。模块为 macOS Metal 和 Linux OpenGL 分别设置粒子的 Y 轴方向。
 
-按仓库的 freshness 检查流程确认 checkout 后，运行 `just hm m1elite hank`
+按仓库的 freshness 检查流程确认 checkout 后，运行 `just hm praxic hank`
 激活本机 home，再在 Ghostty 按 `Cmd+Shift+,` 重载配置。
 
 关闭：将 `my.ghostty.neovideCursor.enable` 改为 `false`，重新激活并重载。

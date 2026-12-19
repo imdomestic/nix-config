@@ -664,7 +664,7 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
   addresses too: Tailscale SSH is off (`docs/decisions.md#official-tailscale`).
   A machine that sshes to another needs a key there, like tank's root
   (`ssh/root_ed25519` in its sops file).
-- **Determinate hosts** (`praxic`, `aegis`, `kenneth`, `m1elite`) set
+- **Determinate hosts** (`praxic`, `aegis`, `kenneth`) set
   `nix.enable = false`,
   which drops nix-darwin's entire nix module — `nix.settings` and `nix.registry`
   evaluate to nothing, with no error. `system/modules/nix-settings.nix` and
