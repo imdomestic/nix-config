@@ -53,6 +53,15 @@ Prefill（首 token 时间，每条加随机前缀，不命中缓存）：3.4K 9
 看图：一张 4 个色块加 2 行字的合成图，形状、颜色、顺序和文字全对，698 token，0.9 s。
 1M 上下文在 24 GB 上不可能：KV 一共只有约 2 GiB。
 
+上线后 taipan 重启了一次，之后 pi 连着两次报 "The server had an error"。原因是容器启动后的
+**第一个**请求如果是较大的 prompt（pi 的系统提示加工具定义就够了），会在主模型 FP4 GEMM 里
+OOM，差 156 MiB；而当时 PyTorch 已经预留但没用上的显存有 376 MiB。先来一个小请求就不会，
+所以一开始我以为是「刚就绪请求就到了」的时机问题，但就绪 5 秒后再发 5K 的工具 prompt 照样崩。
+`--kv-cache-memory` 是写死的，vLLM 不会因为余量不够去缩 KV，所以碎片没有任何缓冲。
+加 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 后，起来后第一个请求就是 5K，或者
+同时来两个 30K 再接一个 10 万，都没再 OOM，KV 仍是 452,606 token，峰值 23.6 GB。
+引擎崩掉后 llama-swap 还会往已经死掉的端口转发（connection refused），下一个请求才会重新拉起容器。
+
 采用 262,144 × 2 路，和 Qwen4、Gemma 4 一样经 llama-swap 互斥加载。热启动约 50 s，冷启动约 2 min
 （`/var/lib/muse-glimmer/cache` 存 torch.compile、Triton 和 FlashInfer autotune 的结果）。
 上游合并 1.5 支持后，镜像、PR 文件和补丁三样一起换掉。

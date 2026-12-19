@@ -63,6 +63,9 @@ in {
     inherit image;
     autoStart = false;
     entrypoint = "vllm";
+    # The first request after a start allocates lazily inside a full 2048-token prefill;
+    # without this, 376 MiB sits fragmented and that request OOMs 156 MiB short.
+    environment.PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
     volumes = [
       "${stateDirectory}/models:/models:ro"
       # torch.compile, Triton and FlashInfer autotune results: a warm start is ~50 s, a cold one ~2 min.
