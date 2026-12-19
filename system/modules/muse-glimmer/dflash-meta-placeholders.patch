@@ -1,0 +1,63 @@
+--- a/qwen3_dflash.py
++++ b/qwen3_dflash.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
++import contextlib
+ import io
+ from collections.abc import Iterable
+ 
+@@ -601,11 +602,14 @@
+ 
+         current_vllm_config = get_current_vllm_config()
+ 
+-        self.embed_tokens = VocabParallelEmbedding(
+-            self.config.vocab_size,
+-            self.config.hidden_size,
+-            prefix=maybe_prefix(prefix, "embed_tokens"),
+-        )
++        # The target's embedding replaces this one after loading (has_own_embed_tokens
++        # unset); on meta, the BF16 placeholder never takes GPU memory.
++        with torch.device("meta"):
++            self.embed_tokens = VocabParallelEmbedding(
++                self.config.vocab_size,
++                self.config.hidden_size,
++                prefix=maybe_prefix(prefix, "embed_tokens"),
++            )
+ 
+         # Masked query slots are fed to the draft as `mask_token_id`. Most DFlash
+         # checkpoints will have the mask embedding in the vocabulary embedding table
+@@ -1057,16 +1061,22 @@
+         )
+ 
+         logit_scale = getattr(self.config, "logit_scale", 1.0)
+-        self.lm_head = ParallelLMHead(
+-            self.config.draft_vocab_size,
+-            self.config.hidden_size,
+-            quant_config=(
+-                get_draft_quant_config(vllm_config)
+-                if getattr(self.config, "has_own_lm_head", False)
+-                else None
+-            ),
+-            prefix=maybe_prefix(prefix, "lm_head"),
+-        )
++        # Likewise the target's LM head, unless the draft ships its own.
++        with (
++            contextlib.nullcontext()
++            if getattr(self.config, "has_own_lm_head", False)
++            else torch.device("meta")
++        ):
++            self.lm_head = ParallelLMHead(
++                self.config.draft_vocab_size,
++                self.config.hidden_size,
++                quant_config=(
++                    get_draft_quant_config(vllm_config)
++                    if getattr(self.config, "has_own_lm_head", False)
++                    else None
++                ),
++                prefix=maybe_prefix(prefix, "lm_head"),
++            )
+         self.logits_processor = LogitsProcessor(
+             self.config.draft_vocab_size, scale=logit_scale
+         )

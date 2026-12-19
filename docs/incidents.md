@@ -4,6 +4,59 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-19 · taipan 加 Muse Glimmer 1.5 30B（vLLM + DFlash-2） {#taipan-muse-glimmer}
+
+Meta 12-18 发布，Apache 2.0。30B dense，52 层，每 4 层 3 层 2048 窗口的滑动注意力、1 层全局，
+GQA 32/2；文本、图片、视频输入。用的是 `meta-models/Muse-Glimmer-1.5-30B-NVFP4`
+（rev `10be8b0a`，17.4 GB，embed 和 lm_head 也是 NVFP4）加 DFlash-2 drafter
+`-NVFP4-assistant`（rev `29586efd`，1.9 GB，5 层，一次猜 16 个 token），都没有 gate。
+
+引擎：Meta 的 GETTING_STARTED 说上游都没合，vLLM 走 draft PR vllm-project/vllm#75696。
+这个 PR 只改 `muse_glimmer.py` 一个文件，NVFP4/FP8 混合 KV（`nvfp4_swa_fp8`）、DFlash、
+`muse_glimmer` 的工具和推理 parser 上游 main 都已经有，所以不自己编 vLLM：拉 PR 基线
+`0baddc70` 的 post-merge CI 镜像（28 GB），把 PR 的文件挂进去。MLP 用 FlashInfer Cutlass 原生 FP4，
+attention 投影走 Marlin（日志里那句「GPU does not have native support for FP4」只指这部分，
+不是整张卡退回 weight-only）。
+
+一路踩到的显存墙，按顺序：
+
+1. 加载 drafter 时 OOM，申请 2.51 GiB。DFlash 模型先按 BF16 建自己的 `embed_tokens` 和
+   `lm_head`（202,048 × 6,656，各 2.5 GiB），加载完才换成 target 的那份；主模型和 drafter
+   加起来已经 21 GiB。补丁 `system/modules/muse-glimmer/dflash-meta-placeholders.patch`
+   让这两个占位层建在 meta device 上，加载后主模型加 drafter 是 18.49 GiB。
+2. 不开 DFlash 时，profiling 阶段视觉编码器 OOM：vLLM 默认按一段 76,800 token 的视频预估。
+   `--limit-mm-per-prompt '{"image":1,"video":0}'` 后过了。
+3. drafter 的 KV 默认继承 target 的 dtype，5 层全是全局注意力、8 个 KV 头，按 FP8 存；2.1 GiB
+   只够 74K 上下文，起不来 262K。`speculative_config.kv_cache_dtype = "nvfp4"` 后同样的 2.1 GiB
+   能放 452,606 token。
+4. `--gpu-memory-utilization 0.95` 剩给 KV 的是 0 块：权重和非 torch 部分 18.75 GiB、激活 0.97、
+   CUDA graph 0.37。改成固定的 `--kv-cache-memory`：2.55 GB 能放 549K token，但 warmup 再要
+   394 MiB 就 OOM 了；2.1 GB 能起来，显存用到 23.4 / 24.4 GB。
+5. `--max-num-batched-tokens 8192`（开 DFlash 时默认被压到 2048）在 KV 缩到 1.7 GB 时也 OOM，
+   多出来的激活要 624 MiB。所以留在 2048。
+
+实测（5090 D v2，驱动 620.73，max-num-seqs 2）：
+
+| 场景 | 不开 DFlash | DFlash-2 |
+|---|---:|---:|
+| 写代码，effort low，单路 decode | | 373 tok/s |
+| 写代码，effort low，2 路合计 | | 647 tok/s |
+| 写代码，effort high，单路 | | 169 tok/s |
+| 文章（ignore_eos），单路 | 63 tok/s | 176 tok/s |
+| KV 容量 | 548,623 token | 452,606 token |
+
+不开 DFlash 时 63 tok/s 基本就是带宽上限（17 GB 权重 ÷ 约 1.34 TB/s）。drafter 平均每次接受
+3.1–3.6 个 token，思考越多接受得越少。Meta 自己说 5090 上 258 tok/s，按这张卡 75% 的带宽折算大致对得上。
+
+Prefill（首 token 时间，每条加随机前缀，不命中缓存）：3.4K 9.7K tok/s，16K 8.9K，70K 6.9K，
+142K 5.2K，250K 3.8K。430K（max-model-len 450,000 时测的，含生成）约 2.6K tok/s，两处大海捞针都答对。
+看图：一张 4 个色块加 2 行字的合成图，形状、颜色、顺序和文字全对，698 token，0.9 s。
+1M 上下文在 24 GB 上不可能：KV 一共只有约 2 GiB。
+
+采用 262,144 × 2 路，和 Qwen4、Gemma 4 一样经 llama-swap 互斥加载。热启动约 50 s，冷启动约 2 min
+（`/var/lib/muse-glimmer/cache` 存 torch.compile、Triton 和 FlashInfer autotune 的结果）。
+上游合并 1.5 支持后，镜像、PR 文件和补丁三样一起换掉。
+
 ## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
 
 上游 NInfer 没有 Gemma 4（上游 issue #326 只是提案），只有 iamwavecut 的 fork NInfer-all 支持。

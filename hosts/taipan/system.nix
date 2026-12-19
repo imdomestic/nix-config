@@ -7,6 +7,7 @@
     ../../system/modules/llama-swap-gateway.nix
     ../../system/modules/qwen4-ninfer.nix
     ../../system/modules/gemma4-ninfer-all.nix
+    ../../system/modules/muse-glimmer
   ];
 
   boot = {
