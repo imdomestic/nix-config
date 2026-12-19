@@ -2,7 +2,7 @@
 {
   imports = [
     ../modules/gui/darwin.nix
-    ../modules/omniwm.nix
+    ../modules/aerospace.nix
     ../modules/rex
     ../modules/spotlight.nix
   ];
