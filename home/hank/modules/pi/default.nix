@@ -150,6 +150,26 @@ in {
                   xhigh = null;
                 };
             }
+            {
+              id = "muse-glimmer-1.5-30b";
+              name = "Muse Glimmer 1.5 30B · vLLM · NVFP4/FP8 KV · 262K · Vision · DFlash-2";
+              contextWindow = 262144;
+              maxTokens = 131072;
+              # vLLM 认 reasoning_effort（low 到 xhigh，模板默认 xhigh），没有关掉思考的档。
+              compat = {
+                supportsReasoningEffort = true;
+                thinkingFormat = "openai";
+              };
+              thinkingLevelMap = {
+                off = null;
+                minimal = null;
+                low = "low";
+                medium = "medium";
+                high = "high";
+                xhigh = "xhigh";
+                max = null;
+              };
+            }
           ];
         };
         cliproxy = {

@@ -100,6 +100,12 @@ in {
                 high.reasoning_effort = "high";
               };
             };
+            "muse-glimmer-1.5-30b" = {
+              context_window = 262144;
+              max_output_tokens = 131072;
+              supports_vision = true;
+              reasoning_efforts = lib.genAttrs ["low" "medium" "high" "xhigh"] (effort: {reasoning_effort = effort;});
+            };
           };
         };
       };
