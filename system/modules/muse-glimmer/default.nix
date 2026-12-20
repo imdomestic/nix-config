@@ -89,13 +89,16 @@ in {
       # NVFP4 for the 13 global layers, FP8 for the 39 sliding-window ones.
       "--kv-cache-dtype"
       "nvfp4_swa_fp8"
-      # Fixed rather than a utilization share: 2.55 GB fails warmup, 2.1 GB holds ~450K tokens.
+      # Fixed rather than a utilization share, so vLLM leaves no room of its own: a 4096-token
+      # image needs ~1 GiB on top of idle, which 2.1 GB of KV left 48 MiB short. 1.6 GB holds ~345K tokens.
       "--kv-cache-memory"
-      "2100000000"
-      # The vision encoder's profiling run sizes for a 76,800-token video otherwise.
+      "1600000000"
+      # Counts every image in the conversation, not just the last turn's; 64 × 4096 tokens fill the
+      # context. The encoder runs one image at a time, so the count costs no memory. Video stays off:
+      # profiling would size for a 76,800-token one.
       "--limit-mm-per-prompt"
       (builtins.toJSON {
-        image = 1;
+        image = 64;
         video = 0;
       })
       "--speculative-config"

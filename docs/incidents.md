@@ -75,7 +75,7 @@ attention 投影走 Marlin（日志里那句「GPU does not have native support 
 | 写代码，effort low，2 路合计 | | 647 tok/s |
 | 写代码，effort high，单路 | | 169 tok/s |
 | 文章（ignore_eos），单路 | 63 tok/s | 176 tok/s |
-| KV 容量 | 548,623 token | 452,606 token |
+| KV 容量 | 548,623 token | 452,606 token（12-20 起 1.6 GB，约 34.5 万） |
 
 不开 DFlash 时 63 tok/s 基本就是带宽上限（17 GB 权重 ÷ 约 1.34 TB/s）。drafter 平均每次接受
 3.1–3.6 个 token，思考越多接受得越少。Meta 自己说 5090 上 258 tok/s，按这张卡 75% 的带宽折算大致对得上。
@@ -97,6 +97,21 @@ OOM，差 156 MiB；而当时 PyTorch 已经预留但没用上的显存有 376 M
 采用 262,144 × 2 路，和 Qwen4、Gemma 4 一样经 llama-swap 互斥加载。热启动约 50 s，冷启动约 2 min
 （`/var/lib/muse-glimmer/cache` 存 torch.compile、Triton 和 FlashInfer autotune 的结果）。
 上游合并 1.5 支持后，镜像、PR 文件和补丁三样一起换掉。
+
+**12-20 补：一张大图就能把引擎打崩，图片上限从 1 张改成 64 张。** 本来只想放宽张数（vLLM 的
+`limit-mm-per-prompt` 数的是整段对话里的图，历史里的也算，Max 和 pi 一聊到第二张图就会 400），
+结果第一个测试请求就把引擎打死了：视觉编码器 OOM，差 48 MiB。再试只发一张 2400×3200 的图，照样崩。
+上面那次看图测试用的是 698 token 的小图，没碰到上限；这张模型每张图最多 4096 视觉 token（编码器里是
+16,384 个 patch）。vLLM 启动时确实拿 4096 token 的图跑过编码器，但那时还没分 KV，而
+`--kv-cache-memory` 写死后它不再拿 profiling 的峰值去扣 KV，所以试跑过了、正式跑放不下。
+编码器一次只处理一张图（预算 4096 token ÷ 每张 4096），张数不影响峰值，这点日志和实测都对得上：
+KV 1.5 GB 时空闲 22,540 MiB，发 1 张、2 张、8 张大图后都停在 23,532 MiB（多约 1 GiB）。
+显卡在约 24,020 MiB 处 OOM。KV 1.8 GB（387,948 token）全部测试通过但峰值 23,892 MiB，余量太薄；
+1.5 GB（323,290 token）余量约 500 MiB。取 1.6 GB（约 34.5 万 token），图片上限 64 张。
+测过的（1.5 和 1.8 GB 各一轮，每路图片不同）：启动后第一个请求就是 8 张 2400×3200，8/8；
+两路同时各 8 张，各 8/8；40 张 1568×1176（Max 缩放后的尺寸，9.4 万 token）一次发，40/40，28 s；
+两路同时各 10 万词文本加 8 张大图（13.2 万 token），都 8/8。
+测试期间 Max 的后台请求经 llama-swap 把正式实例拉了起来，占着显卡让测试容器起不来，卸载后重来。
 
 ## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
 
