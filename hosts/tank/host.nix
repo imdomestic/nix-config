@@ -18,7 +18,7 @@
       ../../system/modules/flake-updater
       ../../system/modules/system-deploy.nix
       ./bcachefs.nix
-      ./k3s.nix
+      # ./k3s.nix 暂停：docs/decisions.md#tank-k3s-paused
       ./vex-archive.nix
       ./gaoji.nix
       ./gaoji-web.nix

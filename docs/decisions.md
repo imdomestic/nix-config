@@ -11,6 +11,16 @@
 
 ---
 
+## 2026-12-20 · tank 的 k3s 暂停 {#tank-k3s-paused}
+
+`hosts/tank/k3s.nix` 不再被 `host.nix` 引入。集群里只有 Minecraft 运营网络的测试环境
+（Velocity、大厅、bingo Fleet，见 `k8s/`），10 月之后就没人动过。根换成 bcachefs 以后，
+kubelet 起不来（cAdvisor 认不出 `/dev/sdb:/dev/sdc`），从 12-18 起一直在重启循环里，
+也没人发现。`/var/lib/rancher/k3s` 里的数据（两个 PVC 约 1.1 GB）、`k8s/` 的配置和
+`k3s-api` 这个 placement 都保留。重新打开时，把那一行加回 `host.nix`，再像 vex 那样设置
+`extraKubeletConfig.localStorageCapacityIsolation = false`
+（docs/incidents.md#k3s-bcachefs-rootfs）。
+
 ## 2026-12-20 · tank 的 macOS 虚拟机停用 {#macos-vm-off}
 
 `hosts/tank/macos-vm/` 不再被 `host.nix` 引入，服务也已停掉。12-04 已经决定 Max 的 iMessage
