@@ -113,6 +113,14 @@ KV 1.5 GB 时空闲 22,540 MiB，发 1 张、2 张、8 张大图后都停在 23,
 两路同时各 10 万词文本加 8 张大图（13.2 万 token），都 8/8。
 测试期间 Max 的后台请求经 llama-swap 把正式实例拉了起来，占着显卡让测试容器起不来，卸载后重来。
 
+同天试过把 KV 卸载到内存（`--kv-offloading-size 8`，想让被抢占的请求和挤掉的前缀缓存从内存拷回而不是重算），
+这个镜像上起不来，四道墙依次是：和 `expandable_segments` 互斥；开 `--enable-cumem-allocator` 绕过的话，
+加载 drafter 时多出约 4 GiB 的私有池直接 OOM；去掉 `expandable_segments` 后，卸载连接器让 vLLM 自动打开
+`enable_mm_embeds`，`video: 0` 被当成只收嵌入的模态，编码器预算回到 76,800 token，profiling 一次 18 张图
+OOM（可以写 `{"count":0,"allow_embeds":false}` 绕开）；最后 native 后端不支持 NVFP4/FP8 混合 KV 的
+填充页（`NotImplementedError: padded KV pages split into kernel blocks`），LMCache 后端则要求按实测显存定 KV，
+和 `--kv-cache-memory` 互斥。换上游新版本时可以再试。
+
 ## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
 
 上游 NInfer 没有 Gemma 4（上游 issue #326 只是提案），只有 iamwavecut 的 fork NInfer-all 支持。
