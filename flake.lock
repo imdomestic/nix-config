@@ -2372,11 +2372,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797748282,
-        "narHash": "sha256-Kl0OMlj2w8ZkMPaSQWB3o/a3WzN0IvnzCjA9JGgTJPw=",
+        "lastModified": 1797750037,
+        "narHash": "sha256-R1tM0NUDMaRVQjLQC6bOKnLYPYWmk5x812fvLUs3ad0=",
         "owner": "HCHogan",
         "repo": "zsh",
-        "rev": "f20db3d16dbb5b47c77374fcc10b822ebafeecba",
+        "rev": "9869c3efaf2273e3233231a9f073ec4f0418ceaa",
         "type": "github"
       },
       "original": {
