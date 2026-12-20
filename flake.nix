@@ -136,11 +136,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    zsh-hank = {
-      url = "github:HCHogan/zsh";
-      flake = false;
-    };
-
     zsh-linwhite = {
       url = "github:linwh1te/zsh";
       flake = false;

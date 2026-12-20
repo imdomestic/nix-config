@@ -1815,7 +1815,6 @@
         "vex": "vex",
         "wayland-scroll-factor": "wayland-scroll-factor",
         "zjstatus": "zjstatus",
-        "zsh-hank": "zsh-hank",
         "zsh-linwhite": "zsh-linwhite"
       }
     },
@@ -2362,22 +2361,6 @@
       "original": {
         "owner": "dj95",
         "repo": "zjstatus",
-        "type": "github"
-      }
-    },
-    "zsh-hank": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1776150207,
-        "narHash": "sha256-VuAENG2d26qnx0yOjrpuuCjgGK9i4qzrXcRl064rIZ0=",
-        "owner": "HCHogan",
-        "repo": "zsh",
-        "rev": "4264d92cbbe0526cd449917148a6a5bb42e2f346",
-        "type": "github"
-      },
-      "original": {
-        "owner": "HCHogan",
-        "repo": "zsh",
         "type": "github"
       }
     },

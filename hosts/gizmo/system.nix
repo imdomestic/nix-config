@@ -291,15 +291,6 @@ in {
   # nix module and the host's usernames from system/modules/nix-settings.nix.
   nix.settings.trusted-users = ["@wheel"];
 
-  users.users.nix = {
-    isNormalUser = true;
-    description = "nix";
-    extraGroups = [
-      "wheel"
-    ];
-    password = "nix";
-  };
-
   users.users.hank = {
     isNormalUser = true;
     description = "hank";

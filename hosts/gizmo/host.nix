@@ -20,7 +20,6 @@
     ];
 
     users = {
-      nix = {};
       linwhite = {};
       hank = {};
     };
