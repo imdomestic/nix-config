@@ -11,6 +11,14 @@
 
 ---
 
+## 2026-12-20 · tank 的 macOS 虚拟机停用 {#macos-vm-off}
+
+`hosts/tank/macos-vm/` 不再被 `host.nix` 引入，服务也已停掉。12-04 已经决定 Max 的 iMessage
+中继放到 hackintosh 这台真 Mac 上（#macos-vm 的方案没有通过验证），这台虚拟机之后一直空转，
+还占着 7 GB 左右内存，而 tank 的内存压力正是 Bad page map 的诱因之一
+（docs/incidents.md#tank-bcachefs-mapcount）。模块、`/data/services/macos-vm` 的磁盘镜像和
+sops 里的密钥都保留，重新启用只要把那一行加回 `host.nix`。
+
 ## 2026-12-17 · 从自建 headscale 换到官方 Tailscale,Tailscale SSH 关掉 {#official-tailscale}
 
 headscale 和它内嵌的 DERP 都在 h610 上,h610 一挂,新设备登不进来、重启过的节点连不上、

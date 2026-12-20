@@ -23,7 +23,7 @@
       ./gaoji-web.nix
       ./maxx.nix
       ./maxx-backup.nix
-      ./macos-vm
+      # ./macos-vm 停用：docs/decisions.md#macos-vm-off
     ];
 
     externalModules = [
