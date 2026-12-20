@@ -90,7 +90,7 @@
   # The model ID is the thinking preset, so no reasoning_effort. Argon thinks
   # silently for up to ~110 s, hence the long timeout.
   gemini4 = family: level: context: aliases:
-    (agy "gemini-4-${family}-${level}" aliases)
+    (agy "${family}-${level}" aliases)
     // {
       timeout_seconds = 240;
       max_input_tokens = context;
@@ -128,21 +128,29 @@
     else {};
   hydrogen = (import ./antigravity-hydrogen.nix).context;
   gemini4Profiles = builtins.listToAttrs (map (entry: {
-      name = "gemini-4-${entry.family}-${entry.level}";
+      name = "${entry.family}-${entry.level}";
       value = gemini4 entry.family entry.level entry.context entry.aliases;
     }) (
       map (level: {
-        family = "hydrogen";
+        family = "gemini-4-hydrogen";
         inherit level;
         context = hydrogen;
         aliases = optional (level == "high") "hydrogen";
       }) ["medium" "high" "xhigh"]
       ++ builtins.concatMap (family:
         map (level: {
-          inherit family level;
+          family = "gemini-4-${family}";
+          inherit level;
           context = 262144;
           aliases = optional (level == "high") family ++ optional (family == "argon" && level == "high") "gemini4";
         }) ["medium" "high"]) ["neon" "argon" "carbon"]
+      # No `4` in Helium's IDs: gemini-4-helium-* is a 404 (docs/agy-proxy.md).
+      ++ map (level: {
+        family = "gemini-helium";
+        inherit level;
+        context = 262144;
+        aliases = optional (level == "medium") "helium";
+      }) ["low" "medium" "high" "xhigh"]
     ));
   optional = cond: value:
     if cond
@@ -237,6 +245,10 @@ in {
         "gemini-4-argon-high"
         "gemini-4-carbon-medium"
         "gemini-4-carbon-high"
+        "gemini-helium-low"
+        "gemini-helium-medium"
+        "gemini-helium-high"
+        "gemini-helium-xhigh"
         ;
     };
 }
