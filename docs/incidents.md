@@ -131,6 +131,12 @@ SM120 这条路没接上。drafter 的 KV 最省只有 FP8（`--speculative-draf
 Meta 的 1.5 文档也写着 SGLang 不支持训练时的 4-bit KV。muse-inference（Meta 自己的引擎）没试：README 写明
 一段对话只能有一张图。
 
+Max 那边（maxx `crates/max-agent/src/media.rs`、`item.rs`，12-20 看的）：图长边大于 1568、超过 1 MiB 或不是
+PNG/JPEG/WebP 就缩到长边 1568 转 JPEG，否则原样发；聊天里的图进历史后每次调用都带上，不限张数。上下文按每张图
+1200 token（`PICTURE_TOKENS`）、视频每秒 100 token 估，Muse 实际一张 1568×1176 约 2,360 token，所以图多的
+对话里 Max 以为没超 262K 时 vLLM 可能已经拒了（400）。暂不改。视频只在模型配了 `video = true` 时发
+（Chat 协议走 `video_url`），`hosts/tank/maxx.nix` 里 Muse 没开，和 vLLM 这边关视频一致。
+
 ## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
 
 上游 NInfer 没有 Gemma 4（上游 issue #326 只是提案），只有 iamwavecut 的 fork NInfer-all 支持。
