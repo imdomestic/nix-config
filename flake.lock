@@ -1598,11 +1598,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797516499,
-        "narHash": "sha256-R5FcvlHkrqkWLCgTV0Vmx7NuC060DZ8LJ4LyjlPZETY=",
+        "lastModified": 1797743124,
+        "narHash": "sha256-Rm+M2ATRPNioWvkUpulPSApTTYigTaeXu2d9SisOTTA=",
         "owner": "HCHogan",
         "repo": "nvim",
-        "rev": "bd8cf25ffc05e839d528b694b0732f11cad70ce0",
+        "rev": "3ba455ee82909f9f30645298fc5d13039d7894c2",
         "type": "github"
       },
       "original": {

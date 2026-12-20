@@ -32,9 +32,6 @@ in {
     ./modules/helix
   ];
 
-  # Replaced by inputs.nvim (github:HCHogan/nvim); profiles/shell.nix enables plain neovim.
-  programs.neovim.enable = lib.mkForce false;
-
   # macOS shader redraw cost: docs/incidents.md#ghostty-shader-vsync.
   my.ghostty.neovideCursor.enable = false;
 
