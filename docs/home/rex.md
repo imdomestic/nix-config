@@ -99,6 +99,7 @@ including to a nested remote tmux.
 | % / " | Split right / down |
 | c | New tab |
 | n / p / 1–9 | Next / previous / numbered tab |
+| Tab | Last used tab in this session, like tmux's last-window |
 | , | Rename tab |
 | < / > | Move the current tab backward / forward |
 | [ | Copy mode (see below) |
@@ -114,8 +115,17 @@ including to a nested remote tmux.
 This uses Rex's native key sequences. Its resize unit is a percentage, rather
 than tmux's five rows or columns, and it does not reproduce tmux's 300 ms
 repeat-key table. Press Ctrl-b for each new sequence. Existing macOS shortcuts
-remain available. Tmux's last-window Tab, scratch popup, resurrect
-and thumbs bindings are not mapped to unrelated actions.
+remain available. Tmux's scratch popup, resurrect and thumbs bindings are
+not mapped to unrelated actions.
+
+Rex has no last-tab action, and `init.lua` is never sent events, so **Ctrl-b
+Tab** is two parts (`home/hank/modules/rex/last-tab.nix`). The launch agent
+`org.nix-community.home.rex-last-tab` runs `rex do last-tab.lua --all`, which
+writes each session's previously active tab to
+`~/.local/state/rex/last-tab.json`. The `tab_last` action in `init.lua` reads
+that file and focuses the tab if it still exists. Without the agent the key
+does nothing. Its log is `~/Library/Logs/rex-last-tab.log`. The agent exits
+when the Rex server stops, and launchd retries every 30 seconds until the server is back.
 
 ## Copy mode
 

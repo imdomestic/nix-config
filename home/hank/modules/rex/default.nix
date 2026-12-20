@@ -115,7 +115,7 @@
   ];
   themeSource = pkgs.writeText "rex-themes.json" (builtins.toJSON (kanso ++ evergarden));
 in {
-  imports = [./module.nix];
+  imports = [./module.nix ./last-tab.nix];
 
   home.file.".local/bin/rex".source = config.lib.file.mkOutOfStoreSymlink "${rexCliDir}/rex";
 
