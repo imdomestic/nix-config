@@ -28,7 +28,7 @@ in {
     # 因为它们的默认值本来就是 false。
     systemd.enable = ghosttyPackage != null;
 
-    enableZshIntegration = true;
+    enableZshIntegration = false;
     # installBatSyntax = false;
     themes = {
       kanso = {

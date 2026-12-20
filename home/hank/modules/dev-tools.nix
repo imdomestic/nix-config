@@ -138,7 +138,7 @@
 
   programs.direnv = {
     enable = true;
-    enableZshIntegration = true;
+    enableZshIntegration = false;
     enableBashIntegration = true;
     nix-direnv.enable = true;
   };

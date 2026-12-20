@@ -14,8 +14,31 @@
     btop
   ];
 
-  # 默认参数在 ../modules/fzf.nix。
-  programs.fzf.enable = true;
+  # 默认参数在 ../modules/fzf.nix;Zsh 侧集成统一由 github:HCHogan/zsh 接管。
+  programs.fzf = {
+    enable = true;
+    enableZshIntegration = false;
+  };
 
-  programs.zoxide.enable = true;
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = false;
+  };
+
+  programs.atuin = {
+    enable = true;
+    enableBashIntegration = false;
+    enableZshIntegration = false;
+    forceOverwriteSettings = true;
+    settings = {
+      auto_sync = false;
+      style = "compact";
+      inline_height = 20;
+    };
+  };
+
+  programs.television = {
+    enable = true;
+    enableZshIntegration = false;
+  };
 }

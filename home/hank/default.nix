@@ -3,28 +3,15 @@
   lib,
   inputs,
   pkgs,
-  pkgs-unstable,
   ...
 }: let
   brewPrefix =
     if pkgs.stdenv.hostPlatform.isAarch64
     then "/opt/homebrew"
     else "/usr/local";
-
-  # carapace 只补这几个没有 zsh 原生补全的命令。整套挂上会接管上千个命令,
-  # 顶掉 git / ssh 这些原生补全,路径候选还和 fzf-tab 的查询词对不上。
-  carapaceCommands =
-    ["claude" "docker-compose" "lazygit"]
-    ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin ["codesign" "launchctl" "security" "xcrun"];
-  carapaceCompletions = pkgs.runCommand "carapace-zsh-completions" {nativeBuildInputs = [pkgs.carapace];} ''
-    export HOME=$TMPDIR
-    mkdir $out
-    ${lib.concatMapStrings (c: "carapace ${c} zsh > $out/${c}.zsh\n") carapaceCommands}
-    # 补全时它再调 carapace 本身,写成绝对路径就不用把它装进 PATH。
-    sed -i 's|xargs carapace |xargs ${pkgs.carapace}/bin/carapace |' $out/*.zsh
-  '';
 in {
   imports = [
+    inputs.zsh.homeModules.default
     ./modules/vscode
     ./modules/ghostty/neovide-cursor.nix
     ./modules/yazi
@@ -284,404 +271,7 @@ in {
     '';
   };
 
-  programs.zsh = {
-    # stateVersion ≥ 26.05 时 xdg.enable 会把默认 dotDir 改成 ~/.config/zsh,这里保持原位。
-    dotDir = config.home.homeDirectory;
-    enableCompletion = true;
-    autocd = true;
-    defaultKeymap = "viins";
-
-    # 补全缓存提速。系统那份 compinit 和 home-manager 这份会抢同一个
-    # ~/.zcompdump 并互相判废,每开一个 shell 白花 ~1170ms;`-d` 给这份一个
-    # 自己的 dump,`-C` 再跳过扫描。详见 docs/incidents.md#zsh-double-compinit。
-    #
-    # 去重 fpath 时**只拿解析后的真实路径当 key,保留原来的写法** —— 换成
-    # /nix/store/... 的真实路径会让 compaudit 把整个 fpath 判成 insecure,
-    # 在没有 tty 的嵌套 shell 里直接 "initialization aborted"。
-    #
-    # -C 的代价是装了新工具 dump 不会自己更新,所以下面配了 activation 在每次
-    # home-manager 切换后删掉它。
-    # (这段是在 .zshrc 顶层展开的,不是函数体,所以不能用 local,只能自己收尾。)
-    completionInit = ''
-      typeset -A _hm_seen
-      typeset -a _hm_fp
-      for _hm_d in $fpath; do
-        # 只丢掉**版本对不上**的那份 zsh 自带函数目录,不能无脑丢 /usr/share/zsh/*。
-        # 这台机器的登录 shell 是 /bin/zsh(Apple 的 5.9),它跑起来时 home-manager
-        # 按 $ZSH_VERSION 拼出的 ~/.nix-profile/share/zsh/5.9/functions 是空的,
-        # compdump / compinstall 这些只存在于 /usr/share/zsh/5.9/functions ——
-        # 一并删掉的话 compinit 直接报 "compdump: function definition file not found"。
-        [[ $_hm_d == /usr/share/zsh/*/functions && $_hm_d != /usr/share/zsh/$ZSH_VERSION/functions ]] && continue
-        [[ -n ''${_hm_seen[''${_hm_d:A}]} ]] && continue
-        _hm_seen[''${_hm_d:A}]=1
-        _hm_fp+=($_hm_d)
-      done
-      fpath=($_hm_fp)
-
-      autoload -Uz compinit
-      # dump 的目录 home-manager 不会替我们建(它只给 HISTFILE 建),新机器上
-      # 少了这行 compinit 就写不出 dump,于是每次启动都重扫一遍 —— 正是要修的病。
-      _hm_zdump="''${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
-      [[ -d ''${_hm_zdump:h} ]] || mkdir -p ''${_hm_zdump:h}
-      compinit -C -d "$_hm_zdump"
-      unset _hm_seen _hm_fp _hm_d _hm_zdump
-    '';
-
-    autosuggestion = {
-      enable = true;
-      # Filter only the standalone "_=" suggestion; see docs/incidents.md#zsh-inline-variable-assignments.
-      strategy = ["history" "completion"];
-    };
-
-    historySubstringSearch.enable = true;
-
-    # 这里**不要**写 main:home-manager 生成的是 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main …),
-    # 自己再列一遍就成了 (main main brackets),main 每次按键跑两遍。
-    #
-    # pattern / regexp / line 都删了:它们要先自己定义 ZSH_HIGHLIGHT_PATTERNS、
-    # ZSH_HIGHLIGHT_REGEXP 或 ZSH_HIGHLIGHT_STYLES[line] 才有输出,实测三个的样式
-    # 全是 <未定义>,纯粹是每次按键多跑一遍。root 只在 uid 为 0 的 shell 里才变色,
-    # 平时用 sudo 也触发不到。
-    syntaxHighlighting = {
-      enable = true;
-      highlighters = ["brackets"];
-    };
-
-    history = {
-      size = 10000;
-      save = 10000;
-      # 历史是攒出来的,不该放在一个"随时可以删干净"的目录里。
-      path = "$HOME/.local/state/zsh/history";
-      share = true;
-      extended = true;
-      ignoreSpace = true;
-      ignoreAllDups = true;
-      saveNoDups = true;
-      # expireDuplicatesFirst 没有配:它是在历史写满时优先淘汰重复项,而
-      # ignoreAllDups 压根不让重复项进来,两个一起开时后者永远没东西可淘汰。
-    };
-
-    # 删掉的四个都是白写的:NOTIFY 和 HASH_LIST_ALL 本来就是 zsh 默认开,
-    # CORRECT 本来就是默认关(所以 NO_CORRECT 是空操作),MAILWARN 则是让 zsh
-    # 惦记 $MAIL 有没有新邮件 —— 开发机上纯属浪费一次 stat。
-    setOptions = [
-      "AUTO_MENU"
-      "AUTO_PARAM_SLASH"
-      "COMPLETE_IN_WORD"
-      "NO_MENU_COMPLETE"
-      "ALWAYS_TO_END"
-      "NOHUP"
-      "INTERACTIVE_COMMENTS"
-      "NOBEEP"
-      "HIST_NO_FUNCTIONS"
-      "HIST_REDUCE_BLANKS"
-      "NO_FLOW_CONTROL"
-      "NO_NOMATCH"
-      "NO_EQUALS"
-    ];
-
-    plugins = [
-      {
-        name = "zsh-autopair";
-        src = pkgs.zsh-autopair;
-        file = "share/zsh/zsh-autopair/autopair.zsh";
-      }
-      {
-        name = "zsh-you-should-use";
-        src = pkgs.zsh-you-should-use;
-        file = "share/zsh/plugins/you-should-use/you-should-use.plugin.zsh";
-      }
-      {
-        name = "fzf-tab";
-        src = pkgs.zsh-fzf-tab;
-        file = "share/fzf-tab/fzf-tab.plugin.zsh";
-      }
-      # zsh-history-search-multi-word 去掉了:它唯一的入口是 ^R,而 programs.fzf 的
-      # zsh 集成在插件之后加载、把 ^R 抢成了 fzf-history-widget。插件一直在被加载、
-      # 函数也定义着,但没有任何按键能到达它。
-    ];
-
-    shellAliases = {
-      # jj (jujutsu)
-      jdesc = "jj desc";
-      jn = "jj new";
-      jst = "jj st";
-      jl = "jj log";
-      jc = "jj commit";
-      ja = "jj abandon";
-      jsq = "jj squash";
-      jd = "jj diff";
-      je = "jj edit";
-      jne = "jj next";
-      jgi = "jj git init";
-      jgp = "jj git push";
-      jgf = "jj git fetch";
-      jgcl = "jj git clone --colocate";
-
-      # editors
-      nvimdiff = "nvim -d";
-      # p 去掉了:git add . && git commit -am 'update' && git push,提交信息永远是
-      # "update"。真要一把梭也该自己写一句人话,不该有个一键别名让人手滑。
-      lg = "lazygit";
-      lvim = "NVIM_APPNAME=lazyvim nvim";
-      dvim = "NVIM_APPNAME=dvim nvim";
-
-      # general
-      # settings / cleanram / trim_all 只在 Linux 机器上有意义,留着 —— 这台 mac
-      # 的 history 里没出现过不代表没用过(GNOME 装在 taipan/x470/encore/tank 上)。
-      settings = "gnome-control-center";
-      cleanram = "sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'";
-      trim_all = "sudo fstrim -va";
-      c = "clear";
-      q = "exit";
-      ".." = "cd ..";
-      mkdir = "mkdir -p";
-
-      # file operations
-      ls = "eza --color=auto --icons=auto";
-      l = "ls -l";
-      la = "ls -a";
-      lla = "ls -la";
-      lt = "ls --tree";
-      # cat = "bat --color always --plain";
-      grep = "grep --color=auto --exclude-dir={.bzr,CVS,.git,.hg,.svn,.idea,.tox}";
-      mv = "mv -v";
-      cp = "cp -vr";
-      # rm 不带 -r:递归删除应该是每次显式打出来的那个字母,不该是默认值。
-      rm = "rm -v";
-
-      # git —— 常用的一套,再加几个日志 / rebase / stash 的常用项。
-      # 需要 $(git_main_branch) / $(git_develop_branch) 的那些一个没留:那几个 helper
-      # 每次展开都要 fork 一串 git show-ref,而"主干叫什么"这件事在这个仓库里是常数。
-      g = "git";
-      ga = "git add";
-      gaa = "git add --all";
-      gap = "git add --patch";
-
-      gb = "git branch";
-      gba = "git branch -a";
-      gbd = "git branch -d";
-      gbD = "git branch -D";
-
-      gc = "git commit -v";
-      "gc!" = "git commit -v --amend";
-      gca = "git commit -v -a";
-      "gca!" = "git commit -v -a --amend";
-      gcam = "git commit -a -m";
-      "gcn!" = "git commit -v --no-edit --amend";
-
-      gco = "git checkout";
-      gcb = "git checkout -b";
-      gsw = "git switch";
-      gswc = "git switch -c";
-
-      gcl = "git clone";
-      gd = "git diff";
-      gdca = "git diff --cached";
-      gf = "git fetch";
-      gfa = "git fetch --all --prune";
-      gl = "git pull";
-      gpr = "git pull --rebase";
-      gp = "git push";
-      gpf = "git push --force-with-lease";
-      gpsup = ''git push --set-upstream origin "$(git branch --show-current)"'';
-
-      glo = "git log --oneline --decorate";
-      glog = "git log --oneline --decorate --graph";
-      gloga = "git log --oneline --decorate --graph --all";
-
-      gm = "git merge";
-      grb = "git rebase";
-      grba = "git rebase --abort";
-      grbc = "git rebase --continue";
-      grbi = "git rebase -i";
-
-      gr = "git remote";
-      grv = "git remote -v";
-      grh = "git reset";
-      grhh = "git reset --hard";
-      grs = "git restore";
-      grst = "git restore --staged";
-
-      gsb = "git status -sb";
-      gss = "git status -s";
-      gst = "git status";
-      gsh = "git show";
-
-      gsta = "git stash push";
-      gstp = "git stash pop";
-      gstl = "git stash list";
-
-      grt = ''cd "$(git rev-parse --show-toplevel || echo .)"'';
-    };
-
-    # envExtra 搬到下面的 home.sessionPath / home.sessionVariables 去了。
-    # 这些 export 写进 .zshenv 而 .zshenv 每层嵌套 shell 都会重跑,PATH 会一层层
-    # 往上叠(实测嵌套一次就多出一个 /opt/homebrew/opt/rustup/bin);home-manager
-    # 生成的 hm-session-vars.sh 自带 __HM_SESS_VARS_SOURCED 卫兵,只跑一次。
-
-    # init-extra.zsh 里那些函数的实现都在这儿。siteFunctions 把每个 value 写成
-    # ~/.nix-profile/share/zsh/site-functions/<key> 并 `autoload -Uz <key>` ——
-    # 也就是**按需加载**,而不是每开一个 shell 都把函数体重新执行一遍定义。
-    #
-    # key 是函数名、value 是函数体(不要自己写 `name() { }` 外壳)。
-    siteFunctions = {
-      _zsh_autosuggest_strategy_completion_filtered = ''
-        emulate -L zsh
-        setopt EXTENDED_GLOB
-        _zsh_autosuggest_strategy_completion "$@"
-        if [[ $suggestion == [[:space:]]#_= ]]; then
-          unset suggestion
-        fi
-      '';
-
-      _ignore_terminal_focus_event = ''
-        return 0
-      '';
-
-      # sops 路径补全的替代实现,见 init-extra.zsh 里 compdef 那段的注释。
-      # 名字不能叫 _sops —— sops 包自己就往这个目录写同名文件,会撞车。
-      _sops_files = ''
-        local -a opts
-        local cur=''${words[-1]}
-        if [[ $cur == -* ]]; then
-          opts=("''${(@f)$(_CLI_ZSH_AUTOCOMPLETE_HACK=1 ''${words[@]:0:#words[@]-1} ''${cur} --generate-bash-completion 2>/dev/null)}")
-          [[ -n ''${opts[1]} ]] && _describe -t options 'option' opts
-          return
-        fi
-        opts=("''${(@f)$(_CLI_ZSH_AUTOCOMPLETE_HACK=1 ''${words[@]:0:#words[@]-1} --generate-bash-completion 2>/dev/null)}")
-        [[ -n ''${opts[1]} ]] && _describe -t commands 'command' opts
-        _files
-      '';
-
-      # cd 之后自动列目录(chpwd hook)
-      _auto_eza_ls = ''
-        [[ -o interactive ]] && eza --color=auto --icons=auto
-      '';
-
-      # vi 模式下 \e/ 直接进反向历史搜索
-      _vi_search_fix = ''
-        zle vi-cmd-mode
-        zle .vi-history-search-backward
-      '';
-
-      # 双击 Esc 给当前行加/去 sudo(oh-my-zsh 的 sudo 插件)
-      _sudo_replace_buffer = ''
-        local old=$1 new=$2 space=''${2:+ }
-        if [[ $CURSOR -le ''${#old} ]]; then
-          BUFFER="''${new}''${space}''${BUFFER#$old }"
-          CURSOR=''${#new}
-        else
-          LBUFFER="''${new}''${space}''${LBUFFER#$old }"
-        fi
-      '';
-      _sudo_command_line = ''
-        [[ -z $BUFFER ]] && LBUFFER="$(fc -ln -1)"
-        local WHITESPACE=""
-        if [[ ''${LBUFFER:0:1} = " " ]]; then
-          WHITESPACE=" "
-          LBUFFER="''${LBUFFER:1}"
-        fi
-        {
-          local EDITOR=''${SUDO_EDITOR:-''${VISUAL:-$EDITOR}}
-          if [[ -z "$EDITOR" ]]; then
-            case "$BUFFER" in
-              sudo\ -e\ *) _sudo_replace_buffer "sudo -e" "" ;;
-              sudo\ *) _sudo_replace_buffer "sudo" "" ;;
-              *) LBUFFER="sudo $LBUFFER" ;;
-            esac
-            return
-          fi
-          local cmd="''${''${(Az)BUFFER}[1]}"
-          local realcmd="''${''${(Az)aliases[$cmd]}[1]:-$cmd}"
-          local editorcmd="''${''${(Az)EDITOR}[1]}"
-          if [[ "$realcmd" = (\$EDITOR|$editorcmd|''${editorcmd:c}) \
-            || "''${realcmd:c}" = ($editorcmd|''${editorcmd:c}) ]] \
-            || builtin which -a "$realcmd" | command grep -Fx -q "$editorcmd"; then
-            _sudo_replace_buffer "$cmd" "sudo -e"
-            return
-          fi
-          case "$BUFFER" in
-            $editorcmd\ *) _sudo_replace_buffer "$editorcmd" "sudo -e" ;;
-            \$EDITOR\ *) _sudo_replace_buffer '$EDITOR' "sudo -e" ;;
-            sudo\ -e\ *) _sudo_replace_buffer "sudo -e" "$EDITOR" ;;
-            sudo\ *) _sudo_replace_buffer "sudo" "" ;;
-            *) LBUFFER="sudo $LBUFFER" ;;
-          esac
-        } always {
-          LBUFFER="''${WHITESPACE}''${LBUFFER}"
-          zle redisplay
-        }
-      '';
-
-      # vi 模式光标形状:vicmd 块状 / viins 竖线
-      _cursor_shape_keymap_select = ''
-        if [[ ''${KEYMAP} == vicmd ]]; then
-          echo -ne '\e[1 q'
-        else
-          echo -ne '\e[5 q'
-        fi
-      '';
-      _cursor_shape_line_init = ''
-        echo -ne '\e[5 q'
-      '';
-
-      proxy = ''
-        local proxy_address="http://127.0.0.1:7890"
-        export http_proxy="''${proxy_address}"
-        export https_proxy="''${proxy_address}"
-        export all_proxy="''${proxy_address}"
-        export HTTP_PROXY="''${proxy_address}"
-        export HTTPS_PROXY="''${proxy_address}"
-        export ALL_PROXY="''${proxy_address}"
-        echo "Proxy enabled (http/https/all -> ''${proxy_address})"
-        env | grep -i "_proxy"
-      '';
-      unproxy = ''
-        unset http_proxy https_proxy all_proxy
-        unset HTTP_PROXY HTTPS_PROXY ALL_PROXY
-        echo "Proxy disabled"
-      '';
-    };
-
-    initContent = lib.mkMerge [
-      # 必须排在 zsh-autosuggestions 被 source 之前,所以用 mkBefore 而不是
-      # localVariables(那个是 mkOrder 540,落在插件后面就不生效了)。
-      (lib.mkBefore ''
-        ZSH_AUTOSUGGEST_USE_ASYNC="true"
-      '')
-      # zsh/zle 在交互 shell 里本来就是自动加载的(实测去掉这行它照样在);
-      # zsh/zpty 由 zsh-autosuggestions 在真的要用 completion 策略时自己
-      # `zmodload zsh/zpty 2>/dev/null || return`,轮不到我们提前加载。
-      # complist 留着 —— 它不会自动加载,而 list-colors 要靠它给补全菜单上色。
-      (lib.mkOrder 550 ''
-        zmodload zsh/complist
-      '')
-      ''
-        ${builtins.readFile ./modules/init-extra.zsh}
-      ''
-      (lib.concatMapStrings (c: "source ${carapaceCompletions}/${c}.zsh\n") carapaceCommands)
-      ''
-        # Home Manager's strategy enum excludes custom strategy names.
-        ZSH_AUTOSUGGEST_STRATEGY=(history completion_filtered)
-      ''
-      ''
-        # Consume focus reports before vi mode treats O as a newline; see docs/incidents.md#zsh-focus-report-newlines.
-        zle -N _ignore_terminal_focus_event
-        for _hm_keymap in viins vicmd emacs; do
-          bindkey -M "$_hm_keymap" '\e[I' _ignore_terminal_focus_event
-          bindkey -M "$_hm_keymap" '\e[O' _ignore_terminal_focus_event
-        done
-        unset _hm_keymap
-      ''
-      # 只有 zsh 才有的部分;brew 的 PATH 和变量在下面的 home.sessionPath / sessionVariables。
-      (lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-        source ~/.orbstack/shell/init.zsh 2>/dev/null || :
-        alias matlabcli="/Applications/MATLAB_R2025a.app/bin/matlab -nodesktop -nosplash"
-        fpath=("${brewPrefix}/share/zsh/site-functions" $fpath)
-      '')
-    ];
-  };
+  # Zsh 配置迁入独立仓库 github:HCHogan/zsh(在 profiles/shell.nix 中启用 programs.hankZsh)。
 
   # 为的是 ~/.profile:登录 bash 靠它读 hm-session-vars.sh,没有它的话
   # home.sessionVariables / sessionPath 只有 zsh 拿得到(不是从 zsh 里起的 bash 全没有)。
@@ -706,8 +296,7 @@ in {
 
   programs.starship = {
     enable = true;
-    enableTransience = true;
-    enableZshIntegration = true;
+    enableZshIntegration = false;
     settings = {
       add_newline = false;
     };
@@ -763,8 +352,7 @@ in {
       LESS = "--RAW-CONTROL-CHARS";
       MANPAGER = "less -s -M +Gg";
 
-      # LESS_TERMCAP_* 没搬过来:那组的值必须是真的 ESC 字节,而这里生成的是
-      # POSIX sh 的 export NAME="value",写不出 $'\e'。它们留在 init-extra.zsh。
+      # LESS_TERMCAP_* 留在 HCHogan/zsh 的 conf.d/00-options.zsh(需要真正的 ESC 字节)。
     }
     # 这就是 `brew shellenv` 的输出,写成常量:eval 它每开一个 shell 要 fork 两次
     # (~55ms),它调的 path_helper 还会把 /usr/bin 顶到 nix 前面。
@@ -790,15 +378,8 @@ in {
       "${config.home.homeDirectory}/.cargo/bin"
     ];
 
-  # compinit -C 不再自己去发现新装的补全,所以每次 home-manager 切换后把 dump 删掉:
-  # 之后第一个新开的 shell 会花 ~500ms 重建一次,后面又回到 ~280ms。
-  home.activation.dropZcompdump = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    rm -f "${config.home.homeDirectory}/.cache/zsh/zcompdump-"*
-  '';
-
   home.packages = [
     inputs.nvim.packages.${pkgs.stdenv.hostPlatform.system}.default
-    pkgs.zsh-completions
 
     # snacks.image 的转换在 **nvim 所在的机器** 上跑,所以 ssh 过去看图要求远端也有
     # 这两个。它们本来只在 profiles/dev.nix 里,而 hank 没开 dev profile 的机器

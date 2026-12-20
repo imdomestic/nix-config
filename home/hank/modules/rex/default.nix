@@ -119,55 +119,6 @@ in {
 
   home.file.".local/bin/rex".source = config.lib.file.mkOutOfStoreSymlink "${rexCliDir}/rex";
 
-  programs.zsh.initContent = lib.mkMerge [
-    # Restore the running server's CLI after Nix/Homebrew reorder PATH.
-    (lib.mkOrder 2000 ''
-      if [[ -n "''${REX_BIN_DIR:-}" ]]; then
-        path=("$REX_BIN_DIR" $path)
-      fi
-    '')
-    # Rex reads OSC 7 (cwd) and OSC 133 (prompt marks) but ships no shell
-    # integration; Ghostty's own only loads inside Ghostty.
-    (lib.mkOrder 2000 ''
-      if [[ $TERM_PROGRAM == rex ]]; then
-        typeset -gi __rex_cmd_ran=0
-        __rex_osc7() {
-          emulate -L zsh
-          setopt extendedglob
-          local LC_ALL=C
-          builtin printf '\e]7;file://%s%s\e\\' "$HOST" \
-            "''${PWD//(#m)([^@-Za-z&-;_~])/%''${(l:2::0:)$(([##16]#MATCH))}}"
-        }
-        __rex_precmd() {
-          local ret=$?
-          if (( __rex_cmd_ran )); then
-            builtin printf '\e]133;D;%d\a' $ret
-            __rex_cmd_ran=0
-          fi
-          __rex_osc7
-          builtin printf '\e]133;A\a'
-          [[ $PS1 == *$'\e]133;B\a'* ]] || PS1+=$'%{\e]133;B\a%}'
-          return $ret
-        }
-        __rex_preexec() {
-          __rex_cmd_ran=1
-          builtin printf '\e]133;C\a'
-        }
-        # First in line, so $? is still the command's status.
-        precmd_functions=(__rex_precmd $precmd_functions)
-        preexec_functions+=(__rex_preexec)
-      fi
-    '')
-    # Claude Code draws pictures only where XTVERSION names kitty or Ghostty;
-    # Rex says "rex", though it draws kitty placeholder images
-    # (docs/home/rex.md#claude-code-pictures).
-    (lib.mkOrder 2000 ''
-      if [[ $TERM_PROGRAM == rex ]]; then
-        export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
-      fi
-    '')
-  ];
-
   programs.rex = {
     enable = true;
     bindings = let

@@ -6,6 +6,7 @@
 }: {
   programs.yazi = {
     enable = lib.elem config.my.home.tier ["interactive" "dev"];
+    enableZshIntegration = false;
     shellWrapperName = "y";
     # flavor 属于 theme.toml。原来写在 settings.theme 下,进的是 yazi.toml,yazi 不认,
     # kanso 一直没生效。

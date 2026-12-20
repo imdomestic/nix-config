@@ -125,6 +125,11 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    zsh = {
+      url = "github:HCHogan/zsh";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Max, the Rust rewrite, on tank as maxx.
     maxx = {
       url = "github:HCHogan/max";

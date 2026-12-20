@@ -21,7 +21,5 @@
     zstd
   ];
 
-  programs.zsh = {
-    enable = true;
-  };
+  programs.hankZsh.enable = true;
 }
