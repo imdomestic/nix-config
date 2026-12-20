@@ -141,9 +141,16 @@
   # 根现在也在 bcachefs 上了，月度 scrub 校验一遍 checksum。
   services.bcachefs.autoScrub.enable = true;
 
-  # bcachefs 没有 swapfile 支持，原来的 /var/lib/swapfile 用不了了。
-  # Phase 2 把 sdd 重分区后换成真正的 swap 分区。
-  swapDevices = [];
+  # bcachefs 不支持 swapfile，swap 放在旧系统盘（ESP 那块 SSD）的分区上。
+  # zram 优先级 5，先用；这块是 zram 满了之后、OOM 之前的最后一道。
+  # 分区后面的约 220G 留给 bcachefs 的 ssd.fast 组。
+  swapDevices = [
+    {
+      device = "/dev/disk/by-uuid/c718fe90-ea9a-4a61-9598-d6c1953932fc";
+      priority = 1;
+      discardPolicy = "both";
+    }
+  ];
   zramSwap = {
     enable = true;
     memoryPercent = 25;
