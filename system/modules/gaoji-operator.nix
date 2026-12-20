@@ -36,12 +36,21 @@ in
         security.sudo.extraRules = [
           {
             users = ["gaoji"];
-            commands = [
-              {
-                command = "ALL";
-                options = ["NOPASSWD"];
-              }
-            ];
+            # sudoers takes the last match, so the refusals follow ALL. They stop
+            # gaoji's patrols remounting /nix/store writable; they are no boundary,
+            # since a root shell still mounts.
+            commands =
+              [
+                {
+                  command = "ALL";
+                  options = ["NOPASSWD"];
+                }
+              ]
+              ++ lib.concatMap (dir: ["!${dir}/mount" "!${dir}/umount"]) [
+                "/run/wrappers/bin"
+                "/run/current-system/sw/bin"
+                "/nix/store/*/bin"
+              ];
           }
         ];
       })
