@@ -55,6 +55,23 @@
         "type": "github"
       }
     },
+    "bcachefs-tools": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797373814,
+        "narHash": "sha256-z1mmmYbUSUMzrXvc2OHP9fBs8xZgz1aRg3dx3So7oMo=",
+        "owner": "koverstreet",
+        "repo": "bcachefs-tools",
+        "rev": "66f0d4964a367d006e91e6a592eef4785eec3de5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "koverstreet",
+        "ref": "v1.40.2",
+        "repo": "bcachefs-tools",
+        "type": "github"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -1769,6 +1786,7 @@
       "inputs": {
         "NixVirt": "NixVirt",
         "agy-proxy": "agy-proxy",
+        "bcachefs-tools": "bcachefs-tools",
         "deploy-rs": "deploy-rs",
         "determinate": "determinate",
         "disko": "disko",

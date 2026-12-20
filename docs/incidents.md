@@ -4,6 +4,38 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-20 · tank 的 bcachefs 页 mapcount 少记 256（Bad page map） {#tank-bcachefs-mapcount}
+
+现象：内核刷 `BUG: Bad page map in process …`，后面跟着 kswapd 的 `Bad page state`。
+12-17 在 7.3.7 上第一次出现，之后 virtiofsd 收到 SIGKILL 也杀不掉，maxx 的 VM 一起没了响应，
+只能重启。换 7.3.9 后开机 8 分钟又出现。12-18 换成 LTS 6.18.68（`47a802c7`），
+36 小时后的 12-20 00:17 又出现了。一个构建里的 `cc1` 先报，3 分钟内 4 个页坏掉。
+其中 `ld-linux-x86-64.so.2` 那一页每个进程退出都会碰到，到 09:40 已经刷了 3 万多条。
+
+坏的都是 bcachefs 页缓存里的文件页（`aops:bch_address_space_operations`），
+有 cc1、ld-linux、libc、libcrypto。三次开机、两个内核用的是同一个外置模块
+1.39.7（srcversion `68846976…`，12-04 起没变过）。
+
+关键的数：每个坏页的 **refcount − mapcount 都是 258 到 261**，正常应该是 2 到 3
+（页缓存 1，bcachefs 的 private 1，再加上每个 PTE 各 1）。不同的页、不同的文件、
+两个内核都一样：引用计数是对的，mapcount 整整少了 256。cc1 那页的原始值
+`_mapcount = 0xffffff1c`，本该是 `0x1c`，差的是 `0x100`，这不是一两个比特翻转能做到的。
+256 页正好是 1 MiB，也就是一个 order-8 的 folio。所以这是代码里按大 folio 记账出了错，
+不是内存坏了。dmidecode 报 ECC None，内核看不到内存错误，但三次开机里也没有
+段错误、编译器 ICE 或 bcachefs 校验和错误。
+
+误导人的地方：
+
+- 7.3 上第一次出现时，看起来像新内核的回归，于是换了 LTS。
+  其实内核和模块里，真正一直没变的是模块。
+- 出错前通常有明显的内存压力：可用内存骤降，major fault 每秒几百，zram 写满。
+  这很容易让人去查 OOM，但它最多是诱因。12-18 那次开机 8 分钟就出现了。
+- 只看到 mapcount 是负数时，容易怀疑内存翻位。要把 refcount 一起算才能看出那个固定的 256。
+
+处理：tank 改用上游 1.40.2 的工具和模块（`hosts/tank/bcachefs.nix`）。1.40 用 Rust 重写了
+整个 VFS 层，包括页缓存和 fault 路径。根文件系统挂载时加了 `version_upgrade=none`，
+让盘上格式留在 1.39，退回 1.39.7 不需要降级。
+
 ## 2026-12-19 · taipan 加 Muse Glimmer 1.5 30B（vLLM + DFlash-2） {#taipan-muse-glimmer}
 
 Meta 12-18 发布，Apache 2.0。30B dense，52 层，每 4 层 3 层 2048 窗口的滑动注意力、1 层全局，

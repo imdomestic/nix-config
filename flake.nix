@@ -99,6 +99,12 @@
       flake = false;
     };
 
+    # tank's bcachefs tools and module (hosts/tank/bcachefs.nix); a tag, moved by hand.
+    bcachefs-tools = {
+      url = "github:koverstreet/bcachefs-tools/v1.40.2";
+      flake = false;
+    };
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

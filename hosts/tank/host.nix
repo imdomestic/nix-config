@@ -17,6 +17,7 @@
       ../../system/modules/ddns-go
       ../../system/modules/flake-updater
       ../../system/modules/system-deploy.nix
+      ./bcachefs.nix
       ./k3s.nix
       ./vex-archive.nix
       ./gaoji.nix
