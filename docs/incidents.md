@@ -121,6 +121,16 @@ OOM（可以写 `{"count":0,"allow_embeds":false}` 绕开）；最后 native 后
 填充页（`NotImplementedError: padded KV pages split into kernel blocks`），LMCache 后端则要求按实测显存定 KV，
 和 `--kv-cache-memory` 互斥。换上游新版本时可以再试。
 
+同天也试了 SGLang（#59492 已合进 main，镜像 `lmsysorg/sglang:dev-cu13-muse-glimmer-15`，版本 `g871b8b40b`），
+想用它的 HiCache 做同样的事，在 5090 上走不通。SGLang 的 NVFP4 KV 解码只有 `trtllm_mha`，prefill 原生 NVFP4
+要 SM100，按提示改 `--prefill-kv-cache-dequant-dtype fp8_e4m3` 后，捕获 CUDA graph 时
+`'SWAKVPool' object has no attribute 'get_flashinfer_dequant_workspace_kv_buffer'`，即 NVFP4 KV + 滑动窗口 +
+SM120 这条路没接上。drafter 的 KV 最省只有 FP8（`--speculative-draft-kv-cache-dtype`，没有 nvfp4），5 层每 token 5 KB。
+全换 FP8 KV、`--mem-fraction-static 0.95` 能起来，但只有 60,286 token，带图 warmup 又 OOM：SGLang 自动算的
+`mem-fraction-static` 是 0.54（权重装完 KV 为 0），prefill CUDA graph 另占 0.5 GB，24 GB 上放不下 262K。
+Meta 的 1.5 文档也写着 SGLang 不支持训练时的 4-bit KV。muse-inference（Meta 自己的引擎）没试：README 写明
+一段对话只能有一张图。
+
 ## 2026-12-17 · taipan 加 Gemma 4 26B-A4B uncensored（NInfer-all） {#taipan-gemma4-hauhaucs}
 
 上游 NInfer 没有 Gemma 4（上游 issue #326 只是提案），只有 iamwavecut 的 fork NInfer-all 支持。
