@@ -170,6 +170,27 @@ in {
                 max = null;
               };
             }
+            {
+              id = "muse-glimmer-1.5-30b-uncensored";
+              name = "Muse Glimmer 1.5 30B Uncensored · NInfer-all · NVFP4 KV · 524K · Vision · DFlash-2";
+              # 两路共用 524K 的池子，一个请求可以独占。
+              contextWindow = 524288;
+              maxTokens = 131072;
+              compat = {
+                supportsReasoningEffort = true;
+                thinkingFormat = "openai";
+              };
+              # NInfer 认 none，能关掉思考（vLLM 那份不行）。
+              thinkingLevelMap = {
+                off = "none";
+                minimal = null;
+                low = "low";
+                medium = "medium";
+                high = "high";
+                xhigh = "xhigh";
+                max = null;
+              };
+            }
           ];
         };
         cliproxy = {

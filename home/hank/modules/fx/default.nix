@@ -106,6 +106,13 @@ in {
               supports_vision = true;
               reasoning_efforts = lib.genAttrs ["low" "medium" "high" "xhigh"] (effort: {reasoning_effort = effort;});
             };
+            # 两路共用 524K 的池子；NInfer 认 none，能关掉思考。
+            "muse-glimmer-1.5-30b-uncensored" = {
+              context_window = 524288;
+              max_output_tokens = 131072;
+              supports_vision = true;
+              reasoning_efforts = lib.genAttrs ["low" "medium" "high" "xhigh"] (effort: {reasoning_effort = effort;}) // {off.reasoning_effort = "none";};
+            };
           };
         };
       };

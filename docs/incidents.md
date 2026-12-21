@@ -4,6 +4,60 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
+
+制品是 HF `WaveCut/Muse-Glimmer-1.5-30B-Uncensored-NVFP4-NInfer-all`（revision `f3463a1f`）：
+Meta 的 NVFP4 包加 OpenUncensored 的运行时消融（o − s·v(v·o)），带 DFlash-2 草稿和 vision，
+文件 19,308,251,140 字节，sha256 `6bebf193…`，和模型卡一致。要 NInfer-all 2026-12-19.6 以上，
+镜像固定在 `cuda13.4-28179d612263`（2026-12-20.3 release）。作者只验证到 131,072 token。
+不消融的同款（`WaveCut/Muse-Glimmer-1.5-30B-NVFP4-NInfer-all`，revision `b32b6fe6`，sha256
+`8233f24a…`）也下到了 taipan 的 `/var/lib/muse-glimmer-ninfer/models`，没接进 llama-swap。
+
+和线上 vLLM（`#taipan-muse-glimmer`）同一套脚本比，温度 0，decode tok/s，prefill 是总秒数：
+
+| 测试 | NInfer-all，nvfp4 KV | vLLM |
+|---|---:|---:|
+| 写代码，effort low | 373 | 306 |
+| 写代码，effort high | 252 | 180 |
+| 写文章 | 108–120 | 118 |
+| 两路并发合计 | 196–230 | 504 |
+| prefill 86K / 201K | 12.7 s / 41.3 s | 21.5 s / 46.7 s |
+| 40 张 1568×1176 图 | 40/40，25.8 s | 40/40，28.3 s |
+| 冷启动 | 11–15 s | 43 s – 3 min |
+
+单路更快，两路并发时 drafter 几乎不起作用，所以 Max 的后台默认还是 vLLM。原版拒答的开锁原理它直接答。
+KV 格式试过 sk4v4（余量多 0.5 GiB，但 201K prefill 要 99.6 s）、rk4v4、int8（vision 被挤到主机内存），
+fp16 放不下，选 nvfp4。
+
+**为什么池子比 vLLM 大**：13 层全局注意力 × 2 KV 头 × 128 × K/V，nvfp4 下每 token 3,744 字节；
+39 层滑窗和 5 层草稿都是 2048 的窗口，是定量。NInfer 基本就存这么多；vLLM 1.49 GiB 只给 344,774
+token，合 4,640 字节，因为混合 KV 管理器要求每组层数一样，给 5 层的草稿组补了 8 个空层（日志
+`Add 8 padding layers, may waste at most 160.00% KV cache memory`）。另外 vLLM 权重少 2 GiB，
+但 PyTorch、CUDA graph 和看图的峰值要留约 4 GiB，NInfer 的工作区启动时一次分好，只要 1.4–1.5 GiB。
+
+**单请求 524K**：`max_position_embeddings` 是 1,048,576，全局层是 NoPE，不用 YaRN。
+`--max-context 524288` 默认每路各留一份满窗口，两路要 104.8 万，只有把 vision 放主机内存才起得来
+（剩 58 MiB）。误导我的是 `--kv-capacity 524288`：它不报错，但 Muse 不吃这个，照样分 104.8 万；
+共用池子要的是 `--kv-page-budget`。一份 524K 要 988 页（1976 MiB），1900 MiB 拒启动；2100 时
+vision 偶尔被挤出去，2200（1,100 页，两路合计约 58 万 token）vision 留在显存、剩 292 MiB，采用。
+1M 单路放不下（要 6.6 GiB，权重后只剩 5.3 GiB）。
+
+实测：45.1 万 token 的 prompt，7% 和 83% 处的两根针都答对，prefill 2 分 52 秒（2.6K tok/s），这个深度
+decode 59 tok/s；prefill 期间另一路的短请求 1.5 s 返回；同一对话追问，45.1 万全命中前缀缓存，
+首 token 80 ms。显存峰值 23,778 / 24,455 MiB，跑长请求时不涨。
+
+**主机内存那一层**：Muse 不能像 Qwen3.5 那样用 `--kv-host-mib` 把活的 KV 池扩到内存，但前缀缓存的
+Host 层默认就开（8 GiB，这里给 12 GiB）。连续三段各 205,170 token 的对话把第一段挤出显存后再追问，
+首 token 86 ms：`/stats` 里三段各存出去约 1.07 GB（d2h 共 3.22 GB），回来那段 h2d 895 MB，
+显存里只剩另外两段（410,382 token）。按这个比例 12 GiB 约存 240 万 token 的历史；llama-swap
+换模型时这一层跟着进程一起丢。`--prefix-cache-file` 只在 Ctrl+C 两次时保存，没开。
+
+reasoning_effort 的 none 到 max 都收，none 真的关掉思考（vLLM 那份没有关的档）。
+
+测试时踩到两次 llama-swap：Max 的后台请求会把测试中的模型换掉，所以长测试要在 llama-swap 外单独
+起容器（它在时 vLLM 会因显存不够起不来，测完要卸载重载）。清理时 `pkill -f` 的模式匹配到了执行
+它的那条 ssh 命令自己，会话先断，容器没停，正赶上 Max 触发的 vLLM 启动 OOM。
+
 ## 2026-12-20 · tank 的 bcachefs 页 mapcount 少记 256（Bad page map） {#tank-bcachefs-mapcount}
 
 现象：内核刷 `BUG: Bad page map in process …`，后面跟着 kswapd 的 `Bad page state`。

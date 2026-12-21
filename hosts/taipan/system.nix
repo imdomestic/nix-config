@@ -8,6 +8,7 @@
     ../../system/modules/qwen4-ninfer.nix
     ../../system/modules/gemma4-ninfer-all.nix
     ../../system/modules/muse-glimmer
+    ../../system/modules/muse-glimmer-ninfer-all.nix
   ];
 
   boot = {
