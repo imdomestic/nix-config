@@ -33,7 +33,8 @@ in {
           local view = rex.session.view{}
           for _, window in ipairs(view and view.windows or {}) do
             if window.window_id == target then
-              assert(rex.session.focus_window{ window_id = target })
+              -- session.focus_window moves only the server's active tab, not the app's.
+              rex.client.queue("session.select", { session_id = ctx.session_id, window_id = target })
               return
             end
           end

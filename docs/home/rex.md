@@ -123,7 +123,11 @@ Tab** is two parts (`home/hank/modules/rex/last-tab.nix`). The launch agent
 `org.nix-community.home.rex-last-tab` runs `rex do last-tab.lua --all`, which
 writes each session's previously active tab to
 `~/.local/state/rex/last-tab.json`. The `tab_last` action in `init.lua` reads
-that file and focuses the tab if it still exists. Without the agent the key
+that file and, if the tab still exists, queues `session.select` for the app
+with `rex.client.queue`. `rex.session.focus_window` is not enough: it moves the
+server's active tab, but the app keeps showing its own. Because the switch is
+queued for the client that pressed the key, `rex do tab_last` from a shell
+does nothing. Without the agent the key
 does nothing. Its log is `~/Library/Logs/rex-last-tab.log`. The agent exits
 when the Rex server stops, and launchd retries every 30 seconds until the server is back.
 
