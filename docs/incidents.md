@@ -4,6 +4,49 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-22 · tank 的 Bad page map 是 CPU 满频高温时丢了进位，不是 bcachefs {#tank-cpu-mapcount}
+
+换上 bcachefs 1.40.2 之后（#tank-bcachefs-mapcount），12-21 00:15 和 12-22 00:21 又各出现一波，
+都在 flake-updater 的夜间构建里，报错的进程是 nix-daemon 和 cc1。这次开机一共坏了 4 个页。
+
+推翻上一条结论的有两点：
+
+- 其中一页是 nix-daemon 堆上的匿名页（`anon flags`、`file:(null)`、order 0），不经过任何文件系统。
+  上一条用 order-8 大 folio 记账出错来解释，对一个普通 4K 页说不通。
+- 释放时报 `nonzero mapcount`，原始值是 `0xfffffeff`。没映射的页 `_mapcount` 是 -1，也就是
+  `0xffffffff`；第一次映射时加 1，进位要从第 0 位一直传到第 31 位。如果在第 7 位进到第 8 位时断了，
+  结果就是 `0xffffff00`，即 `mapcount:-255`，再减 1 就是 `0xfffffeff`。上一条记的 `0xffffff1c`
+  （本该是 `0x1c`）也是这样：先断进位得到 `0xffffff00`，之后又映射了 28 次。所有坏页都正好少 256。
+  随机翻位不会每次都落在同一位；最长的进位链，恰恰是时序余量不够的 CPU 最先算错的地方。
+
+开始出错的时间都对得上满频和高温（Prometheus 里 tank 的 node 指标，各取出错前 10 分钟内的最大值）：
+
+| 开始出错 | CPU 忙 | 最高温度 | 平均频率 |
+|---|---|---|---|
+| 12-17 20:46 | 26% | 86°C | 3396 MHz |
+| 12-18 11:24 | 69% | 91°C | 3316 MHz |
+| 12-20 00:17 | 78% | 91°C | 3435 MHz |
+| 12-21 00:15 | 69% | 91°C | 3492 MHz |
+| 12-22 00:21 | 58% | 91°C | 3492 MHz |
+| 平时（对照） | 11–12% | 56–57°C | 约 2200 MHz |
+
+CPU 是 E5-2666 v3，BIOS 开了全核睿频解锁，20 线程满载时都在 3.48 GHz。内存是带 ECC 的 RDIMM，
+但这块板没有开 ECC（dmidecode 报 None），所以出了错既不会被纠正，也不会被记录。
+
+误导人的地方：
+
+- 上一条用 refcount − mapcount 算出固定的 256，这一步是对的，但随后把"不是一两个比特翻转"推成了
+  "不是硬件"。硬件出错不只有内存翻位，CPU 算错一次加法同样能给出一个整齐的数。
+- 三次开机用的都是同一个模块版本，看起来"一直没变的是模块"。其实一直没变的还有 CPU 和散热。
+- 出错前常有明显的内存压力，但内存压力和满载构建是同时来的，看上去才像诱因。
+- 没有段错误、编译器 ICE 或校验和错误，并不能说明 CPU 没算错。mapcount 是内核少数会自己核对的计数，
+  别处算错大多悄无声息。bcachefs 的校验和是在数据算出来之后才算的，挡不住这种错。高负载时算出来的东西，
+  比如夜间构建的产物、写进盘里的数据，同样可能悄悄错了。
+
+处理：12-22 在 tank 上手动 `echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo`，频率封顶在
+2.9 GHz，重启后会失效，先观察几次夜间构建。已经坏掉的页在重启前还会被反复报（比如 cc1 那页，
+pfn `0xc49dee`），所以要看有没有出现新的 pfn。确认之前，bcachefs 1.40.2 和 LTS 内核都先不动。
+
 ## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
 
 制品是 HF `WaveCut/Muse-Glimmer-1.5-30B-Uncensored-NVFP4-NInfer-all`（revision `f3463a1f`）：
@@ -59,6 +102,8 @@ reasoning_effort 的 none 到 max 都收，none 真的关掉思考（vLLM 那份
 它的那条 ssh 命令自己，会话先断，容器没停，正赶上 Max 触发的 vLLM 启动 OOM。
 
 ## 2026-12-20 · tank 的 bcachefs 页 mapcount 少记 256（Bad page map） {#tank-bcachefs-mapcount}
+
+> 这一条的结论后来被推翻了：问题不在 bcachefs，在 CPU（#tank-cpu-mapcount）。
 
 现象：内核刷 `BUG: Bad page map in process …`，后面跟着 kswapd 的 `Bad page state`。
 12-17 在 7.3.7 上第一次出现，之后 virtiofsd 收到 SIGKILL 也杀不掉，maxx 的 VM 一起没了响应，

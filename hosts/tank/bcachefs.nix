@@ -1,6 +1,6 @@
-# tank 的 bcachefs 用上游 1.40.2，不用 nixpkgs 的 1.39.7：1.39.7 的外置模块在
-# 7.3.7、7.3.9 和 6.18.68 上都把页缓存页的 mapcount 少记 256（Bad page map），
-# 1.40 重写了整个 VFS 层（docs/incidents.md#tank-bcachefs-mapcount）。
+# tank 的 bcachefs 用上游 1.40.2，不用 nixpkgs 的 1.39.7。当初怀疑是 1.39.7 造成了
+# Bad page map 才换的，后来的证据指向 CPU（docs/incidents.md#tank-cpu-mapcount）；
+# 1.40.2 跑着没问题，先留着。
 {
   inputs,
   pkgs,
