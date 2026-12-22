@@ -47,6 +47,12 @@ CPU 是 E5-2666 v3，BIOS 开了全核睿频解锁，20 线程满载时都在 3.
 2.9 GHz；当天又写进了 `hosts/tank/system.nix` 的 tmpfiles 规则，重启后也生效。先观察几次夜间构建。已经坏掉的页在重启前还会被反复报（比如 cc1 那页，
 pfn `0xc49dee`），所以要看有没有出现新的 pfn。确认之前，bcachefs 1.40.2 和 LTS 内核都先不动。
 
+12-22 14:42 重启后，在 no_turbo 下做了一轮检查，什么也没查出来：`bcachefs scrub /` 两块盘共 1.2T，
+corrected 和 uncorrected 都是 0；`nix-store --verify --check-contents` 没有报任何路径；
+SQLite 用 `PRAGMA integrity_check` 查了 Max 的库、grafana 和两个 maxx 旧备份，MariaDB 用 `mariadb-check`，
+两套 PostgreSQL 用 `pg_dumpall` 整个读了一遍，全都正常。这些检查只能发现写进去之后才坏的、
+或者结构被打乱的数据。构建时就已经算错的产物查不出来：11-06 以来 tank 本机构建的路径有 14,377 个，共 23 GB。
+
 ## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
 
 制品是 HF `WaveCut/Muse-Glimmer-1.5-30B-Uncensored-NVFP4-NInfer-all`（revision `f3463a1f`）：
