@@ -6,6 +6,7 @@
   ...
 }: let
   cliproxy = import ../../../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
+  qwenNinfer = config.my.fleet.placements.qwen-ninfer;
   codex62 = import ../../../../lib/codex-6.2.nix;
   pricing = import ./pricing.nix;
   ui = pkgs.callPackage ./ui.nix {};
@@ -86,7 +87,7 @@ in {
       {
         ninfer = {
           name = "NInfer";
-          baseUrl = "http://taipan:8000/v1";
+          baseUrl = "http://${qwenNinfer.tsName}:${toString qwenNinfer.port}/v1";
           api = "openai-completions";
           apiKey = "ninfer";
           compat = {
@@ -138,4 +139,25 @@ in {
       }
       // config.my.pi.providers;
   };
+
+  # Pi refreshes both live model catalogs at startup; known metadata stays as a
+  # fallback when an endpoint is temporarily unavailable.
+  home.file.".pi/agent/model-discovery.json".text = builtins.toJSON {
+    providers = {
+      ninfer = {
+        defaultInput = ["text" "image"];
+        defaultReasoning = true;
+        defaultContextWindow = 262144;
+        defaultMaxTokens = 131072;
+      };
+      cliproxy = {
+        apiKeyFile = config.sops.secrets."cliproxy/api_key".path;
+        defaultInput = ["text" "image"];
+        defaultReasoning = false;
+        defaultContextWindow = 262144;
+        defaultMaxTokens = 65536;
+      };
+    };
+  };
+  home.file.".pi/agent/extensions/fendada-model-discovery.ts".source = ./model-discovery.ts;
 }
