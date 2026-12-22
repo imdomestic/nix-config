@@ -10,6 +10,23 @@ in {
         enable = true;
         config.settings.Lua.completion.callSnippet = "Replace";
       };
+      clangd = {
+        enable = true;
+        # Supplied by the Linux home profile; on macOS use Apple's /usr/bin/clangd.
+        package = null;
+      };
+      rust_analyzer = {
+        enable = true;
+        package = null;
+      };
+      hls = {
+        enable = true;
+        package = null;
+      };
+      pyright = {
+        enable = true;
+        package = null;
+      };
     };
 
     keymaps = map (mapping: {mode = "n";} // mapping) [
@@ -81,7 +98,9 @@ in {
       formatters_by_ft = {
         lua = ["stylua"];
         cpp = ["clangd"];
-        rust = ["rust_analyzer"];
+        haskell = ["fourmolu"];
+        python = ["ruff_format"];
+        rust = ["rustfmt"];
       };
       format_on_save = {
         timeout_ms = 500;

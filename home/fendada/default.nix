@@ -62,6 +62,10 @@ in {
     })
 
     (lib.mkIf (!isDarwin) {
+      # clang-tools provides clangd on Linux. On macOS, keep using Apple's
+      # /usr/bin/clangd to avoid mixing Nix and SDK C++ headers.
+      home.packages = [pkgs.clang-tools];
+
       # Servers share the portable parts, without Mac/Homebrew paths.
       programs.zsh = {
         enable = true;
