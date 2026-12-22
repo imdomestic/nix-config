@@ -180,6 +180,9 @@
       "d     /data/backup/postgresql 0700 postgres postgres 30d"
       "d     /var/lib/secrets/matrix-synapse 0700 matrix-synapse matrix-synapse -"
       "d     /data/services/matrix-synapse 0700 matrix-synapse matrix-synapse -"
+      # 关睿频：BIOS 的全核解锁满载 3.48 GHz、91°C 时 CPU 会算错
+      # （docs/incidents.md#tank-cpu-mapcount），封顶在 2.9 GHz 基频。
+      "w     /sys/devices/system/cpu/intel_pstate/no_turbo - - - - 1"
     ];
     services.nix-daemon.environment.TMPDIR = "/data/builds";
   };

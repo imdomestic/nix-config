@@ -44,7 +44,7 @@ CPU 是 E5-2666 v3，BIOS 开了全核睿频解锁，20 线程满载时都在 3.
   比如夜间构建的产物、写进盘里的数据，同样可能悄悄错了。
 
 处理：12-22 在 tank 上手动 `echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo`，频率封顶在
-2.9 GHz，重启后会失效，先观察几次夜间构建。已经坏掉的页在重启前还会被反复报（比如 cc1 那页，
+2.9 GHz；当天又写进了 `hosts/tank/system.nix` 的 tmpfiles 规则，重启后也生效。先观察几次夜间构建。已经坏掉的页在重启前还会被反复报（比如 cc1 那页，
 pfn `0xc49dee`），所以要看有没有出现新的 pfn。确认之前，bcachefs 1.40.2 和 LTS 内核都先不动。
 
 ## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
