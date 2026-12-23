@@ -219,7 +219,8 @@ add a `docs/decisions.md` entry.
 "Accounts and home tiers"); new files must be `git add`ed. A key for one
 account goes in its `sshKeys`;
 `system/modules/ssh/keys.nix` is for keys trusted as every account, root
-included.
+included; `server-keys.nix` next to it is the same for the servers' own keys,
+trusted only on hosts with the `server` role.
 
 **Change what a machine is.** Edit its `roles`. A new role is an entry in
 `flake/_lib/roles.nix` (its profiles by path); if it brings profiles, also add
@@ -662,7 +663,9 @@ Configuration and the 2026-09-15 rollout record: `docs/services/max-ssh-operatio
 - **sshd takes keys only** (`system/modules/ssh/policy.nix`, in the base
   profile; macOS gets the same as an sshd_config.d drop-in), on tailnet
   addresses too: Tailscale SSH is off (`docs/decisions.md#official-tailscale`).
-  A machine that sshes to another needs a key there, like tank's root
+  Servers reach each other as any account, root included, from their `hank`
+  account's key (`system/modules/ssh/server-keys.nix`); a new server's key has
+  to be added there. Services use keys of their own, like tank's root
   (`ssh/root_ed25519` in its sops file).
 - **Determinate hosts** (`praxic`, `aegis`, `kenneth`) set
   `nix.enable = false`,

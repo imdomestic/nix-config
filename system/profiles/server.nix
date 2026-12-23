@@ -9,6 +9,7 @@
 in {
   imports = [
     ../modules/ssh
+    ../modules/ssh/server-keys.nix
   ];
 
   services = {
