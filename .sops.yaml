@@ -54,6 +54,7 @@ creation_rules:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
+          - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -75,6 +76,7 @@ creation_rules:
           - age1u9pju64c3uf67hg6huhz38a9mupv7au6egzg5uv5mtcxdpn42u6qa7lz8h # fendada@7945hx-wsl
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
+          - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -94,6 +96,7 @@ creation_rules:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
+          - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl
@@ -105,6 +108,7 @@ creation_rules:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
+          - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
           - age1esxjvsmcrlm7s7dks66mchddga45mdlr595u40862r649vrps4gsaxapnj # hank@taipan
           - age1zrnfrlp7ps4e9c5hpefz4g7fycsqf6ntswftmcj6dzlpyx6e9essx2vrj5 # hank@wsl

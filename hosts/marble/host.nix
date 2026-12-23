@@ -8,6 +8,7 @@
     # tsName = "marble.tail57be15.ts.net";
 
     users.hank = {
+      ageKey = "age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u";
       extraGroups = ["wheel"];
       nixos = {
         linger = true;
