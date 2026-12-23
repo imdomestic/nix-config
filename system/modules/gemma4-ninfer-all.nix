@@ -12,8 +12,8 @@
   context = 262144;
   stateDirectory = "/var/lib/gemma4";
   artifact = "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP-ninfer-v3.ninfer";
-  # cuda13.4 is the build with sm_120a; pinned to the 2026-12-17.2 release's commit.
-  image = "ghcr.io/iamwavecut/ninfer-all:cuda13.4-7391f30b8ce9@sha256:87a97e2a37389ef299331a5c48be6823ecdbec9d7ad6e79a82a4a65f46910974";
+  # cuda13.4 is the build with sm_120a; pinned to the 2026-12-23.1 release's commit.
+  image = "ghcr.io/iamwavecut/ninfer-all:cuda13.4-5886daa488ae@sha256:b607948d63bea38e8208c5a64c4c3916a266db93c04d4c17894ad9df35e46534";
 
   serveConfig = (pkgs.formats.json {}).generate "${model}.json" {
     model = "/models/${artifact}";

@@ -12,8 +12,8 @@
   context = 524288;
   stateDirectory = "/var/lib/muse-glimmer-uncensored";
   artifact = "Muse-Glimmer-1.5-30B-Uncensored-NVFP4-ninferall-v4.ninfer";
-  # cuda13.4 is the build with sm_120a; pinned to the 2026-12-20.3 release's commit.
-  image = "ghcr.io/iamwavecut/ninfer-all:cuda13.4-28179d612263@sha256:686471769de18f37bcf8df5a0509f3235be342a386de3f012df7eb60a510016b";
+  # cuda13.4 is the build with sm_120a; pinned to the 2026-12-23.1 release's commit.
+  image = "ghcr.io/iamwavecut/ninfer-all:cuda13.4-5886daa488ae@sha256:b607948d63bea38e8208c5a64c4c3916a266db93c04d4c17894ad9df35e46534";
 
   serveConfig = (pkgs.formats.json {}).generate "${model}.json" {
     model = "/models/${artifact}";
@@ -27,6 +27,9 @@
     kv-page-budget = 2200;
     # The 4-bit format the model was trained against; sk4v4 prefills 200K in twice the time.
     kv-dtype = "nvfp4";
+    # The default became 1024 in 2026-12-23.1: 700 MiB more workspace leaves 88 MiB free
+    # and the first image ran cuBLAS out of memory; 512 prefills 425K only 7% slower.
+    prefill-chunk = 512;
     spec = "dflash2";
     draft-tokens = 15;
     vision = true;
