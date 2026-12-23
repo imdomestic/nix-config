@@ -64,6 +64,7 @@
       lazygit
 
       # utils
+      stress-ng
       hyperfine
       xh
       fselect
