@@ -236,3 +236,18 @@ account policy", and asking for another person's account is refused with 403.
 An old Rex client can reach its account and start the shell but never complete
 the terminal data connection
 ([iOS data handshake](../incidents.md#rex-ios-data-handshake)); update the app.
+
+## Personal server on marble {#marble}
+
+marble does not run the login server. Its container shares Android's network
+namespace, where the Tailscale app already holds the tailnet (`tun0`). The
+container's own `tailscaled` cannot reach the internet there: its bypass rules
+send traffic marked `0x80000` to the `main` table, which has no default route
+on Android, and then to `unreachable` (seen 2026-12-24). The login server needs
+that daemon to identify callers.
+
+`home/hank/marble.nix` instead runs Rex's Home Manager service as hank, with
+Rex's embedded Tailscale node, `marble-rex`. It needs no tun device, routes or
+root, and admits only the Tailscale account that enrolled it. Enroll it once
+with the link in `rex server status`. A home switch does not restart a running
+server; `systemctl --user restart rex` does, and ends its sessions.
