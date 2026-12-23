@@ -28,6 +28,24 @@ Muse Glimmer uncensored（原 2026-12-20.3）和 Gemma 4（原 2026-12-17.2）�
 误差以内：decode 541，两路合计 609，18 万 token 的 prefill 36.8 s 对 35.2 s，20 张图 20/20。18 万 token 时
 83% 处的那根针新旧都答错，答成 7% 处的口令；换掉前缀、不走缓存再问还是错，所以是模型本身的问题，不是缓存。
 
+## 2026-12-23 · seraph 的模型请求大面积超时：网卡发送队列卡死，不是 tailscale {#seraph-nic-tx-timeout}
+
+从 encore 请求 seraph 的模型总是网络超时。模型服务在跑，GPU 正常，卡的是有线网卡 RTL8126A（`enp11s0`，
+r8169）：平均约 30 秒报一次 `NETDEV WATCHDOG: transmit queue 0 timed out`，每次卡 5 秒以上。40 秒采样里
+encore 到 seraph 的局域网丢包 84%、tailnet 丢包 97.5%，gizmo 到 seraph 丢 90%；同一时间 encore 到
+路由器和 gizmo 都不丢包。
+
+从 12-23 03:29 那次开机约 1 分钟后开始，到 20:31 约 1900 次，之前两周的日志里没有。内核 7.3.10
+前一天已经跑过 6 个多小时没出错；驱动在第一次超时后关掉了 ASPM，照样卡。12-24 机器在 Windows 里，
+同一块网卡、同一根网线 30 秒不丢包（只测了 ping，没有压负载）。为什么偏偏是这次开机，没有查清。
+
+误导人的地方：`tailscale status` 里 seraph 的直连地址是 `10.42.1.0`，也就是 flannel 的地址，看上去像
+路由绕进了 Pod 网。它确实绕了：tailscaled 把 flannel.1 的地址也报成端点，encore 和 seraph 在同一个
+k3s 集群里，互相探得通。但局域网直接 ping `10.1.2.194` 一样丢包，所以它不是这次的原因。
+
+处理：`system/modules/vex/tailscale-underlay.nix` 在两台上丢掉进出 flannel.1 的 tailscaled 报文，
+两台之间不再把 flannel 地址选作直连路径。网卡的问题没有改配置。
+
 ## 2026-12-22 · tank 的 Bad page map 是 CPU 满频高温时丢了进位，不是 bcachefs {#tank-cpu-mapcount}
 
 换上 bcachefs 1.40.2 之后（#tank-bcachefs-mapcount），12-21 00:15 和 12-22 00:21 又各出现一波，

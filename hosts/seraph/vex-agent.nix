@@ -1,4 +1,6 @@
 {config, ...}: {
+  imports = [../../system/modules/vex/tailscale-underlay.nix];
+
   assertions = [
     {
       assertion = config.networking.hostName == "seraph";
