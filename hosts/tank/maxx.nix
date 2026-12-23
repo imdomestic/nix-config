@@ -378,6 +378,13 @@ in {
                 context_window = 262144;
                 price = prices.local;
               };
+              # NInfer-all on taipan (system/modules/muse-glimmer-ninfer-all.nix): its two
+              # lanes share a 524K pool, which one request may fill. llama-swap
+              # loads it in place of the vLLM Muse above, one at a time.
+              "muse-glimmer-1.5-30b-uncensored" = {
+                context_window = 524288;
+                price = prices.local;
+              };
             };
           };
           # Not here, as of 2026-10-29: grok-4.5 (its relay answers 403
