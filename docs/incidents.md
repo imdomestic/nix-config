@@ -53,6 +53,14 @@ SQLite 用 `PRAGMA integrity_check` 查了 Max 的库、grafana 和两个 maxx �
 两套 PostgreSQL 用 `pg_dumpall` 整个读了一遍，全都正常。这些检查只能发现写进去之后才坏的、
 或者结构被打乱的数据。构建时就已经算错的产物查不出来：11-06 以来 tank 本机构建的路径有 14,377 个，共 23 GB。
 
+关掉睿频没有止住。12-22 20:01（rustc）和 12-23 00:18（夜间构建里的 nix-daemon）又各坏了一页，
+数值还是少 256；23:30 `nix-store --check` 自己段错误了一次。当时频率确实封在 2.9 GHz，
+但封装温度照样到 91°C，这正是它的 TjMax（`0x1a2` 里的 Temperature Target 是 `0x5b`），
+开机 24 小时里封装已经降频了 178 万次，加起来 78 分钟。所以只降频不够：
+满载下散热跟不上，到了 TjMax 就开始降频。另外 `intel-undervolt read` 显示 BIOS 给 core 和 cache
+都设了 **-50.78 mV** 的电压偏置，关睿频并不会把它撤掉。降压后的 CPU 在最高温下丢最长的那条进位链，
+和这里看到的数正好对得上。
+
 ## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
 
 制品是 HF `WaveCut/Muse-Glimmer-1.5-30B-Uncensored-NVFP4-NInfer-all`（revision `f3463a1f`）：
