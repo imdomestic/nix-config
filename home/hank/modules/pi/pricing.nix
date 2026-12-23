@@ -80,4 +80,10 @@ in {
     cacheRead = 0.5;
     cacheWrite = 0;
   };
+  "kimi-k3.1-pro" = {
+    input = 2;
+    output = 10;
+    cacheRead = 0.2;
+    cacheWrite = 2;
+  };
 }

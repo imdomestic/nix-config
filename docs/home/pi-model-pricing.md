@@ -16,6 +16,7 @@ CLIProxy 的订阅额度和实际账单与这个估算金额并不等价。
 | gpt-5.6-terra | 2.00 | 0.20 | 2.50 | 12.00 |
 | gpt-5.6-luna | 0.20 | 0.02 | 0.25 | 1.20 |
 | gpt-5.5 | 5.00 | 0.50 | 0 | 30.00 |
+| opencode/kimi-k3.1-pro | 2.00 | 0.20 | 2.00 | 10.00 |
 
 GPT 价格来源：[OpenAI 官方价目](https://developers.openai.com/api/docs/pricing)、
 [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol.md)、
@@ -25,6 +26,7 @@ GPT 价格来源：[OpenAI 官方价目](https://developers.openai.com/api/docs/
 [Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra)、
 [Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)、
 [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5)。
+Kimi K3.1 Pro 按 OpenCode Go 的标价，2026-12-23 与 pi 1.11.0 内置的 `opencode-go` 目录核对过。
 pi 里没有 Gemini（`docs/decisions.md#pi-no-gemini`）。
 
 GPT 输入总量超过 272,000 token 时，输入、缓存读取和缓存写入单价乘 2，

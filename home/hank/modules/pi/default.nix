@@ -233,6 +233,37 @@ in {
               rewindModels)
             ["rewind2" "rewind3" "rewind4"];
         };
+        # CLIProxy 把 opencode/ 前缀转到 OpenCode Go 的 Chat Completions，所以单独一个
+        # provider。兼容项和价格照 pi 内置 opencode-go 的同名型号。
+        cliproxy-chat = {
+          name = "CLIProxy Chat (${config.my.fleet.placements.cliproxy.host})";
+          inherit (cliproxy) baseUrl;
+          api = "openai-completions";
+          apiKey = "!${pkgs.coreutils}/bin/cat ${config.sops.secrets."cliproxy/api_key".path}";
+          compat = {
+            supportsStore = false;
+            supportsDeveloperRole = false;
+            maxTokensField = "max_tokens";
+          };
+          models = map (id: let
+            model = cliproxy.opencode.models.${id};
+          in {
+            id = "opencode/${id}";
+            inherit (model) name;
+            reasoning = true;
+            input = model.modalities;
+            contextWindow = cliproxy.opencode.context;
+            maxTokens = cliproxy.opencode.output;
+            cost = pricing.${id};
+            # 只留网关放行的档位。
+            thinkingLevelMap =
+              lib.genAttrs ["off" "minimal" "low" "medium" "high" "xhigh" "max"]
+              (level:
+                if lib.elem level model.efforts
+                then level
+                else null);
+          }) ["kimi-k3.1-pro"];
+        };
       }
       // (config.my.pi.providers or {});
   };
