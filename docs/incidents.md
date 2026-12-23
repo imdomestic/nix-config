@@ -59,7 +59,7 @@ SQLite 用 `PRAGMA integrity_check` 查了 Max 的库、grafana 和两个 maxx �
 开机 24 小时里封装已经降频了 178 万次，加起来 78 分钟。所以只降频不够：
 满载下散热跟不上，到了 TjMax 就开始降频。另外 `intel-undervolt read` 显示 BIOS 给 core 和 cache
 都设了 **-50.78 mV** 的电压偏置，关睿频并不会把它撤掉。降压后的 CPU 在最高温下丢最长的那条进位链，
-和这里看到的数正好对得上。
+和这里看到的数正好对得上。12-23 14:58 用 `intel-undervolt apply` 在运行时把五个电压平面的偏置都设成了 0 mV，重启后会回到 BIOS 的 -50 mV；睿频照旧关着。
 
 ## 2026-12-21 · taipan 加 Muse Glimmer uncensored（NInfer-all，单请求 524K） {#taipan-muse-glimmer-uncensored}
 
