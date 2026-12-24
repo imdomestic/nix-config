@@ -71,112 +71,125 @@
     kanso-pearl = "Kanso Pearl";
   };
 
+  # 原生 JSON 主题:https://antigravity.google/docs/themes.md 。
+  # 不写 base:每个键都给全,polarity 由 light 定,不靠继承。
+  # paintScreen 用 OSC 10/11/12 把终端底色、前景、光标换成主题的;关掉时背景和
+  # 默认前景都是 Rex 自己的主题,派生的 hover/diff 底色也对不上。
+  # 1.6.2 的自定义主题管不到 Markdown 标题、链接文字和行内代码底色(固定用
+  # glamour 的 dark/light 样式,base/chromaStyle 都改不了)。
+  mkTheme = {
+    name,
+    light,
+    cursor,
+    colors,
+    code,
+  }: {
+    inherit name light cursor colors code;
+    paintScreen = true;
+  };
+
   mkEvergardenTheme = pal: let
     c = pal.colors;
-    light = pal.appearance == "light";
-  in {
-    inherit (pal) name;
-    base =
-      if light
-      then "light"
-      else "dark";
-    inherit light;
-    paintScreen = false;
-    colors =
-      {
-        bg = c.base;
-        fg = c.text;
-        accent = c.green;
-        border = c.overlay1;
-        userFg = c.blue;
-        agentFg = c.green;
-        addFg = c.green;
-        addBg = c.diffAddBg;
-        removeFg = c.red;
-        removeBg = c.diffDelBg;
-        lineNumFg = c.overlay0;
-        toolFg = c.aqua;
-        taskFg = c.purple;
-        errorFg = c.red;
-        warningFg = c.yellow;
-        linkFg = c.blue;
-        mutedFg = c.subtext0;
-        dimFg = c.overlay2;
-        hoverBg = c.surface0;
-        searchBg = c.surface1;
-        searchActiveBg = c.surface2;
-      }
-      // lib.optionalAttrs (c ? diffAddWord) {addWordBg = c.diffAddWord;}
-      // lib.optionalAttrs (c ? diffDelWord) {removeWordBg = c.diffDelWord;};
-    code = {
-      keyword = c.red;
-      string = c.lime;
-      comment = c.overlay2;
-      number = c.pink;
-      type = c.yellow;
-      func = c.green;
-      atom = c.orange;
-      variable = c.text;
-      builtin = c.aqua;
-      operator = c.subtext0;
-      meta = c.purple;
-      property = c.skye;
-      tag = c.red;
+  in
+    mkTheme {
+      inherit (pal) name;
+      light = pal.appearance == "light";
+      cursor = c.green;
+      colors =
+        {
+          bg = c.base;
+          fg = c.text;
+          accent = c.green;
+          border = c.overlay1;
+          userFg = c.blue;
+          agentFg = c.green;
+          addFg = c.green;
+          addBg = c.diffAddBg;
+          removeFg = c.red;
+          removeBg = c.diffDelBg;
+          lineNumFg = c.overlay0;
+          toolFg = c.aqua;
+          taskFg = c.purple;
+          errorFg = c.red;
+          warningFg = c.yellow;
+          linkFg = c.blue;
+          mutedFg = c.subtext0;
+          dimFg = c.overlay2;
+          hoverBg = c.surface0;
+          searchBg = c.surface1;
+          searchActiveBg = c.surface2;
+        }
+        # Summer / Lunar 没有逐词 diff 色,留给 agy 按 bg 混。
+        // lib.optionalAttrs (c ? diffAddWord) {addWordBg = c.diffAddWord;}
+        // lib.optionalAttrs (c ? diffDelWord) {removeWordBg = c.diffDelWord;};
+      code = {
+        keyword = c.red;
+        string = c.lime;
+        comment = c.overlay2;
+        number = c.pink;
+        type = c.yellow;
+        func = c.green;
+        atom = c.orange;
+        variable = c.text;
+        builtin = c.aqua;
+        operator = c.subtext0;
+        meta = c.purple;
+        property = c.skye;
+        tag = c.red;
+      };
     };
-  };
 
   mkKansoTheme = slug: c: let
     light = slug == "kanso-pearl";
-  in {
-    name = kansoNames.${slug};
-    base =
-      if light
-      then "light"
-      else "dark";
-    inherit light;
-    paintScreen = false;
-    colors = {
-      bg = c.bg0;
-      fg = c.fg;
-      accent = c.blue3;
-      border = c.gray5;
-      userFg = c.blue3;
-      agentFg = c.green;
-      addFg = c.gitGreen;
-      addBg = c.diffGreen;
-      removeFg =
-        if light
-        then c.gitRed
-        else c.red3;
-      removeBg = c.diffRed;
-      lineNumFg = c.gray5;
-      toolFg = c.aqua;
-      taskFg = c.violet;
-      errorFg = c.red;
-      warningFg = c.yellow;
-      linkFg = c.blue3;
-      mutedFg = c.gray2;
-      dimFg = c.gray4;
-      hoverBg = c.bg2;
-      searchBg = c.bg3;
-      searchActiveBg = c.bg3;
+  in
+    mkTheme {
+      name = kansoNames.${slug};
+      inherit light;
+      cursor = c.fg;
+      colors = {
+        bg = c.bg0;
+        fg = c.fg;
+        accent = c.blue3;
+        border = c.gray5;
+        userFg = c.blue3;
+        agentFg = c.green;
+        addFg = c.gitGreen;
+        addBg = c.diffGreen;
+        removeFg =
+          if light
+          then c.gitRed
+          else c.red3;
+        removeBg = c.diffRed;
+        # addWordBg / removeWordBg 不写:kanso 没有这两种色,agy 按 bg 自己混。
+        lineNumFg = c.gray5;
+        toolFg = c.aqua;
+        taskFg = c.violet;
+        errorFg = c.red;
+        warningFg = c.yellow;
+        linkFg = c.blue3;
+        mutedFg = c.gray2;
+        dimFg = c.gray4;
+        # Mist 的 bg0 就是别的变体的 bg2,所以 hover 用 bg1,当前匹配用 gray5 才和 search 分得开。
+        hoverBg = c.bg1;
+        searchBg = c.bg3;
+        searchActiveBg = c.gray5;
+      };
+      code = {
+        keyword = c.violet2;
+        string = c.green3;
+        comment = c.gray4;
+        number = c.pink;
+        type = c.aqua;
+        func = c.blue3;
+        atom = c.pink;
+        variable = c.fg;
+        builtin = c.blue2;
+        operator = c.gray3;
+        meta = c.violet;
+        property = c.yellow3;
+        tag = c.red3;
+      };
     };
-    code = {
-      keyword = c.violet2;
-      string = c.green3;
-      comment = c.gray4;
-      number = c.pink;
-      type = c.aqua;
-      func = c.blue3;
-      atom = c.pink;
-      variable = c.fg;
-      builtin = c.blue2;
-      operator = c.gray3;
-      meta = c.violet;
-      property = c.yellow3;
-      tag = c.red3;
-    };
-  };
 
   themes =
     (lib.mapAttrs (_: mkEvergardenTheme) evergardenPalettes)
