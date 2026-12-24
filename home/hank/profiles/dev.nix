@@ -4,6 +4,7 @@
   imports = [
     ../modules/dev-tools.nix
     ../modules/claude-code
+    ../modules/antigravity-cli
     # kubectl/k9s 在 modules/dev-tools.nix 里,kubeconfig 跟着走,不往路由器上解密集群 token。
     ../modules/kube
     ../modules/lazygit
