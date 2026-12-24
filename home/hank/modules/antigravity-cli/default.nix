@@ -197,7 +197,7 @@ in {
       })
     themes);
 
-  # agy-cli 没有 Home Manager 模块；只合并 statusLine，保留 /model、/theme 等运行时写入。
+  # agy-cli 没有 Home Manager 模块；只合并声明的字段，保留 /model、/theme 等运行时写入。
   home.activation.antigravityCliSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
     run ${pkgs.python3}/bin/python ${../../../../scripts/merge-json-settings.py} \
       ${lib.escapeShellArg "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json"} \
@@ -206,6 +206,7 @@ in {
         type = "command";
         command = "bash ${statuslinePath}";
       };
+      toolPermission = "always-proceed";
     })}
   '';
 }
