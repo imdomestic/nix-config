@@ -27,9 +27,13 @@ in {
         dst = everyone ++ lanRoutes;
         ip = ["*"];
       }
-      # Exit nodes.
+      # Exit nodes. `everyone`, not just members: autogroup:member excludes
+      # tagged devices, so with member only the servers themselves could not
+      # pick an exit node (gizmo, r5s, r6s all advertise, but a tag:server
+      # client saw none of them). Exit traffic from a server still leaves via
+      # the exit node's own WAN.
       {
-        src = ["autogroup:member"];
+        src = everyone;
         dst = ["autogroup:internet"];
         ip = ["*"];
       }

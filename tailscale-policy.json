@@ -48,7 +48,8 @@
         "*"
       ],
       "src": [
-        "autogroup:member"
+        "autogroup:member",
+        "tag:server"
       ]
     },
     {
