@@ -206,6 +206,10 @@ in {
         type = "command";
         command = "bash ${statuslinePath}";
       };
+      # accept-edits 不自动开终端沙盒(避免 auto 模式下 sandbox-exec 拦 nix zsh)，
+      # 配合 always-proceed 让编辑与命令直接在本机免审批运行。
+      agentMode = "accept-edits";
+      enableTerminalSandbox = false;
       toolPermission = "always-proceed";
     })}
   '';
