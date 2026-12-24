@@ -30,10 +30,12 @@ in {
       # Exit nodes. `everyone`, not just members: autogroup:member excludes
       # tagged devices, so with member only the servers themselves could not
       # pick an exit node (gizmo, r5s, r6s all advertise, but a tag:server
-      # client saw none of them). Exit traffic from a server still leaves via
-      # the exit node's own WAN.
+      # client saw none of them). tag:max too: Max's per-chat VMs are tagged
+      # devices as well, and without this grant the control plane hid every
+      # exit node from them. Exit traffic still leaves via the exit node's
+      # own WAN, so this only lets the client pick one.
       {
-        src = everyone;
+        src = everyone ++ ["tag:max"];
         dst = ["autogroup:internet"];
         ip = ["*"];
       }
