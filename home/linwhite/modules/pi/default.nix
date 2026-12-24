@@ -5,6 +5,7 @@
   ...
 }: let
   cliproxy = import ../../../../lib/cliproxy-models.nix {placement = config.my.fleet.placements.cliproxy;};
+  codex62 = import ../../../../lib/codex-6.2.nix;
   balancePlacement = config.my.fleet.placements.rewind-balance;
   pricing = import ./pricing.nix;
   themes = import ./themes.nix;
@@ -34,7 +35,7 @@
   # 档位照 pi 内置 openai / google provider 里同名模型的 thinkingLevelMap。
   gptLevels = id: {
     off =
-      if lib.elem id ["gpt-6.1-sol" "gpt-6-astra"]
+      if lib.elem id (["gpt-6.1-sol" "gpt-6-astra"] ++ codex62.ids)
       then null
       else "none";
     minimal = null;
@@ -130,18 +131,78 @@ in {
             chatTemplateKwargs.enable_thinking."$var" = "thinking.enabled";
           };
           models = map (model:
-            model
-            // {
+            {
               reasoning = true;
               thinkingLevelMap = qwenLevels;
               input = ["text" "image"];
               cost = free;
-            }) [
+            }
+            // model) [
             {
               id = "qwen4-35b-a3b";
               name = "Qwen4 35B-A3B · NVFP4 KV · 262K · Vision · MTP3";
               contextWindow = 262144;
               maxTokens = 131072;
+            }
+            {
+              id = "qwen4-35b-a3b-uncensored";
+              name = "Qwen4 35B-A3B Uncensored · NVFP4 KV · 262K · Vision · MTP3";
+              contextWindow = 262144;
+              maxTokens = 131072;
+            }
+            {
+              id = "gemma4-26b-a4b-uncensored";
+              name = "Gemma 4 26B-A4B Uncensored · rk8v4 KV · 262K · Vision · MTP2";
+              contextWindow = 262144;
+              maxTokens = 131072;
+              # Gemma 4 只有思考开 / 关，没有强度。
+              thinkingLevelMap =
+                qwenLevels
+                // {
+                  low = null;
+                  xhigh = null;
+                };
+            }
+            {
+              id = "muse-glimmer-1.5-30b";
+              name = "Muse Glimmer 1.5 30B · vLLM · NVFP4/FP8 KV · 262K · Vision · DFlash-2";
+              contextWindow = 262144;
+              maxTokens = 131072;
+              # vLLM 认 reasoning_effort（low 到 xhigh，模板默认 xhigh），没有关掉思考的档。
+              compat = {
+                supportsReasoningEffort = true;
+                thinkingFormat = "openai";
+              };
+              thinkingLevelMap = {
+                off = null;
+                minimal = null;
+                low = "low";
+                medium = "medium";
+                high = "high";
+                xhigh = "xhigh";
+                max = null;
+              };
+            }
+            {
+              id = "muse-glimmer-1.5-30b-uncensored";
+              name = "Muse Glimmer 1.5 30B Uncensored · NInfer-all · NVFP4 KV · 524K · Vision · DFlash-2";
+              # 两路共用 524K 的池子，一个请求可以独占。
+              contextWindow = 524288;
+              maxTokens = 131072;
+              compat = {
+                supportsReasoningEffort = true;
+                thinkingFormat = "openai";
+              };
+              # NInfer 认 none，能关掉思考（vLLM 那份不行）。
+              thinkingLevelMap = {
+                off = "none";
+                minimal = null;
+                low = "low";
+                medium = "medium";
+                high = "high";
+                xhigh = "xhigh";
+                max = null;
+              };
             }
           ];
         };
@@ -175,6 +236,7 @@ in {
             rewindModels = lib.mapAttrsToList (id: gpt (cliproxy.rewind.modelLimits.${id} or cliproxy.rewind) id) cliproxy.rewind.models;
           in
             map (id: gpt cliproxy.gpt id id) cliproxy.gpt.ids
+            ++ map (id: (gpt codex62.models.${id} id id) // {name = codex62.models.${id}.name;}) codex62.ids
             ++ rewindModels
             ++ lib.concatMap (prefix:
               map (model:
@@ -189,6 +251,11 @@ in {
           inherit (cliproxy) baseUrl;
           api = "openai-completions";
           apiKey = "!${pkgs.coreutils}/bin/cat ${config.sops.secrets."cliproxy/api_key".path}";
+          compat = {
+            supportsStore = false;
+            supportsDeveloperRole = false;
+            maxTokensField = "max_tokens";
+          };
           models =
             lib.mapAttrsToList (id: displayName: {
               id = "linwhite/${id}";
@@ -199,7 +266,25 @@ in {
               maxTokens = cliproxy.linwhite.output;
               cost = pricing.${id};
             })
-            cliproxy.linwhite.models;
+            cliproxy.linwhite.models
+            ++ map (id: let
+              model = cliproxy.opencode.models.${id};
+            in {
+              id = "opencode/${id}";
+              inherit (model) name;
+              reasoning = true;
+              input = model.modalities;
+              contextWindow = cliproxy.opencode.context;
+              maxTokens = cliproxy.opencode.output;
+              cost = pricing.${id};
+              # 只留网关放行的档位。
+              thinkingLevelMap =
+                lib.genAttrs ["off" "minimal" "low" "medium" "high" "xhigh" "max"]
+                (level:
+                  if lib.elem level model.efforts
+                  then level
+                  else null);
+            }) ["kimi-k3.1-pro"];
         };
       }
       // (config.my.pi.providers or {});
