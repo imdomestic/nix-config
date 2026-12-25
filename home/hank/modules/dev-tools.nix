@@ -16,6 +16,7 @@
       nil
       alejandra
       hydra-check
+      nvd
 
       # Network diagnostics and operations
       iperf3
