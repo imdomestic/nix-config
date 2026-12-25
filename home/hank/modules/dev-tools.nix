@@ -29,7 +29,7 @@
       pkgs-unstable.ty
       typst
       tinymist
-      taplo
+      tombi
       yaml-language-server
       vtsls
       tailwindcss-language-server
@@ -39,7 +39,7 @@
       markdownlint-cli
       prettierd
       pkgs-unstable.biome
-      lua-language-server
+      emmylua-ls
       bash-language-server
       # sqlite
       # sqlite-interactive
