@@ -4,7 +4,7 @@
 //
 // stdin:  { cellWidthPx, cellHeightPx, thumbPx,
 //           formulas?: [{ id, latex, color, maxColumns }],
-//           pictures?: [{ id, path } | { id, base64 }] }
+//           pictures?: [{ id, path }] }
 // stdout: { formulas: { [id]: { png, columns, rows } | { error } },
 //           pictures: { [id]: { png, width, height } | { error } } }
 //
@@ -98,8 +98,8 @@ function rasterType(bytes) {
 }
 
 // A raster picture goes into an SVG of its own size, which resvg decodes.
-function picture({ path, base64 }) {
-  const bytes = path !== undefined ? readFileSync(path) : Buffer.from(base64, 'base64')
+function picture({ path }) {
+  const bytes = readFileSync(path)
   const type = rasterType(bytes)
   const isSvg = type === undefined && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(bytes.toString('utf8', 0, 4096))
   if (type === undefined && !isSvg) throw new Error('not a PNG, JPEG, GIF, WebP or SVG image')

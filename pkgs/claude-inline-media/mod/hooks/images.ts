@@ -1,4 +1,4 @@
-// Pictures in the transcript: where they come from, and how many cells they take.
+// Pictures in a reply: the lines that name them, and how many cells they take.
 
 export type ImageSegment = { kind: 'image'; alt: string; path: string }
 export type MarkdownSegment = { kind: 'markdown'; text: string }
@@ -83,23 +83,4 @@ export function fitCells(
     rows = Math.max(1, Math.round((columns * cell.width * height) / (width * cell.height)))
   }
   return { columns: Math.min(255, columns), rows: Math.min(255, rows) }
-}
-
-// The picture a Read call's output carries, when it read an image.
-export function readImage(
-  tool: string,
-  output: unknown,
-): { base64: string; mediaType: string; width?: number; height?: number } | undefined {
-  if (tool !== 'Read' || typeof output !== 'object' || output === null) return undefined
-  const record = output as { type?: unknown; file?: { base64?: unknown; type?: unknown; dimensions?: Record<string, unknown> } }
-  const file = record.file
-  if (record.type !== 'image' || typeof file?.base64 !== 'string') return undefined
-  const dimensions = file.dimensions ?? {}
-  const number = (value: unknown) => (typeof value === 'number' && value > 0 ? value : undefined)
-  return {
-    base64: file.base64,
-    mediaType: typeof file.type === 'string' ? file.type : 'image/png',
-    width: number(dimensions.displayWidth) ?? number(dimensions.originalWidth),
-    height: number(dimensions.displayHeight) ?? number(dimensions.originalHeight),
-  }
 }

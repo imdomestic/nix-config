@@ -162,8 +162,9 @@ placeholders) displayed correctly in a Rex pane, so the same zsh block sets
 of that check, when `TERM_PROGRAM` is `rex`. A Claude Code started before the
 variable was set keeps its own verdict until it restarts. Inside tmux in Rex,
 `TERM_PROGRAM` is `tmux`, the variable is not set, and Claude Code's tmux
-rules apply. The mod that draws math and pictures this way:
-[claude-code-mods.md](claude-code-mods.md#inline-media).
+rules apply. Claude Code's own thumbnails (2.1.353 and later) need the variable
+in Rex too: without it 2.1.358 drew none. The mod that draws math and pictures
+in replies this way: [claude-code-mods.md](claude-code-mods.md#inline-media).
 
 ## Quick terminal on alt-enter
 

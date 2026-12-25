@@ -27,8 +27,12 @@ What it draws, on the terminal surface:
   (`$x^2$` → x², `\frac{a}{b}` → a/b).
 - A reply line holding only a local `![alt](/path)`, as the picture. Remote
   pictures stay text.
-- Pictures that Read returned, under the collapsed `Read N files` row.
-- Pasted pictures, under the prompt that carried them.
+
+Pictures that Read returned and pasted pictures are Claude Code's own: since
+2.1.353 its fullscreen renderer draws them as thumbnails. The mod drew them too
+until 0.4.0, which by then showed each one twice. Claude Code leaves math and
+`![alt](/path)` as text (checked in Rex with 2.1.358, 2026-12-25). In the
+classic renderer (`/tui default`) nothing draws Read's and pasted pictures.
 
 `render/render.mjs` makes every PNG: MathJax and resvg from pi-math's
 `node_modules`, which the package links beside it; patchShebangs points its
@@ -36,14 +40,6 @@ What it draws, on the terminal surface:
 is; anything else goes through resvg, at most 1000 px a side: PNG, JPEG, GIF
 and SVG (on white, with system fonts). resvg-js 2.6.2 does not decode WebP;
 such a picture shows its alt text and the reason.
-
-Pasted pictures are matched to the prompt row by its text. The row is drawn
-before it is stored, so its first draw finds none; a `session.append` hook
-keeps the pictures as the prompt is appended and has the rows drawn again.
-Rows from before a reload or a `--continue` are found in
-`$.session.messages({ as: 'api' })`, the conversation as the next request
-carries it. Pictures pasted before a compaction are gone from it, the summary
-standing in their place, so their rows show none.
 
 Limits:
 
@@ -66,13 +62,3 @@ render.mjs then finds no `node_modules` beside it: start that Claude Code
 with `NODE_PATH` set to pi-math's (the `node_modules` link inside the folder
 `CLAUDE_CODE_PLUGIN_DIRS` names leads there), and with
 `CLAUDE_CODE_PLUGIN_DIRS` unset, or the installed copy loads beside it.
-
-What misled, for pasted pictures: the first version joined a message's text
-blocks into one key, which never matched. The session transcript (the
-`.jsonl`) stores a pasted prompt as its text and its image, so it looked
-right; the API form merges that turn's `<system-reminder>` blocks into the
-same message as further text blocks. Blocks are now matched one by one.
-After that fix the picture of the prompt that tested it did show, but only
-because the mod's reload redrew the transcript; the next pasted picture did
-not, its row having been drawn before the conversation held it. Hence the
-`session.append` hook.

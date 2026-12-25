@@ -4,7 +4,7 @@
   nodejs,
   pi-math,
 }:
-# A Claude Code mod: math and pictures drawn in the transcript
+# A Claude Code mod: math and local pictures drawn in replies
 # (docs/home/claude-code-mods.md#inline-media). The output is the plugin folder.
 stdenvNoCC.mkDerivation {
   pname = "claude-inline-media";
@@ -24,7 +24,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Claude Code mod drawing LaTeX and pictures in the terminal transcript";
+    description = "Claude Code mod drawing LaTeX and local pictures in terminal replies";
     inherit (pi-math.meta) platforms;
   };
 }
