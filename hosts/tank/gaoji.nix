@@ -61,6 +61,7 @@ in {
       enable = true;
       workSnapshots.enable = true;
       backend = "container";
+      cpus = 6;
       vmRoot = "/data/services/gaoji/vms";
       # 自动运维 (2026-11-17): these conversations' containers reach the fleet with
       # `ssh <host>` as gaoji through the gaojiops tailnet node, like Max's
