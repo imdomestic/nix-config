@@ -58,6 +58,10 @@
       (rule "secrets/clients/kube-tank\\.yaml$" (keysOf "hank"))
       # taipan 上 Claude 桌面版无头显示的 VNC 密码(home/hank/taipan.nix)。
       (rule "secrets/clients/claude-vnc\\.yaml$" (keysOf "hank"))
+      # encore 上三个账号共用的 Claude OAuth token,各自的 encore.nix 经 sops-nix
+      # 渲染成 CLAUDE_CODE_OAUTH_TOKEN。linwhite 用 personal:他的 encore SSH 密钥
+      # 派生的是它,不是 linwhite@encore。
+      (rule "secrets/clients/claude-code\\.yaml$" [(on "hank" "encore") (own "linwhite" "personal") (on "fendada" "encore")])
       (rule "secrets/clients/hysteria-gizmo\\.yaml$" (admins ++ map host ["gizmo" "r6s" "r5s" "h610"]))
       # tag:server auth key for joining the official tailnet: every keyed host, including
       # the ones other admins run, since each joins on its own.

@@ -27,7 +27,8 @@
     users = {
       hank.ageKey = "age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth";
       linwhite.ageKey = "age1kmgn6snvphehfluadsztazkvlj5q8u6rydzm3at0y3muu45ny43szct0qr";
-      fendada = {};
+      # SSH 密钥仅为 sops-nix 派生 age key 而生成,无登录用途。
+      fendada.ageKey = "age1cf5effssa4jdyrxz9hwuk2gcee2uce5csyt5krhaf30nn0ps9glq4sshh5";
     };
   };
 }

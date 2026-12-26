@@ -74,6 +74,7 @@ creation_rules:
       - age:
           - age1ctfjwk8fkfuxq9rrsuenmqtx8l3jx5rt4hujvh525pgruxs69fls4qtj7z # a123456 (personal)
           - age1u9pju64c3uf67hg6huhz38a9mupv7au6egzg5uv5mtcxdpn42u6qa7lz8h # fendada@7945hx-wsl
+          - age1cf5effssa4jdyrxz9hwuk2gcee2uce5csyt5krhaf30nn0ps9glq4sshh5 # fendada@encore
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
           - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
@@ -115,6 +116,12 @@ creation_rules:
           - age1zzwv2edh2ssz7xpmpcqr73rkh79j4mwjy50ap8dvm4c64ksmspxsz7mnat # hank (1)
           - age175594x5r5ngze8rs5n2ga0976e0flh0xq2aqjq3xaldr28e703sqlcy9n6 # hank (2)
           - age1f0ch7vfsqs3u5c4mzqs4m228wge5vulz0s0yj30gkapk7nlk3g2s43x42l # hank (3)
+  - path_regex: 'secrets/clients/claude-code\.yaml$'
+    key_groups:
+      - age:
+          - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
+          - age1guuksgwc7ldf0r99dq49kfaw5xkw59rmtlwpyc8yzz3lu5lzwvxq65s6g7 # linwhite (personal)
+          - age1cf5effssa4jdyrxz9hwuk2gcee2uce5csyt5krhaf30nn0ps9glq4sshh5 # fendada@encore
   - path_regex: 'secrets/clients/hysteria-gizmo\.yaml$'
     key_groups:
       - age:

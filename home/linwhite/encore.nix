@@ -1,12 +1,24 @@
 # linwhite 在 encore(MC 开发机)上的东西:MC 开发的工作流入口。
 {
+  config,
   lib,
   pkgs,
   ...
 }: {
   imports = [
     ./modules/hyprland
+    ./modules/sops
   ];
+
+  # Claude 的 OAuth token:经 sops-nix 渲染成 env 文件,登录 shell 时 source,
+  # 不进 nix store。
+  sops.secrets."claude_code/oauth_token".sopsFile = ../../secrets/clients/claude-code.yaml;
+  sops.templates."claude-code-oauth-token.env".content = "CLAUDE_CODE_OAUTH_TOKEN=${config.sops.placeholder."claude_code/oauth_token"}";
+  home.sessionVariablesExtra = ''
+    if [ -r ${lib.escapeShellArg config.sops.templates."claude-code-oauth-token.env".path} ]; then
+      . ${lib.escapeShellArg config.sops.templates."claude-code-oauth-token.env".path}
+    fi
+  '';
   # Flathub's build, not nixpkgs': cache.nixos.org has no bambu-studio, and
   # compiling it took tank down (docs/incidents.md#bambu-studio-build-oom).
   services.flatpak = {
