@@ -7,10 +7,9 @@
 }: {
   imports = [inputs.sops-nix.homeManagerModules.sops];
 
-  sops.age = {
-    sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
-    keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
-  };
+  # 只用 SSH key 派生 age key（与 linwhite/hank 一致）。
+  # 不设 keyFile：没人生成 ~/.config/sops/age/keys.txt,sops-install-secrets 会在读它时直接失败。
+  sops.age.sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
 
   # 上游的 darwin 激活步骤 bootout 不带 --wait，旧 job 还没卸完就 bootstrap，
   # 偶发 "Bootstrap failed: 5: Input/output error" 中断整个 switch；
