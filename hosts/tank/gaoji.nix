@@ -21,9 +21,12 @@
     # Sticker tagging and image descriptions; this file loads last, so it
     # overrides the older value in runtime.env.
     AI_VISION_PROFILE=gemini-3.8-flash-high
-    # gpt-6.2-sol first: its 372k input fits the 200k background window (6.2 Astra takes 144k).
+    # Kimi and 6.1 Sol tied on coding, data and research tasks with hidden checks (2026-12-26);
+    # Hy4 took twice as long. That day the Codex accounts refused every GPT tried but 6 Luna, and
+    # agy answered 429 to each Gemini request from pi while the same model answered others.
     # The owner changes the chain and effort at runtime with /bgmodel.
-    AI_BACKGROUND_MODELS=gpt-6.2-sol,gpt-6-astra,rewind/gpt-6-astra,rewind2/gpt-6-astra,rewind3/gpt-6-astra,rewind/gpt-6.1-sol,rewind2/gpt-6.1-sol,gpt-6.1-sol
+    AI_BACKGROUND_MODELS=opencode/kimi-k3.1-pro,rewind/gpt-6.1-sol,rewind2/gpt-6.1-sol,rewind3/gpt-6.1-sol,opencode/hy4
+    AI_BACKGROUND_EFFORT=xhigh
     AI_BACKGROUND_CONTEXT_WINDOW=200000
     AI_MODEL_PROFILES_JSON='${builtins.toJSON modelProfiles}'
   '';
