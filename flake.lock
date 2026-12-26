@@ -2388,11 +2388,11 @@
     "zsh-linwhite": {
       "flake": false,
       "locked": {
-        "lastModified": 1794803743,
-        "narHash": "sha256-DrpF73FWLzDgtmeXu/v8g8uS8S2/rGtjVHH/KgZmHpk=",
+        "lastModified": 1798304189,
+        "narHash": "sha256-3Wk58Go60ngUI8fK6LngqKmXx37fRjOeFI6bv4iJrB4=",
         "owner": "linwh1te",
         "repo": "zsh",
-        "rev": "349160294d6ebdc0f23df0ec13936459fd1d1313",
+        "rev": "c37e1b79c44c2a1603df91cf8e3e2d0025c4162f",
         "type": "github"
       },
       "original": {
