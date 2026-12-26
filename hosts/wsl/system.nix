@@ -89,6 +89,8 @@ in {
     inputs.nixos-wsl.nixosModules.wsl
   ];
 
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   wsl = {
     enable = true;
     defaultUser = "hank";

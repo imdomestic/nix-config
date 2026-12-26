@@ -192,6 +192,7 @@ Every new file has to be `git add`ed before Nix sees it — an untracked
 **Add a machine.**
 1. Create `hosts/<name>/` with `host.nix` (`system`, `kind`, `roles`, `users`)
    and, for `nixos` / `darwin`, `system.nix` + `hardware-configuration.nix`.
+   A NixOS `system.nix` sets `boot.kernelPackages` itself; no profile does.
 2. A `tsName` puts it into `inventory` (monitoring targets) and `deploy.nodes`;
    import `../../system/modules/fleet-node.nix` in `host.nix` to enable
    Tailscale, node telemetry, and Rex login server (and

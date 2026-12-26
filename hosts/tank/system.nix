@@ -53,7 +53,7 @@
   };
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # tank 用 LTS 内核，不跟 base 的 linuxPackages_latest。12-18 是为了 Bad page map
+  # tank 用 LTS 内核，不像别的主机用 linuxPackages_latest。12-18 是为了 Bad page map
   # 换过来的，后来的证据指向 CPU 满频高温时算错，跟内核无关
   # （docs/incidents.md#tank-cpu-mapcount）；确认之前先不动。
   boot.kernelPackages = pkgs.linuxPackages;

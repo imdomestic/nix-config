@@ -27,7 +27,9 @@
 
   boot.loader.grub.enable = false;
   boot.loader.generic-extlinux-compatible.enable = true;
-  boot.kernelPackages = pkgs.linuxPackages_6_12;
+  # 不写的话会用上 nixos-hardware 默认的树莓派 fork，见
+  # docs/decisions.md#rpi4-mainline-latest。
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   powerManagement.cpuFreqGovernor = "performance";
 
   networking = {

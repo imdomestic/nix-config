@@ -33,6 +33,7 @@ in {
     autoEnrollKeys.enable = false;
     settings.editor = false;
   };
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.loader = {
     timeout = 5;
     grub.enable = false;

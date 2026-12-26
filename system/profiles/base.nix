@@ -2,7 +2,6 @@
   lib,
   inputs,
   config,
-  pkgs,
   system,
   ...
 }: {
@@ -24,11 +23,6 @@
   # the specialArgs that remain are set in flake/builders/systems.nix.
   nixpkgs.hostPlatform = lib.mkDefault system;
   networking.hostName = lib.mkDefault config.my.host.name;
-
-  # The LTS kernel needs a reboot for every point release too, and its
-  # backports broke the out-of-tree bcachefs module; see
-  # docs/decisions.md#latest-kernel.
-  boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
   boot.loader = {
     # mkDefault: a host with a small ESP (r6s) sets its own.

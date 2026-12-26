@@ -11,6 +11,23 @@
 
 ---
 
+## 2026-12-26 · 内核由每台主机自己写明 {#kernel-per-host}
+
+`system/profiles/base.nix` 不再默认设 `boot.kernelPackages`，每台 NixOS 主机在自己的
+`system.nix` 里写。选哪个的理由没变，见 [都用 linuxPackages_latest](#latest-kernel)。
+
+代价：新主机忘了写不会报错，而是用上 nixpkgs 默认的 LTS（或 nixos-hardware 给的内核）。
+
+## 2026-12-26 · rpi4 改用主线 latest 内核 {#rpi4-mainline-latest}
+
+原来钉在 6.12（主线），没有记录原因，现在和多数主机一样用 `linuxPackages_latest`。
+
+- 不用 nixos-hardware 的树莓派 fork：它多出来的主要是摄像头、编解码和 HAT 的支持，
+  这台是无头网关，用不上；它不在 cache.nixos.org 里，每次更新都要整编。
+- nixpkgs 的 `linuxPackages_rpi4` 2026-09-18 起已经删掉，只剩一条报错。
+- `packages.aarch64-linux.rpi4-kernel` 一起删掉：这台用的主线内核 Hydra 都构建过，
+  不用再推到自己的缓存。
+
 ## 2026-12-20 · tank 的 k3s 暂停 {#tank-k3s-paused}
 
 `hosts/tank/k3s.nix` 不再被 `host.nix` 引入。集群里只有 Minecraft 运营网络的测试环境

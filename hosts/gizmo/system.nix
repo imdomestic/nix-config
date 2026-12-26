@@ -215,6 +215,7 @@ in {
   hardware.deviceTree.name = "rockchip/rk3568-nanopi-r5s.dtb";
 
   boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       grub.enable = false;
       generic-extlinux-compatible = {

@@ -39,6 +39,7 @@
   };
 
   boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       timeout = 1;
       grub.enable = false;

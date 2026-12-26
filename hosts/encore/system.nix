@@ -93,6 +93,7 @@ in {
 
   # 根在 bcachefs 上:initrd 需要 bcachefs 模块。linuxPackages_latest 带预构建模块
   # (docs/decisions.md#latest-kernel),声明文件系统即可,不用手动加内核模块。
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.initrd.supportedFilesystems = ["bcachefs"];
 
   networking = {

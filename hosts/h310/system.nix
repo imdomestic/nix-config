@@ -1,4 +1,4 @@
-{...}: {
+{pkgs, ...}: {
   imports = [
     ../../system/modules/dae
   ];
@@ -6,6 +6,7 @@
   my.dae.lanInterfaces = ["enp4s0"];
 
   boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       systemd-boot = {
         enable = true;

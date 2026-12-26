@@ -50,6 +50,7 @@ in {
 
   time.timeZone = "Asia/Tokyo";
 
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.loader.grub.enable = true;
   boot.loader.grub.useOSProber = false;
   boot.tmp.cleanOnBoot = true;

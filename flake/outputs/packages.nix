@@ -1,8 +1,7 @@
 # GitHub Actions 构建 + 推 imdomestic.cachix.org 的目标清单。
 #
 # 只放 cache.nixos.org 一定没有的东西 —— 免费额度就 5G,把 Hydra 已经有的
-# 路径推上去纯属浪费。判据是"本地非编不可":自己打的包,以及被 nixos-hardware
-# 改过的内核。
+# 路径推上去纯属浪费。判据是"本地非编不可"。
 #
 # deploy-rs 不在这里:它已经改成用 nixpkgs 里 Hydra 构建好的那个二进制了,
 # 见 flake/builders/deploy.nix,不需要我们自己编更不需要缓存。
@@ -24,9 +23,6 @@
 in {
   flake.packages = {
     aarch64-linux = {
-      # rpi4 引了 nixos-hardware 的 raspberry-pi-4 模块,内核被改过,drv 是
-      # Hydra 从没见过的,每次都得从源码整编 —— 整个缓存里最值钱的一项。
-      rpi4-kernel = nixos.rpi4.config.boot.kernelPackages.kernel;
       # smart 分支目前只有 r6s 开着(别的机器用的还是上游 mihomo)。直接取 config
       # 里那个值,保证和 r6s 真正要的是同一个 drv;哪天别的机器也开 smart,
       # 按同样写法往对应 system 下加一条。

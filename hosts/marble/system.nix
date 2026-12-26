@@ -7,6 +7,7 @@
   # Droidspaces supplies the kernel, namespaces, root filesystem and PID 1.
   # NixOS must not install or manage a boot loader in this environment.
   boot.isContainer = true;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # Keep Nix builds isolated. Droidspaces protects Android's /proc with locked
   # child mounts; Linux consequently rejects procfs mounts from nested user

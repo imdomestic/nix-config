@@ -1,4 +1,6 @@
-{
+{pkgs, ...}: {
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   wsl = {
     enable = true;
     defaultUser = "fendada";
