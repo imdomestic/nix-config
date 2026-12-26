@@ -70,7 +70,9 @@
     ]
     ++ lib.optionals (model.chatTemplate != null) [
       "--chat-template-file"
-      (toString templates.${model.chatTemplate})
+      # Interpolated, not toString: that would name the file inside the flake's
+      # source without depending on it, so it is neither deployed nor kept by GC.
+      "${templates.${model.chatTemplate}}"
     ]
     ++ lib.optionals (model.mtp == "inline") [
       "--spec-type"
