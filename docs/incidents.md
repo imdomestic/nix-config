@@ -33,6 +33,12 @@ vllm-project/vllm#75696 12-21 合进 main，之后又有 `5abeebdb`（vision 峰
 同一脚本下新旧对比才算数。vision 那 3.7 GiB 在这里看不出来：编码器一次一张图、预算 4096 token，
 峰值和旧的一样，余量照旧约 280 MiB，所以 KV 不加。
 
+同天量了功耗（nvidia-smi 5 Hz 采样，功耗墙 575 W，卡未加载模型时 P8 约 30 W），vLLM 这版对 NInfer-all
+2026-12-23.1 上的 Muse uncensored（结构相同，只差消融）：载入后空闲都是 65–68 W；单路 decode vLLM
+323–359 W、NInfer 387–430 W，但 NInfer 更快，每 token 能耗几乎一样（写代码 low 1.23 vs 1.32 J/tok，
+high 2.20 vs 2.06，文章 3.01 vs 2.98）；两路并发 vLLM 399 W、0.76 J/tok，NInfer 455 W、2.00 J/tok；
+114K prefill vLLM 498 W、83.5 J/1K token，NInfer 570 W（顶到功耗墙）、95.8 J/1K token。
+
 ## 2026-12-23 · taipan 的 NInfer-all 升到 2026-12-23.1，Muse 的 prefill 分块钉回 512 {#taipan-ninfer-all-1223}
 
 Muse Glimmer uncensored（原 2026-12-20.3）和 Gemma 4（原 2026-12-17.2）都换到 `cuda13.4-5886daa488ae`。
