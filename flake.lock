@@ -993,11 +993,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1798310974,
-        "narHash": "sha256-H36HK8AQ+dGmR0LjZkMrzTiXBCFW/AtruC/N1LBAoeg=",
+        "lastModified": 1798332025,
+        "narHash": "sha256-k7vnlsnY9P8eng9x/i8bxtv0y2R5reV4DL9mzD0q21A=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "40604455a85dae86622677af601e7bc4e593399c",
+        "rev": "32f6471b905c056065c8887629f2a75b0fbca456",
         "type": "github"
       },
       "original": {
