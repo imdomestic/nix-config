@@ -11,6 +11,19 @@
 
 ---
 
+## 2026-12-27 · praxic 的 Linux builder 开机时忘掉旧镜像的路径，不去补 {#praxic-builder-stale-paths}
+
+builder 自己的系统在只读镜像里，switch 换代时旧镜像被删；Nix 数据库在数据盘上，
+仍把旧镜像里的路径记作有效。构建一用到就报 `getting attributes of path … No such
+file`。12-27 查出 1070 个，攒了好几代。
+
+现在 `register-nix-paths` 登记完当前镜像后，把文件已经不在的路径连同引用它们的一起
+从数据库删掉。删掉的产物 Mac 的 store 或缓存里有，要用时再传回来。
+
+没用 `nix-store --verify --repair`：它要下载，而 `network-online.target` 之后头一两秒
+还连不上缓存，试的时候失败了，坏登记照样留着；不在缓存里的路径它也补不回来。
+也没有每次换代清空数据盘，那样没坏的缓存也丢了。
+
 ## 2026-12-26 · 内核由每台主机自己写明 {#kernel-per-host}
 
 `system/profiles/base.nix` 不再默认设 `boot.kernelPackages`，每台 NixOS 主机在自己的

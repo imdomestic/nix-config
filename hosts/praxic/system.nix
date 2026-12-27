@@ -64,14 +64,34 @@
       package = pkgs.darwin.linux-builder-vz;
       systems = ["aarch64-linux" "x86_64-linux"];
       supportedFeatures = ["kvm" "nixos-test" "benchmark" "big-parallel"];
-      config.virtualisation = {
-        cores = 8; # also the builder's maxJobs
-        darwin-builder = {
-          memorySize = 16 * 1024; # MiB
-          diskSize = 100 * 1024; # MiB
+      config = {config, ...}: {
+        virtualisation = {
+          cores = 8; # also the builder's maxJobs
+          darwin-builder = {
+            memorySize = 16 * 1024; # MiB
+            diskSize = 100 * 1024; # MiB
+          };
+          # Guest at EL2 for a real /dev/kvm, so NixOS tests run on it (M3+).
+          vz.nestedVirtualization = true;
         };
-        # Guest at EL2 for a real /dev/kvm, so NixOS tests run on it (M3+).
-        vz.nestedVirtualization = true;
+
+        # The builder's own system is in a read-only image that a switch
+        # replaces, while the Nix database is on the data disk and keeps the
+        # old image's paths as valid: a build that needs one fails with
+        # "getting attributes of path … No such file". So before the daemon
+        # is up, forget those and what refers to them; the Mac's store and
+        # the caches have them (docs/decisions.md#praxic-builder-stale-paths).
+        systemd.services.register-nix-paths.postStart = let
+          nix = "${config.nix.package}/bin";
+        in ''
+          stale=$(${nix}/nix --extra-experimental-features nix-command path-info --all |
+            while read -r path; do
+              [ -e "$path" ] || [ -L "$path" ] || echo "$path"
+            done)
+          [ -n "$stale" ] || exit 0
+          echo "forgetting $(wc -l <<< "$stale") store paths that a former image had"
+          ${nix}/nix-store --delete $(${nix}/nix-store --query --referrers-closure $stale | sort -u)
+        '';
       };
     };
 
