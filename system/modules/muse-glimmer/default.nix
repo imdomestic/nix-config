@@ -1,7 +1,7 @@
 # Muse Glimmer 1.5 30B (NVFP4) with its DFlash-2 drafter on vLLM, behind the llama-swap
-# gateway beside Qwen4 and Gemma 4, loaded one at a time. Upstream vLLM has no 1.5
-# support yet: the image is the CI build of the draft PR's base commit with the PR's
-# model file mounted over it. Settings and measurements: docs/incidents.md#taipan-muse-glimmer.
+# gateway beside Qwen4 and Gemma 4, loaded one at a time. 1.5 support is on vLLM's main
+# (vllm-project/vllm#75696) but in no release yet, so the image is a post-merge CI build.
+# Settings and measurements: docs/incidents.md#taipan-muse-glimmer, #taipan-muse-glimmer-vllm-main.
 {
   config,
   lib,
@@ -14,21 +14,16 @@
   stateDirectory = "/var/lib/muse-glimmer";
   modelsDir = "/usr/local/lib/python3.14/dist-packages/vllm/model_executor/models";
 
-  # vLLM's post-merge CI image of 0baddc70, the base of vllm-project/vllm#75696.
-  image = "public.ecr.aws/q9t5s3a7/vllm-ci-postmerge-repo:0baddc70506291acb8871dd02b444fe83e13fa4f@sha256:7cc880b54ee9200dc4adc9507a1140b339d4192d8ff2d87c26da746d6d5d965b";
-
-  # The PR's only change: 1.5's vision encoder, 4-bit embeddings and video.
-  museGlimmerPy = pkgs.fetchurl {
-    url = "https://raw.githubusercontent.com/ruanslv/vllm/9a768a06047ee64ea7c9b8598d4f3c67e3174162/vllm/model_executor/models/muse_glimmer.py";
-    hash = "sha256-ARp/owF1SwzqNDA7uqa3+NtR/1f7A0f2hFZG8vZQ2WM=";
-  };
+  # vLLM's post-merge CI image of main at 145e89dc (2026-12-27).
+  vllmRev = "145e89dc1f975bc133fafb413bda1ffcea8caf44";
+  image = "public.ecr.aws/q9t5s3a7/vllm-ci-postmerge-repo:${vllmRev}@sha256:fa9f7008ab1009df4cea72161290dffa60048478ace3708916b8d172c44c8872";
 
   # Without the patch the drafter's BF16 embedding and LM head placeholders (2.5 GiB
   # each, replaced by the target's after loading) run the 24 GB card out of memory.
   qwen3DflashPy = pkgs.runCommand "qwen3_dflash.py" {} ''
     cp ${pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/vllm-project/vllm/0baddc70506291acb8871dd02b444fe83e13fa4f/vllm/model_executor/models/qwen3_dflash.py";
-      hash = "sha256-kDObayY7YpXGNMrKcCF48e9oCppK9mtDgnxfEQV9xqQ=";
+      url = "https://raw.githubusercontent.com/vllm-project/vllm/${vllmRev}/vllm/model_executor/models/qwen3_dflash.py";
+      hash = "sha256-jP9BI6w4KlD5AUOar4v9MjXmz6Z5djQqHqVzz0zyxJs=";
     }} qwen3_dflash.py
     chmod +w qwen3_dflash.py
     ${pkgs.patch}/bin/patch qwen3_dflash.py ${./dflash-meta-placeholders.patch}
@@ -70,7 +65,6 @@ in {
       "${stateDirectory}/models:/models:ro"
       # torch.compile, Triton and FlashInfer autotune results: a warm start is ~50 s, a cold one ~2 min.
       "${stateDirectory}/cache:/root/.cache"
-      "${museGlimmerPy}:${modelsDir}/muse_glimmer.py:ro"
       "${qwen3DflashPy}:${modelsDir}/qwen3_dflash.py:ro"
     ];
     cmd = [

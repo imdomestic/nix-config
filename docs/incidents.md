@@ -4,6 +4,35 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2026-12-27 · taipan 的 Muse Glimmer 换到 vLLM main（145e89dc），去掉 PR 文件 {#taipan-muse-glimmer-vllm-main}
+
+vllm-project/vllm#75696 12-21 合进 main，之后又有 `5abeebdb`（vision 峰值显存 −3.7 GiB）和
+`f84f11ae`（decoder 优化）。v0.36.0（12-25）走的是更早的 #51655 那条支持，这几个都不在里面，所以
+镜像用 main `145e89dc`（12-27）的 post-merge CI 构建，版本 `0.36.0rc1.dev901`。模型代码搬到了
+`vllm/models/muse_glimmer/`，PR 的 `muse_glimmer.py` 不再挂载。drafter 的 `DFlash2DraftModel`
+现在注册到 `qwen3_dflash2`，但它继承 `qwen3_dflash` 的 `DFlashQwen3ForCausalLM`，BF16 占位层还在，
+`dflash-meta-placeholders.patch` 原样打得上、仍然需要。参数一项没改：KV 1.6 GB 仍是 344,774 token，
+加载 18.21 GiB，空闲 22,620 MiB。冷启动 151 s，旧镜像热缓存 61 s（新版本的 compile 缓存要重建一次）。
+
+同一个脚本、同一张卡，先跑新镜像（8115 端口单独起的容器），再跑旧的生产容器，温度 0 除注明外：
+
+| 测试 | 旧 0baddc70 + PR 文件 | 新 145e89dc |
+|---|---:|---:|
+| 启动后第一个请求就是 4.5K prompt | 正常 | 正常 |
+| 写代码，effort low，单路 decode | 251 | 260 |
+| 写代码，effort high，单路 | 146 | 161 |
+| 文章，温度 0.7，ignore_eos | 118 | 118 |
+| 两路并发合计 | 467 | 538 |
+| prefill 57K / 114K / 201K（tok/s） | 7,227 / 5,694 / 4,289 | 7,656 / 5,957 / 4,430 |
+| 196K 大海捞针（两处） | 都对 | 都对 |
+| 色块图 / 2400×3200 大图 | 对 / 正常 | 对 / 正常 |
+| 40 张 1568×1176（9.4 万 token） | 28.9 s | 25.8 s |
+| 全部跑完的显存峰值 | 23,698 MiB | 23,744 MiB |
+
+这里的单路数字比 `#taipan-muse-glimmer` 表里的低（373 vs 251），是提示词和 max_tokens 不同，不是退步：
+同一脚本下新旧对比才算数。vision 那 3.7 GiB 在这里看不出来：编码器一次一张图、预算 4096 token，
+峰值和旧的一样，余量照旧约 280 MiB，所以 KV 不加。
+
 ## 2026-12-23 · taipan 的 NInfer-all 升到 2026-12-23.1，Muse 的 prefill 分块钉回 512 {#taipan-ninfer-all-1223}
 
 Muse Glimmer uncensored（原 2026-12-20.3）和 Gemma 4（原 2026-12-17.2）都换到 `cuda13.4-5886daa488ae`。
