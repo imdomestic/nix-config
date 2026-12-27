@@ -214,11 +214,15 @@ in {
     # The profile keeps its name, which gaoji's runtime /model choices hold.
     "opencode-muse" = opencodeDirect "muse-ember-1.1" cliproxy.opencode.models."muse-ember-1.1".efforts ["muse"];
     # Its own default is max: six short questions took 3 minutes.
-    "opencode-kimi-k3.1-pro" =
-      (opencode "kimi-k3.1-pro" ["kimi"])
+    # It watches a video's pictures but hears no sound (2026-12-27).
+    "opencode-kimi-k3.1-pro" = let
+      base = opencode "kimi-k3.1-pro" ["kimi"];
+    in
+      base
       // {
         reasoning_effort = "medium";
         timeout_seconds = 180;
+        capabilities = base.capabilities // {video = true;};
       };
     # The upstream trains on what these two are sent (lib/cliproxy-models.nix).
     "opencode-beam-contributor" = opencode "beam-contributor" ["beam"];

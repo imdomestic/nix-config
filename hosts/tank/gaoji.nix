@@ -63,6 +63,10 @@ in {
       backend = "container";
       cpus = 6;
       vmRoot = "/data/services/gaoji/vms";
+      # r5s first: from here public resolvers answer blocked sites with false
+      # addresses (7 of 28 lookups right, r5s 26; 2026-12-27). Containers reach
+      # its port 53 and nothing else on the LAN.
+      containerDns = ["192.168.20.1" "223.5.5.5"];
       # 自动运维 (2026-11-17): these conversations' containers reach the fleet with
       # `ssh <host>` as gaoji through the gaojiops tailnet node, like Max's
       # operations network. Owners are VM owner ids (sha256 of the QQ
@@ -79,6 +83,7 @@ in {
         advertiseTags = ["tag:gaoji"];
         # tank's own tailnet IPv4: operations containers reach tank through gaojiops.
         hostAddress = "100.64.0.4";
+        dns = config.services.gaoji.sandbox.containerDns;
         inherit ((import ../../lib/tailnet.nix)) domain;
       };
     };
