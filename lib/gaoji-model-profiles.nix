@@ -222,7 +222,12 @@ in {
       // {
         reasoning_effort = "medium";
         timeout_seconds = 180;
-        capabilities = base.capabilities // {video = true;};
+        capabilities =
+          base.capabilities
+          // {
+            video = true;
+            video_sound = false;
+          };
       };
     # The upstream trains on what these two are sent (lib/cliproxy-models.nix).
     "opencode-beam-contributor" = opencode "beam-contributor" ["beam"];
