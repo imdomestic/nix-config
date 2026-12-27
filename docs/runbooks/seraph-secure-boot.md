@@ -23,7 +23,7 @@ systemd-boot 不会像 GRUB 一样跨 ESP 搜索并 chainload Windows。安装�
 
 保留原有 `bootmgfw.efi → windows.efi` 重命名和清理 Windows NVRAM 启动项的行为，
 避免本机固件重新抢回 Windows 为默认。Windows 的签名不因重命名或复制而改变；
-注册时保留 Microsoft 证书。Windows 更新后，下次进入 NixOS 或安装新代会重新同步。
+注册时保留 Microsoft 证书。Windows 更新后，下次进入 NixOS 或安装新代会重新同步（只写有变化的文件）。
 
 Lanzaboote 同时写入 `EFI/systemd/systemd-bootx64.efi` 和 `EFI/BOOT/BOOTX64.EFI`。
 原生 systemd-boot 安装器也使用这两条路径。本机现有 NVRAM 项指向后一条 fallback

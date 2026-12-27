@@ -5,22 +5,53 @@
   ...
 }: let
   windowsEntry = pkgs.writeText "seraph-windows.conf" config.boot.loader.systemd-boot.extraEntries."windows.conf";
+  # 只写内容有变化的文件，新内容落盘后才换名：/boot 是 FAT，写到一半断电会坏掉 Windows 引导
+  # （docs/incidents.md#seraph-windows-esp-torn-copy）。
+  syncWindowsLoader = pkgs.writeShellApplication {
+    name = "seraph-sync-windows-loader";
+    runtimeInputs = with pkgs; [coreutils diffutils findutils util-linux];
+    text = ''
+      install_changed() {
+        local source=$1 target=$2
+        if [ -f "$target" ] && cmp -s "$source" "$target"; then
+          return 0
+        fi
+        install -d "''${target%/*}"
+        cp "$source" "$target.nix-new"
+        sync "$target.nix-new"
+        mv -f "$target.nix-new" "$target"
+        changed=1
+      }
+
+      changed=
+      mountpoint -q /boot
+      mountpoint -q /windows-efi
+      windowsBoot=/windows-efi/EFI/Microsoft/Boot
+      if [ -f "$windowsBoot/bootmgfw.efi" ]; then
+        mv -f "$windowsBoot/bootmgfw.efi" "$windowsBoot/windows.efi"
+        sync -f /windows-efi
+      fi
+      test -s "$windowsBoot/windows.efi"
+      windowsFallback=/windows-efi/EFI/Boot
+      if [ -f "$windowsFallback/bootx64.efi" ] && cmp -s "$windowsFallback/bootx64.efi" "$windowsBoot/windows.efi"; then
+        mv -f "$windowsFallback/bootx64.efi" "$windowsFallback/windows.efi"
+        sync -f /windows-efi
+      fi
+      # systemd-boot 只能读取自己的 ESP；保留重命名绕过固件抢启动项的行为。
+      cd /windows-efi/EFI/Microsoft
+      find . -type f -print0 > /run/seraph-windows-loader-files
+      while IFS= read -r -d "" file; do
+        install_changed "$file" "/boot/EFI/Microsoft/''${file#./}"
+      done < /run/seraph-windows-loader-files
+      rm -f /run/seraph-windows-loader-files
+      install_changed ${windowsEntry} /boot/loader/entries/windows.conf
+      if [ -n "$changed" ]; then
+        sync -f /boot
+      fi
+    '';
+  };
   prepareWindowsLoader = ''
-    ${pkgs.util-linux}/bin/mountpoint -q /boot
-    ${pkgs.util-linux}/bin/mountpoint -q /windows-efi
-    windowsBoot=/windows-efi/EFI/Microsoft/Boot
-    if [ -f "$windowsBoot/bootmgfw.efi" ]; then
-      ${pkgs.coreutils}/bin/mv -f "$windowsBoot/bootmgfw.efi" "$windowsBoot/windows.efi"
-    fi
-    test -s "$windowsBoot/windows.efi"
-    windowsFallback=/windows-efi/EFI/Boot
-    if [ -f "$windowsFallback/bootx64.efi" ] && ${pkgs.diffutils}/bin/cmp -s "$windowsFallback/bootx64.efi" "$windowsBoot/windows.efi"; then
-      ${pkgs.coreutils}/bin/mv -f "$windowsFallback/bootx64.efi" "$windowsFallback/windows.efi"
-    fi
-    # systemd-boot 只能读取自己的 ESP；保留重命名绕过固件抢启动项的行为。
-    ${pkgs.coreutils}/bin/install -d /boot/EFI/Microsoft /boot/loader/entries
-    ${pkgs.coreutils}/bin/cp -r /windows-efi/EFI/Microsoft/. /boot/EFI/Microsoft/
-    ${pkgs.coreutils}/bin/install -m 0600 ${windowsEntry} /boot/loader/entries/windows.conf
+    ${lib.getExe syncWindowsLoader}
   '';
 in {
   # 安装、密钥注册及双系统恢复步骤见 docs/runbooks/seraph-secure-boot.md。

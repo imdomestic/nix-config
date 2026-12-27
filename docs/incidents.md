@@ -39,6 +39,21 @@ vllm-project/vllm#75696 12-21 合进 main，之后又有 `5abeebdb`（vision 峰
 high 2.20 vs 2.06，文章 3.01 vs 2.98）；两路并发 vLLM 399 W、0.76 J/tok，NInfer 455 W、2.00 J/tok；
 114K prefill vLLM 498 W、83.5 J/1K token，NInfer 570 W（顶到功耗墙）、95.8 J/1K token。
 
+## 2026-12-28 · seraph 进不去 Windows：每次开机重写引导文件，写到一半被硬重启 {#seraph-windows-esp-torn-copy}
+
+从 Windows 重启后先进了 NixOS，再重启，Windows 就进不去了。`seraph-boot-entries.service` 每次开机都用
+`cp -r` 把整个 `EFI/Microsoft` 从 Windows ESP 重写到 `/boot`，内容没变也写，写完不 `sync`。03:03:39 写完，
+日志在 03:03:44 突然中断，没有关机过程。下次开机 fsck 报 `windows.efi` 的簇链长度是 0，截成了空文件，
+几个 `kd_*.dll` 也一样；systemd-boot 那次的 `LoaderEntries` 里没有 `windows.conf`，只有自动探测的
+`auto-windows`。之后服务又复制了一遍，文件恢复成和 Windows ESP 一致。
+
+误导人的地方：等能登录上去查时，服务已经把文件修好了，`/boot` 看上去一切正常，要看这次开机的
+`systemd-fsck` 日志。Secure Boot 开着、`/boot` 里还有一个更新的 `bootmgfw.efi`，也都像原因，但 Windows
+在前一晚的同样条件下启动过。另外 Windows 把硬件时钟当本地时间，它写的文件时间比实际慢 9 小时。
+
+处理：只写内容有变化的文件，先写临时文件并 `sync`，再换名。前几次 NixOS 启动后两个 ESP 也都带着
+未正常卸载的标记，为什么没有正常关机没有查。
+
 ## 2026-12-23 · taipan 的 NInfer-all 升到 2026-12-23.1，Muse 的 prefill 分块钉回 512 {#taipan-ninfer-all-1223}
 
 Muse Glimmer uncensored（原 2026-12-20.3）和 Gemma 4（原 2026-12-17.2）都换到 `cuda13.4-5886daa488ae`。
