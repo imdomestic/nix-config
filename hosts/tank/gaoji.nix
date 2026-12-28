@@ -21,12 +21,12 @@
     # Sticker tagging and image descriptions; this file loads last, so it
     # overrides the older value in runtime.env.
     AI_VISION_PROFILE=gemini-3.8-flash-high
-    # Kimi and 6.1 Sol tied on coding, data and research tasks with hidden checks (2026-12-26);
-    # Hy4 took twice as long. That day the Codex accounts refused every GPT tried but 6 Luna, and
-    # agy answered 429 to each Gemini request from pi while the same model answered others.
+    # The owner's order (2026-12-28): Rewind costs them nothing, Kimi is the dearest per task and
+    # DeepSeek the cheapest paid one. All three got the same tasks with hidden checks right. Rewind
+    # can stay silent for minutes; gaoji then asks the next entry. agy answers 429 to pi's requests.
     # The owner changes the chain and effort at runtime with /bgmodel.
-    AI_BACKGROUND_MODELS=opencode/kimi-k3.1-pro,rewind/gpt-6.1-sol,rewind2/gpt-6.1-sol,rewind3/gpt-6.1-sol,opencode/hy4
-    AI_BACKGROUND_EFFORT=xhigh
+    AI_BACKGROUND_MODELS=rewind/gpt-6.1-sol,rewind2/gpt-6.1-sol,rewind3/gpt-6.1-sol,rewind4/gpt-6.1-sol,opencode/kimi-k3.1-pro,opencode/deepseek-v4.1-flash
+    AI_BACKGROUND_EFFORT=high
     AI_BACKGROUND_CONTEXT_WINDOW=200000
     AI_MODEL_PROFILES_JSON='${builtins.toJSON modelProfiles}'
   '';
