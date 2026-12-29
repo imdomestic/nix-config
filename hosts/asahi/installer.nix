@@ -1,0 +1,118 @@
+# asahi as an OS package for the Asahi installer, which writes it to the disk from
+# macOS: no USB stick. system.build.asahiInstaller holds asahi.zip and the
+# installer_data.json that describes it; docs/runbooks/asahi-install.md.
+{
+  extendModules,
+  lib,
+  pkgs,
+  ...
+}: let
+  # What only the first boot needs. The next nixos-rebuild leaves it behind.
+  firstBoot = {config, ...}: {
+    fileSystems."/".autoResize = true;
+
+    boot.postBootCommands = ''
+      if [ -f /nix-path-registration ]; then
+        set -euo pipefail
+        ${config.nix.package.out}/bin/nix-store --load-db < /nix-path-registration
+        touch /etc/NIXOS
+        ${config.nix.package.out}/bin/nix-env -p /nix/var/nix/profiles/system --set /run/current-system
+        rm -f /nix-path-registration
+      fi
+    '';
+
+    # install.sh leaves the Wi-Fi password on the ESP as an iwd profile.
+    systemd.services.wifi-from-esp = {
+      wantedBy = ["multi-user.target"];
+      before = ["iwd.service"];
+      requiredBy = ["iwd.service"];
+      unitConfig.RequiresMountsFor = ["/boot" "/var/lib/iwd"];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        shopt -s nullglob
+        install -d -m 700 /var/lib/iwd
+        for profile in /boot/wifi/*.psk; do
+          install -m 600 "$profile" /var/lib/iwd/
+        done
+        # Names iwd writes as =<hex>: not every tool keeps a = in a FAT name.
+        for profile in /boot/wifi/hex/*.psk; do
+          install -m 600 "$profile" "/var/lib/iwd/=''${profile##*/}"
+        done
+        rm -rf /boot/wifi
+      '';
+    };
+
+    # No account has a password: without this a machine that is not on the network
+    # cannot be logged in to at all.
+    services.getty.autologinUser = "root";
+  };
+
+  inherit ((extendModules {modules = [firstBoot];}).config.system.build) toplevel m1n1;
+
+  rootImage = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
+    storePaths = [toplevel];
+    volumeLabel = "nixos";
+  };
+
+  description = {
+    name = "NixOS (asahi)";
+    default_os_name = "NixOS";
+    boot_object = "m1n1.bin";
+    next_object = "m1n1/boot.bin";
+    package = "asahi.zip";
+    supported_fw = ["13.5"];
+    partitions = [
+      {
+        # The FAT label is the first 11 characters of "<name> - <OS name>";
+        # hardware-configuration.nix mounts /boot by it.
+        name = "ASAHI-NIXOS";
+        type = "EFI";
+        size = "1073741824B";
+        format = "fat";
+        copy_firmware = true;
+        copy_installer_data = true;
+        source = "esp";
+      }
+      {
+        name = "Root";
+        type = "Linux";
+        size = "@rootSize@B";
+        expand = true;
+        image = "root.img";
+      }
+    ];
+  };
+in {
+  system.build.asahiInstaller =
+    pkgs.runCommand "asahi-installer" {
+      nativeBuildInputs = [pkgs.zip];
+      installerData = builtins.toJSON {os_list = [description];};
+      passAsFile = ["installerData"];
+    } ''
+      mkdir -p esp/EFI/{BOOT,systemd,nixos} esp/loader/entries esp/m1n1 $out/os
+      cp ${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootaa64.efi esp/EFI/BOOT/BOOTAA64.EFI
+      cp ${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootaa64.efi esp/EFI/systemd/
+      cp ${m1n1} esp/m1n1/boot.bin
+      cp ${toplevel}/kernel esp/EFI/nixos/kernel.efi
+      cp ${toplevel}/initrd esp/EFI/nixos/initrd.efi
+      cat > esp/loader/loader.conf <<EOF
+      timeout 5
+      default nixos-generation-1.conf
+      EOF
+      cat > esp/loader/entries/nixos-generation-1.conf <<EOF
+      title NixOS
+      version Generation 1, installer image
+      linux /EFI/nixos/kernel.efi
+      initrd /EFI/nixos/initrd.efi
+      options init=${toplevel}/init $(cat ${toplevel}/kernel-params)
+      EOF
+      ln -s ${rootImage} root.img
+      zip -r -1 $out/os/asahi.zip esp root.img
+      substitute $installerDataPath $out/installer_data.json \
+        --replace-fail @rootSize@ "$(stat -L -c %s ${rootImage})"
+      ln -s ${toplevel} $out/toplevel
+    '';
+}

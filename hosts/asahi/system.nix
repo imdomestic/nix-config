@@ -21,7 +21,7 @@
   boot.loader = {
     systemd-boot = {
       enable = true;
-      # The Asahi ESP is 500 MB.
+      # The ESP is 1 GB (./installer.nix), a kernel with its initrd 100 MB.
       configurationLimit = 5;
     };
     efi.canTouchEfiVariables = false;

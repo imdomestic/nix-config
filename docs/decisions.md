@@ -28,6 +28,8 @@
 - **input 手动更新，不进 `lib/flake-update-lanes.nix`。** 夜间更新先构建后推送，新内核
   那时还没转存。上游也没承诺长期提供这个缓存；没命中时 cachix.yml 会在 GitHub 的 arm64
   runner 上自己编。
+- **安装不用 U 盘。** `hosts/asahi/installer.nix` 把系统做成 Asahi 安装器的系统包，从 macOS
+  直接写盘，步骤在 [runbooks/asahi-install.md](runbooks/asahi-install.md)。
 - 没用主线内核：nixpkgs 的 aarch64 内核是 4K 页，苹果的 IOMMU 是 16K，`apple-dart`
   在这种情况下只能 bypass。没有实测。
 

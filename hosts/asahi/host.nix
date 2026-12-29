@@ -9,6 +9,7 @@
     roles = ["server"];
     maxTier = "interactive";
 
+    modules = [./installer.nix];
     externalModules = [
       inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
     ];
