@@ -1,74 +1,67 @@
-{
-  inputs,
-  lib,
-  ...
-}: {
-  hardware.asahi = {
+{config, ...}: {
+  imports = [
+    ../../system/modules/nerdfonts
+  ];
+  my.fonts.cascadiaItalic = true;
+  system.stateVersion = 5;
+
+  system.defaults = {
+    dock.autohide = true;
+    dock.mru-spaces = false;
+    dock.wvous-tl-corner = 5;
+    dock.wvous-bl-corner = 14;
+    dock.orientation = "bottom";
+    dock.magnification = false;
+    dock.scroll-to-open = true;
+    dock.tilesize = 48;
+    finder.AppleShowAllExtensions = true;
+    finder.FXPreferredViewStyle = "clmv";
+    screencapture.location = "~/Pictures/screenshots";
+    screensaver.askForPasswordDelay = 10;
+  };
+
+  nix.enable = false;
+  nixpkgs.hostPlatform = "aarch64-darwin";
+
+  networking.computerName = config.my.host.name;
+  networking.localHostName = config.my.host.name;
+  system.defaults.smb.NetBIOSName = config.my.host.name;
+  system.primaryUser = "hank";
+
+  homebrew = {
     enable = true;
-    # Kernel, m1n1 and U-Boot from the nixpkgs nixos-apple-silicon pins: with ours
-    # the hashes differ from the cached builds and this machine compiles the kernel.
-    # boot.kernelPatches does the same. docs/decisions.md#m1elite-asahi
-    pkgs = lib.mkForce (import inputs.nixos-apple-silicon.inputs.nixpkgs {
-      system = "aarch64-linux";
-      overlays = [inputs.nixos-apple-silicon.overlays.default];
-    });
-    overlay = null;
-    setupAsahiSound = false;
-    avd.enable = false;
-  };
-  hardware.sensor.iio.enable = false;
-
-  boot.loader = {
-    systemd-boot = {
-      enable = true;
-      # The Asahi ESP is 500 MB.
-      configurationLimit = 5;
-    };
-    efi.canTouchEfiVariables = false;
+    global.brewfile = true;
+    casks = [
+      "orbstack"
+      # "cherry-studio"
+      "equinox"
+    ];
   };
 
-  networking = {
-    useNetworkd = true;
-    # iwd: wpa_supplicant cannot do WPA3 on Apple's Broadcom chips.
-    wireless.iwd.enable = true;
+  programs.nix-index-database.comma.enable = true;
+
+  security.pam.services.sudo_local = {
+    touchIdAuth = true;
+    reattach = true; # 在 tmux/screen 里也能用 Touch ID
   };
-  systemd.network = {
-    wait-online.anyInterface = true;
-    networks = {
-      "10-wired" = {
-        matchConfig = {
-          Type = "ether";
-          Kind = "!*";
-        };
-        networkConfig.DHCP = "yes";
-        dhcpV4Config.RouteMetric = 100;
-      };
-      "20-wifi" = {
-        matchConfig.Type = "wlan";
-        networkConfig.DHCP = "yes";
-        dhcpV4Config.RouteMetric = 600;
-      };
+
+  determinateNix = {
+    enable = true;
+
+    # The registry pins and the nix.conf settings both arrive from
+    # system/modules/nix-settings.nix, which routes them here rather than to
+    # `nix.registry` / `nix.settings` once Determinate is in charge. Only what is
+    # genuinely specific to this machine belongs below.
+    customSettings = {
+      cores = 0;
+      eval-cores = 0;
+
+      # /nix is an explicitly case-sensitive APFS volume. Leaving Darwin's
+      # default case hack enabled rewrites colliding Linux paths such as
+      # ncurses' terminfo/l to l~nix~case~hack~1. Determinate's external Linux
+      # builder then sees the rewritten store and cannot assemble an initrd
+      # that references the real terminfo/l path.
+      use-case-hack = false;
     };
   };
-
-  # A laptop that stays plugged in with the lid shut.
-  services.logind.settings.Login = {
-    HandleLidSwitch = "ignore";
-    HandleLidSwitchExternalPower = "ignore";
-    HandleLidSwitchDocked = "ignore";
-  };
-  systemd.sleep.settings.Sleep = {
-    AllowSuspend = false;
-    AllowHibernation = false;
-    AllowHybridSleep = false;
-    AllowSuspendThenHibernate = false;
-  };
-  services.udev.extraRules = ''
-    SUBSYSTEM=="power_supply", KERNEL=="macsmc-battery", ATTR{charge_control_end_threshold}="80"
-  '';
-
-  programs.zsh.enable = true;
-  zramSwap.enable = true;
-  time.timeZone = "Australia/Sydney";
-  system.stateVersion = "26.11";
 }

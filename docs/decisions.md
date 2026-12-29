@@ -11,17 +11,19 @@
 
 ---
 
-## 2026-12-29 · m1elite 改装 NixOS，内核不自己编 {#m1elite-asahi}
+## 2026-12-29 · M1 Pro 双系统：asahi 跑 NixOS，内核不自己编 {#asahi}
 
 退役的 M1 Pro MacBook Pro（16 GB / 1 TB）回来当悉尼局域网里的 aarch64 服务器，
-用 nixos-apple-silicon 装在内置盘上，旁边留一个小的 macOS：外设固件要靠它更新，出事也从它救。
+用 nixos-apple-silicon 装在内置盘上。macOS 留着：外设固件要靠它更新，出事也从它救。
+一台机器两个 registry 条目，`asahi` 是 NixOS，`m1elite` 是 macOS（nix-darwin），
+因为一个条目只有一种 `kind`。
 
 - **内核用 nixos-apple-silicon 自己钉的 nixpkgs。** 它的 CI 把内核、模块和 U-Boot 推到
   `nix-community.cachix.org`（它的 `docs/binary-cache.md` 说没有缓存，是旧的）。模块默认拿
   本机的 nixpkgs 编，哈希对不上：7.3.10 用我们的是 404，用它钉的命中。所以这个 input
-  不 follows，`hosts/m1elite/system.nix` 里 `hardware.asahi.pkgs` 指向它。
-- **没有把 nix-community 加进全车队的 substituter。** `packages.aarch64-linux.m1elite-asahi-boot`
-  让 cachix.yml 把这几样转存到 `imdomestic.cachix.org`。不转存的话，夜间更新会把 m1elite
+  不 follows，`hosts/asahi/system.nix` 里 `hardware.asahi.pkgs` 指向它。
+- **没有把 nix-community 加进全车队的 substituter。** `packages.aarch64-linux.asahi-boot`
+  让 cachix.yml 把这几样转存到 `imdomestic.cachix.org`。不转存的话，夜间更新会把 asahi
   交给 r6s，在 7.4 GB 内存上编内核。
 - **input 手动更新，不进 `lib/flake-update-lanes.nix`。** 夜间更新先构建后推送，新内核
   那时还没转存。上游也没承诺长期提供这个缓存；没命中时 cachix.yml 会在 GitHub 的 arm64
