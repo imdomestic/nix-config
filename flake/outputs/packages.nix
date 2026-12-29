@@ -31,6 +31,17 @@ in {
       templar-droidspaces-kernel = templarDroidspacesKernel nixos.rpi4;
       cliproxy-rewind = nixos.gizmo.config.services.cliproxy.rewind.package;
       agy-proxy = nixos.gizmo.config.services.agy-proxy.package;
+      # 不是我们编的:从 nix-community 的缓存转存过来,这样 r6s 夜间构建 m1elite 时
+      # 直接下载,不去编内核(docs/decisions.md#m1elite-asahi)。
+      m1elite-asahi-boot = let
+        inherit (nixos.m1elite) config pkgs;
+        inherit (config.boot.kernelPackages) kernel;
+      in
+        pkgs.linkFarm "m1elite-asahi-boot" {
+          kernel = kernel.out;
+          inherit (kernel) modules;
+          "boot.bin" = config.system.build.m1n1;
+        };
     };
     x86_64-linux = {
       bonsai-convert-env = nixos.seraph.pkgs.callPackage ../../pkgs/bonsai-convert-env {};

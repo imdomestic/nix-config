@@ -59,6 +59,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The Asahi kernel, m1n1 and U-Boot for m1elite. No follows: its cached kernel is
+    # built from its own nixpkgs (docs/decisions.md#m1elite-asahi). Moved by hand.
+    nixos-apple-silicon.url = "github:nix-community/nixos-apple-silicon";
+
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";

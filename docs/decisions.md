@@ -11,6 +11,24 @@
 
 ---
 
+## 2026-12-29 · m1elite 改装 NixOS，内核不自己编 {#m1elite-asahi}
+
+退役的 M1 Pro MacBook Pro（16 GB / 1 TB）回来当悉尼局域网里的 aarch64 服务器，
+用 nixos-apple-silicon 装在内置盘上，旁边留一个小的 macOS：外设固件要靠它更新，出事也从它救。
+
+- **内核用 nixos-apple-silicon 自己钉的 nixpkgs。** 它的 CI 把内核、模块和 U-Boot 推到
+  `nix-community.cachix.org`（它的 `docs/binary-cache.md` 说没有缓存，是旧的）。模块默认拿
+  本机的 nixpkgs 编，哈希对不上：7.3.10 用我们的是 404，用它钉的命中。所以这个 input
+  不 follows，`hosts/m1elite/system.nix` 里 `hardware.asahi.pkgs` 指向它。
+- **没有把 nix-community 加进全车队的 substituter。** `packages.aarch64-linux.m1elite-asahi-boot`
+  让 cachix.yml 把这几样转存到 `imdomestic.cachix.org`。不转存的话，夜间更新会把 m1elite
+  交给 r6s，在 7.4 GB 内存上编内核。
+- **input 手动更新，不进 `lib/flake-update-lanes.nix`。** 夜间更新先构建后推送，新内核
+  那时还没转存。上游也没承诺长期提供这个缓存；没命中时 cachix.yml 会在 GitHub 的 arm64
+  runner 上自己编。
+- 没用主线内核：nixpkgs 的 aarch64 内核是 4K 页，苹果的 IOMMU 是 16K，`apple-dart`
+  在这种情况下只能 bypass。没有实测。
+
 ## 2026-12-29 · 去掉 cache.iog.io {#no-iog-cache}
 
 它是 IOG 的 haskell.nix 缓存，还在服务，但 2026-12 换了签名公钥，我们信任的旧公钥

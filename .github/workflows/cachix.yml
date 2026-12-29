@@ -73,6 +73,9 @@ jobs:
       - uses: cachix/cachix-action@v15
         with:
           name: imdomestic
+          # m1elite-asahi-boot 的内核在这里有现成的。它是个 linkFarm,每次都在本地
+          # 构建,推送时连闭包一起带上,内核就进了 imdomestic。
+          extraPullNames: nix-community
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       # 不写死包名:从 flake 里读 attrNames,以后往 packages.<system> 加东西
