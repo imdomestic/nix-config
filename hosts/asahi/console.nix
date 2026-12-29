@@ -49,7 +49,9 @@ in {
       {
         hwaccel = true;
         font-name = "RecMonoSmCasual Nerd Font Mono";
-        font-size = 32; # pixels; the panel is 3024x1890
+        # Line height in pixels: 5 mm on this 254 ppi panel, as ghostty's 15 pt is on
+        # hank's 24.5" 1080p monitor.
+        font-size = 50;
         sb-size = 10000;
         palette = "custom";
       }
