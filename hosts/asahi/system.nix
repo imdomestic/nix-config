@@ -67,6 +67,7 @@
     SUBSYSTEM=="power_supply", KERNEL=="macsmc-battery", ATTR{charge_control_end_threshold}="80"
   '';
 
+  security.sudo.wheelNeedsPassword = false;
   programs.zsh.enable = true;
   zramSwap.enable = true;
   time.timeZone = "Australia/Sydney";
