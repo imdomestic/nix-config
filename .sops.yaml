@@ -53,6 +53,7 @@ creation_rules:
     key_groups:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
+          - age1t0j72p0e99vd7577cs00x92z4wmf7hu8nrpy8h35rxrg8dnns4ysqknh0k # hank@asahi
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
           - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
@@ -76,6 +77,7 @@ creation_rules:
           - age1u9pju64c3uf67hg6huhz38a9mupv7au6egzg5uv5mtcxdpn42u6qa7lz8h # fendada@7945hx-wsl
           - age1cf5effssa4jdyrxz9hwuk2gcee2uce5csyt5krhaf30nn0ps9glq4sshh5 # fendada@encore
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
+          - age1t0j72p0e99vd7577cs00x92z4wmf7hu8nrpy8h35rxrg8dnns4ysqknh0k # hank@asahi
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
           - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
@@ -96,6 +98,7 @@ creation_rules:
     key_groups:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
+          - age1t0j72p0e99vd7577cs00x92z4wmf7hu8nrpy8h35rxrg8dnns4ysqknh0k # hank@asahi
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
           - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic
@@ -108,6 +111,7 @@ creation_rules:
     key_groups:
       - age:
           - age199f3re3sturx83zkmedc5qkz7aqra656w6cz9zttkcxg0slndudqlf8sca # hank@268v
+          - age1t0j72p0e99vd7577cs00x92z4wmf7hu8nrpy8h35rxrg8dnns4ysqknh0k # hank@asahi
           - age1wh7zpq8aaqx5anad9nxk9cr40q0rq2qcnsrpujmrmsf8z59aycsqhlpmth # hank@encore
           - age1w48mpck9x9xmh80cnp28wrn8uuchtlt366tjqg5kx0qku49hcpysthjw0u # hank@marble
           - age1uumwl2zvv6sk2yysjtd29yfffjj8xfus6z95eu0ftxt40mnyh9aq3g5f2c # hank@praxic

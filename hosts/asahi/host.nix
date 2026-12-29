@@ -7,7 +7,6 @@
     roles = ["server"];
     tsName = "asahi.tail57be15.ts.net";
     ageKey = "age15mucw66k6pqzag60trapkjqv6psds7f7g83e54cqyfggephnpqxshkzwzs";
-    maxTier = "interactive";
 
     modules = [
       ../../system/modules/fleet-node.nix
@@ -19,6 +18,6 @@
       inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
     ];
 
-    users.hank = {};
+    users.hank.ageKey = "age1t0j72p0e99vd7577cs00x92z4wmf7hu8nrpy8h35rxrg8dnns4ysqknh0k";
   };
 }
