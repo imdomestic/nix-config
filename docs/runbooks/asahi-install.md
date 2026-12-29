@@ -23,6 +23,7 @@ scp result-asahi/os/asahi.zip hank@m1elite:asahi-install/os/
    Keep the OS name `NixOS`: `/boot` is mounted by the label `ASAHI-NIXOS`.
 3. It shuts the Mac down. Wait 25 seconds, hold the power button until the startup options
    appear, choose NixOS, and follow the prompts in recovery (the macOS password is needed).
+   At "Select a volume to recover" choose Macintosh HD, not Nix Store.
 
 Never delete or resize the first partition (`iBootSystemContainer`) or the last
 (`RecoveryOSContainer`): the Mac then needs a DFU restore from another computer.
@@ -36,9 +37,12 @@ first switch to the normal configuration ends that.
 
 Then, from another machine:
 
-1. `ssh-keyscan -t ed25519 <ip> | ssh-to-age` into `hosts.asahi.ageKey`, with `tsName`,
-   `fleet-node.nix` and `home-sync.nix`; `just sops-config`, `sops updatekeys`.
+1. `ssh-keyscan -t ed25519 <ip> | ssh-to-age` into `hosts.asahi.ageKey` (a reinstall makes a
+   new host key); `just sops-config`, `sops updatekeys` on the files it reads.
 2. `nixos-rebuild switch --flake .#asahi --target-host root@<ip>`.
+3. On asahi: `tailscale login --advertise-tags=tag:server` with
+   `--auth-key=file:/run/secrets/tailscale_server_authkey`. If the address changes, update
+   `botTargets` in `hosts/h610/system.nix`.
 
 ## Choosing the system
 

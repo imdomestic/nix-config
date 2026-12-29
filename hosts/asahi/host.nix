@@ -1,15 +1,19 @@
 {inputs, ...}: {
   # NixOS on Asahi, on the same M1 Pro MacBook Pro as the macOS host m1elite:
   # one of the two runs at a time.
-  # tsName, ageKey, fleet-node.nix and home-sync.nix follow once it is installed
-  # and has a host key.
   hosts.asahi = {
     system = "aarch64-linux";
     kind = "nixos";
     roles = ["server"];
+    tsName = "asahi.tail57be15.ts.net";
+    ageKey = "age15mucw66k6pqzag60trapkjqv6psds7f7g83e54cqyfggephnpqxshkzwzs";
     maxTier = "interactive";
 
-    modules = [./installer.nix];
+    modules = [
+      ../../system/modules/fleet-node.nix
+      ../../system/modules/home-sync.nix
+      ./installer.nix
+    ];
     externalModules = [
       inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
     ];

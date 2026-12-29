@@ -29,6 +29,7 @@
   # node by role, so their tailnet addresses are listed here; the assertion
   # below fails evaluation when this drifts from the registry.
   botTargets = {
+    asahi = "100.93.21.9";
     encore = "100.64.0.43";
     gizmo = "100.64.0.16";
     h310 = "100.64.0.30";
