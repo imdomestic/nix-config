@@ -6,7 +6,6 @@
         "/Applications/Tailscale.app/Contents/MacOS/tailscale"
         "up"
         "--hostname=${config.my.host.name}"
-        "--login-server=https://tailscale.imdomestic.com:8443"
         "--timeout=45s"
       ];
       RunAtLoad = true;
