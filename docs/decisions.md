@@ -11,6 +11,14 @@
 
 ---
 
+## 2026-12-29 · 去掉 cache.iog.io {#no-iog-cache}
+
+它是 IOG 的 haskell.nix 缓存，还在服务，但 2026-12 换了签名公钥，我们信任的旧公钥
+（`hydra.iohk.io`）已经验不过它给的路径。
+
+没换成新公钥，因为仓库没有 haskell.nix 或 IOG 的 input，praxic 的 store 里 6344 个
+路径只有 1 个带它的签名。哪个项目要用 haskell.nix，缓存写在那个项目自己的 flake 里。
+
 ## 2026-12-27 · praxic 的 Linux builder 开机时忘掉旧镜像的路径，不去补 {#praxic-builder-stale-paths}
 
 builder 自己的系统在只读镜像里，switch 换代时旧镜像被删；Nix 数据库在数据盘上，

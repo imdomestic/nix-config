@@ -15,7 +15,6 @@
   # 内容清单见 flake/outputs/packages.nix,推送在 .github/workflows/cachix.yml。
   # 排在官方源之后:能命中的就那几条路径,让 sjtu/官方先答更划算。
   "https://imdomestic.cachix.org?priority=30"
-  "https://cache.iog.io?priority=40"
   "https://cache.nixos-cuda.org?priority=50"
   # llm-agents(cli-proxy-api)。这个 flake 自己的 nixConfig 里声明了这个
   # substituter,但 flake input 的 nixConfig 不会被应用,只有把它当顶层 flake
