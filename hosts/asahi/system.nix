@@ -1,6 +1,7 @@
 {
   inputs,
   lib,
+  pkgs,
   ...
 }: {
   hardware.asahi = {
@@ -66,6 +67,22 @@
   services.udev.extraRules = ''
     SUBSYSTEM=="power_supply", KERNEL=="macsmc-battery", ATTR{charge_control_end_threshold}="80"
   '';
+
+  # The console on the built-in screen.
+  hardware.graphics.enable = true;
+  services.kmscon = {
+    enable = true;
+    config = {
+      hwaccel = true;
+      font-name = "RecMonoSmCasual Nerd Font Mono";
+      font-size = 32; # pixels; the panel is 3024x1890
+      sb-size = 10000;
+    };
+  };
+  fonts.packages = [
+    (pkgs.callPackage ../../pkgs/recursive-mono-cascadia-italic {})
+    pkgs.noto-fonts-cjk-sans
+  ];
 
   security.sudo.wheelNeedsPassword = false;
   programs.zsh.enable = true;

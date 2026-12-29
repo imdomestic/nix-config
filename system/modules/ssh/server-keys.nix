@@ -10,6 +10,7 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDFxBSawt1dWjYis561uByf6Z5oFBcwRQqz4Y2qvD0vV hank@gizmo"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKZyM23fiZP9P9cvlmV5uRZOo/BC94aX1ZqbcYfJazVE hank@rpi4"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ14rWer5Mr9ytXbahdQS+qqZc2fCIarKHxZXH+vYNFr hank@encore"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINSsyJISNR2QbSNwDGD7o5MNjRMFjsu1qPGDWnSobN62 hank@asahi"
     ];
     mode = "0444";
   };

@@ -31,6 +31,7 @@ in {
       templar-droidspaces-kernel = templarDroidspacesKernel nixos.rpi4;
       cliproxy-rewind = nixos.gizmo.config.services.cliproxy.rewind.package;
       agy-proxy = nixos.gizmo.config.services.agy-proxy.package;
+      recursive-mono-cascadia-italic = font nixos.asahi;
       # 不是我们编的:从 nix-community 的缓存转存过来,这样 r6s 夜间构建 asahi 时
       # 直接下载,不去编内核(docs/decisions.md#asahi)。
       asahi-boot = let
