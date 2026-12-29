@@ -100,6 +100,14 @@
       matchConfig.Name = "end0";
       networkConfig.Bridge = "br-lan";
       linkConfig.RequiredForOnline = "enslaved";
+      # 下行整形：进 LAN 的下载都从这个口出去。线路是 300M，压到九成，让排队
+      # 发生在这里，而不是在上游被丢掉。见 docs/incidents.md#rpi4-wan-loss。
+      cakeConfig = {
+        Bandwidth = "270M";
+        # 先在 LAN 设备之间平分，再在一台设备的各条连接之间平分。
+        FlowIsolationMode = "dual-dst-host";
+        PriorityQueueingPreset = "besteffort";
+      };
     };
 
     # WAN。USB 那个 2.5G 网卡(RTL8156,见下面 udev 里的 0bda:8156),直接
