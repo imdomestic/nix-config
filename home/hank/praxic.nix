@@ -1,5 +1,9 @@
 # hank 在 praxic 上的东西。
-{pkgs, ...}: {
+{
+  lib,
+  pkgs,
+  ...
+}: {
   imports = [
     ./modules/postgresql
     ./modules/rex/tailnet-relay.nix
@@ -7,6 +11,10 @@
   ];
 
   my.vscode.enable = true;
+
+  # 这台只用 Rex，不装 ghostty。它的 settings 仍要求值：rex 和 vscode 从那里读字体和配色。
+  programs.ghostty.enable = lib.mkForce false;
+  home.sessionVariables.TERMINAL = lib.mkForce null;
 
   programs.hankZsh.extraConfig = ''
     alias matlabcli="/Applications/MATLAB_R2025a.app/bin/matlab -nodesktop -nosplash"
