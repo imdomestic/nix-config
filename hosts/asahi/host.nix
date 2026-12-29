@@ -12,6 +12,7 @@
     modules = [
       ../../system/modules/fleet-node.nix
       ../../system/modules/home-sync.nix
+      ./console.nix
       ./installer.nix
     ];
     externalModules = [
