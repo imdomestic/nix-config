@@ -30,6 +30,13 @@
     };
   };
 
+  # 停在最后一版 1.178.2，不再收官方更新；本地覆盖的优先级高于远程下发的开关。
+  targets.darwin.defaults."company.thebrowser.Browser" = {
+    SUEnableAutomaticChecks = false;
+    SUAutomaticallyUpdate = false;
+    transientFeatureFlagOverrides = "arc-force-sign-out-enabled=false|arc-farewell-banner-enabled=false";
+  };
+
   # 用来推别的机器,不是这台 Mac 自己要的。
   home.packages = with pkgs; [
     nixos-rebuild
