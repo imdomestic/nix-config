@@ -7,6 +7,7 @@
 }: {
   imports = [
     ./modules/hyprland
+    ./modules/rex-rune
     ./modules/sops
   ];
 

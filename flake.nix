@@ -91,6 +91,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Unofficial Rex client for Linux. Moved by hand. Keeps its own nixpkgs: it
+    # needs a newer Rust and Zig (docs/home/rex.md#linux-client).
+    rex-rune.url = "github:shuv1337/rex-rune/4670c574";
+
     nix-flatpak.url = "github:gmodena/nix-flatpak/v0.7.0";
 
     wayland-scroll-factor = {

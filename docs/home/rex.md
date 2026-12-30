@@ -252,3 +252,29 @@ Rex's embedded Tailscale node, `marble-rex`. It needs no tun device, routes or
 root, and admits only the Tailscale account that enrolled it. Enroll it once
 with the link in `rex server status`. A home switch does not restart a running
 server; `systemctl --user restart rex` does, and ends its sessions.
+
+## Linux client {#linux-client}
+
+Superlogical ships no Rex app for Linux, only the server and CLI. linwhite's
+home on encore installs [rex-rune](https://github.com/shuv1337/rex-rune), an
+unofficial MIT client in Rust that attaches to existing Rex servers; closing it
+detaches and leaves the sessions running. It was chosen on 2026-12-30 over
+writing a client: the official docs describe the control API but not the
+terminal data stream, and rex-rune already implements both.
+
+`home/linwhite/modules/rex-rune/default.nix` owns:
+
+- `shortcuts.json`, from `home/linwhite/modules/rex/bindings.nix`, the same
+  bindings as linwhite's Macs (prefix Ctrl-a). `d` is dropped: rex-rune has no
+  `client.window.close`. The app only reads this file; shortcuts recorded in
+  its Settings go to `workspace.json` and win.
+- `themes/flat-white.json`, from the shared palette.
+- the first `workspace.json` (theme, fonts, opacity). The app rewrites that
+  file, so it is written only when missing: later changes to those Nix values
+  reach an existing install only after deleting it.
+
+The `rex-rune` input is in no nightly lane; move it with `just upp rex-rune`.
+Client and server agree on an API revision at connect: this version speaks
+0–64, and the packaged server 0–75 (`rex version`), so a newer server only
+means that its newer features are missing here. The input keeps its own nixpkgs
+and builds from source, because its Cachix cache is not trusted here.
