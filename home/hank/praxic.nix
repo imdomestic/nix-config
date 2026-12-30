@@ -5,6 +5,7 @@
   ...
 }: {
   imports = [
+    ./modules/opencode
     ./modules/postgresql
     ./modules/rex/tailnet-relay.nix
     ./modules/tailscale
