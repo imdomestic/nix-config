@@ -10,6 +10,8 @@
     ../modules/codex
     ../modules/flat-white/codex.nix
     ../modules/claude-code
+    ../modules/antigravity-cli
+    ../modules/flat-white/antigravity-cli.nix
     ../modules/flat-white/pi.nix
     ../modules/flat-white/delta.nix
     ../modules/flat-white/lazygit.nix
