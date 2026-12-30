@@ -57,7 +57,10 @@
   gemini = model: aliases: (agy model aliases) // {max_input_tokens = agyGemini.context;};
   # OpenCode Go's models, through cliproxy as opencode/<model>; /model lists
   # them under "opencode".
-  # Same trap as gpt above: without a window gaoji assumes 128k.
+  # Same trap as gpt above: without a window gaoji assumes 128k. The published
+  # input limits are 917k (Iceman) to 1.05M; Max and pi keep the 262k of
+  # cliproxy-models.nix.
+  opencodeInput = 917504;
   # /effort offers the levels cliproxy lets through for the model.
   opencode = model: aliases: let
     entry = cliproxy.opencode.models.${model};
@@ -65,7 +68,7 @@
   in
     base
     // {
-      max_input_tokens = cliproxy.opencode.context;
+      max_input_tokens = opencodeInput;
       reasoning_efforts = entry.efforts or [];
       capabilities = base.capabilities // {vision = builtins.elem "image" entry.modalities;};
     };
@@ -83,7 +86,7 @@
     timeout_seconds = 180;
     reasoning_effort = "high";
     reasoning_efforts = efforts;
-    max_input_tokens = cliproxy.opencode.context;
+    max_input_tokens = opencodeInput;
     capabilities = {
       tools = true;
       streaming = false;
@@ -93,35 +96,29 @@
   };
   # The model ID is the thinking preset, so no reasoning_effort. Argon thinks
   # silently for up to ~110 s, hence the long timeout.
-  gemini4 = family: level: context: aliases:
-    (agy "${family}-${level}" aliases)
-    // {
-      timeout_seconds = 240;
-      max_input_tokens = context;
-    };
-  hydrogen = (import ./antigravity-hydrogen.nix).context;
+  # Google publishes 1M for all of them; Helium answered a 947k-token prompt
+  # (2026-12-30).
+  gemini4 = family: level: aliases:
+    (gemini "${family}-${level}" aliases) // {timeout_seconds = 240;};
   gemini4Profiles = builtins.listToAttrs (map (entry: {
       name = "${entry.family}-${entry.level}";
-      value = gemini4 entry.family entry.level entry.context entry.aliases;
+      value = gemini4 entry.family entry.level entry.aliases;
     }) (
       map (level: {
         family = "gemini-4-hydrogen";
         inherit level;
-        context = hydrogen;
         aliases = optional (level == "high") "hydrogen";
       }) ["medium" "high" "xhigh"]
       ++ builtins.concatMap (family:
         map (level: {
           family = "gemini-4-${family}";
           inherit level;
-          context = 262144;
           aliases = optional (level == "high") family ++ optional (family == "argon" && level == "high") "gemini4";
         }) ["medium" "high"]) ["neon" "argon" "carbon"]
       # No `4` in Helium's IDs: gemini-4-helium-* is a 404 (docs/agy-proxy.md).
       ++ map (level: {
         family = "gemini-helium";
         inherit level;
-        context = 262144;
         aliases = optional (level == "medium") "helium";
       }) ["low" "medium" "high" "xhigh"]
     ));
@@ -140,6 +137,7 @@ in {
       base_url = "https://api.deepseek.com";
       api_key_env = "DEEPSEEK_API_KEY";
       model = "deepseek-v4-flash";
+      max_input_tokens = 1048576;
       thinking = "disabled";
       aliases = ["ds" "flash"];
     };
@@ -149,6 +147,7 @@ in {
       base_url = "https://api.deepseek.com";
       api_key_env = "DEEPSEEK_API_KEY";
       model = "deepseek-v4-pro";
+      max_input_tokens = 1048576;
       thinking = "disabled";
       aliases = ["pro"];
     };
