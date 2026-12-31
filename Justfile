@@ -16,6 +16,18 @@ darwin host:
   nix build --no-link .#darwinConfigurations."{{host}}".system
   sudo darwin-rebuild switch --flake .#"{{host}}"
 
+# No user in front of the ssh host: its `User root@nix-builder` names the machine.
+# praxic's OrbStack Linux builder, built on itself (just orb-builder dry-activate)
+orb-builder action="switch":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  for f in orbstack-defaults orbstack incus; do
+    ssh orb-nix-builder cat "/etc/nixos/$f.nix" | nix fmt -- -q - 2>/dev/null \
+      | diff -u "hosts/praxic/nix-builder/$f.nix" - \
+      || echo "warning: OrbStack's $f.nix differs from the copy in hosts/praxic/nix-builder" >&2
+  done
+  nixos-rebuild "{{action}}" --flake .#nix-builder --build-host orb-nix-builder --target-host orb-nix-builder
+
 debug host:
   nixos-rebuild --sudo switch --flake .#"{{host}}" --show-trace --verbose
 

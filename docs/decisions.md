@@ -11,11 +11,28 @@
 
 ---
 
+## 2027-01-01 · OrbStack 的 builder 用 flake 管，OrbStack 的模块抄进仓库 {#orb-builder-in-flake}
+
+`nix-builder` 原来跟自己的 channel 走，改了仓库也进不去。现在是
+`nixosConfigurations.nix-builder`，nixpkgs 由 `flake.lock` 定，`just orb-builder` 从 Mac
+推过去，在它自己身上编。
+
+- **抄了三个文件。** OrbStack 把用户、网络、登录写在 machine 的 `/etc/nixos` 里，纯求值读不到。
+  `hosts/praxic/nix-builder/` 里是 2.3.2 的原文，只格式化过；`just orb-builder` 每次先和
+  machine 里的比，不一样就打印 diff，不中断。
+- **不进 `hosts` 表。** 进了就带上 base 和账户那一套，builder 用不着。
+- **去掉 `sys-kernel-debug.mount`。** `--isolated` 的 machine 不许挂 debugfs，它每次开机都失败，
+  还让新 machine 的第一次切换以 4 退出。只在已有的 machine 上 `dry-activate` 看不出来，
+  从新建的 machine 走一遍才发现。
+- **OrbStack 本身没有用激活脚本管。** App 是 cask；设置和 `orb create` 手动。脚本只会执行命令，
+  删掉一项不会还原，还会让 `just darwin` 依赖 OrbStack。
+
 ## 2026-12-31 · praxic 的 Linux 构建改用 OrbStack 的 machine，不用 vz VM {#praxic-orbstack-builder}
 
 OrbStack 在 praxic 上本来就常开，再养一台 vz VM 是多一套东西：它的系统在只读镜像里，
 还要一段开机脚本清理数据库（[2026-12-27](#praxic-builder-stale-paths)）。现在是一台
-普通的 NixOS machine `nix-builder`，配置在 `hosts/praxic/nix-builder.nix`。
+普通的 NixOS machine `nix-builder`，配置在 `hosts/praxic/nix-builder.nix`
+（第二天进了 flake，见 [#orb-builder-in-flake](#orb-builder-in-flake)）。
 
 当天实测，两边都是 8 核、约 16 GiB、Nix 2.35.6，直接用 `--store ssh-ng://`，用电池：
 
@@ -32,7 +49,7 @@ OrbStack 在 praxic 上本来就常开，再养一台 vz VM 是多一套东西�
 - **`/dev/kvm`。** OrbStack 不支持嵌套虚拟化，要 `kvm` 的 Linux 构建 praxic 编不了。
   NixOS 测试按 aarch64-darwin 跑，或去真 Linux 机器。
 - **不依赖登录。** OrbStack 是用户的 App，没开时 Linux 构建直接失败，没有备用 builder。
-- **随 `just darwin` 更新。** machine 要自己 `nixos-rebuild switch --upgrade`。
+- **随 `just darwin` 更新。** machine 要单独切换。
 
 **误导过我的：** `footprint` 给 OrbStack 进程报几十 MB，没算 guest 内存；要看
 `vmmap -summary` 的 Physical footprint。vz 开机慢看着像嵌套虚拟化的锅，关掉后没有变化，

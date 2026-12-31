@@ -28,6 +28,11 @@ in {
         system = "x86_64-linux";
         modules = [../../system/installers/x86_64-rescue.nix];
       };
+      # praxic's OrbStack machine; none of the fleet's profiles
+      nix-builder = inputs.nixpkgs.lib.nixosSystem {
+        system = "aarch64-linux";
+        modules = [../../hosts/praxic/nix-builder];
+      };
     };
   flake.darwinConfigurations = ofKind "darwin";
 }

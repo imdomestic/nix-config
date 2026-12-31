@@ -346,6 +346,7 @@ just fmt                  # format every .nix file (alejandra)
 just lint                 # alejandra --check + deadnix, as CI runs them
 just switch <host>        # nixos-rebuild switch   — system only, no homes
 just darwin <host>        # darwin-rebuild switch  — system only, no homes
+just orb-builder          # praxic's OrbStack Linux builder (hosts/praxic/nix-builder)
 just home / home-dry      # home-manager switch for this machine's own account
 just hm <host> <user>     # home-manager switch, resolves hosts/<host>/<user>
 just hm-dry <host> <user> # home-manager dry run
@@ -360,7 +361,7 @@ just check-sops / check-xray [host...]; just check-tunnels
 system-manager has no recipe: `sudo system-manager switch --flake .#<host>`.
 `just push` commits everything as "update" — don't use it; write a real
 commit message. Don't switch, activate or deploy anything (`just switch` /
-`darwin` / `home` / `hm`, any `deploy*` recipe, `system-deploy switch`) unless
+`darwin` / `home` / `hm` / `orb-builder`, any `deploy*` recipe, `system-deploy switch`) unless
 the user asked for it: each one changes a running machine.
 
 Before claiming a change works, at minimum make sure evaluation passes:
