@@ -114,7 +114,6 @@
       enable = true;
       enable32Bit = true;
     };
-    xone.enable = true;
   };
 
   nixpkgs.config = {
