@@ -153,10 +153,15 @@ in {
     themes.evergarden-winter.theme = import ./evergarden-winter.nix {inherit lib;};
   };
 
-  # opencode 在设置面板里改的东西也写进 cli.json,所以只合并主题名,不接管整个文件。
-  home.activation.opencodeTheme = lib.hm.dag.entryAfter ["writeBoundary"] ''
+  # opencode 在设置面板里改的东西也写进 cli.json,所以只合并这几项,不接管整个文件。
+  home.activation.opencodeCliSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
     run ${pkgs.python3}/bin/python ${../../../../scripts/merge-json-settings.py} \
       ${lib.escapeShellArg "${config.xdg.configHome}/opencode/cli.json"} \
-      ${lib.escapeShellArg (builtins.toJSON {theme.name = "evergarden-winter";})}
+      ${lib.escapeShellArg (builtins.toJSON {
+      theme.name = "evergarden-winter";
+      # 上游默认关:附件和工具返回的图片,在对话里和输入框上方显示。
+      session.image_preview = true;
+      prompt.image_preview = true;
+    })}
   '';
 }
