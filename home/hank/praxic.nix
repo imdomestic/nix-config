@@ -17,10 +17,6 @@
   programs.ghostty.enable = lib.mkForce false;
   home.sessionVariables.TERMINAL = lib.mkForce null;
 
-  programs.hankZsh.extraConfig = ''
-    alias matlabcli="/Applications/MATLAB_R2025a.app/bin/matlab -nodesktop -nosplash"
-  '';
-
   # Arc 2026-12-22 停服后会清掉登录状态。带着这个变量启动就用本地身份，不去核对账号；
   # 从 Dock 打开的程序只认 launchd 的环境，所以登录时设一次。
   launchd.agents.arc-local-mode = {
