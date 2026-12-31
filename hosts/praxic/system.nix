@@ -1,8 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}: {
+{config, ...}: {
   imports = [
     ../../system/modules/nerdfonts
     ./vault-backup.nix
@@ -53,47 +49,20 @@
   determinateNix = {
     enable = true;
 
-    # Linux builds go to one long-lived VM over ssh-ng, not to the Native Linux
-    # Builder's 1-vCPU VM per derivation, set up one at a time
-    # (docs/decisions.md#praxic-linux-builder). Enabling it also turns the
-    # native builder off and sets builders-use-substitutes.
-    nixosVmBasedLinuxBuilder = {
-      enable = true;
-      # Virtualization.framework instead of QEMU: x86_64-linux through Rosetta,
-      # and the only way to a guest /dev/kvm.
-      package = pkgs.darwin.linux-builder-vz;
-      systems = ["aarch64-linux" "x86_64-linux"];
-      supportedFeatures = ["kvm" "nixos-test" "benchmark" "big-parallel"];
-      config = {config, ...}: {
-        virtualisation = {
-          cores = 8; # also the builder's maxJobs
-          darwin-builder = {
-            memorySize = 16 * 1024; # MiB
-            diskSize = 100 * 1024; # MiB
-          };
-          # Guest at EL2 for a real /dev/kvm, so NixOS tests run on it (M3+).
-          vz.nestedVirtualization = true;
-        };
-
-        # The builder's own system is in a read-only image that a switch
-        # replaces, while the Nix database is on the data disk and keeps the
-        # old image's paths as valid: a build that needs one fails with
-        # "getting attributes of path … No such file". So before the daemon
-        # is up, forget those and what refers to them; the Mac's store and
-        # the caches have them (docs/decisions.md#praxic-builder-stale-paths).
-        systemd.services.register-nix-paths.postStart = let
-          nix = "${config.nix.package}/bin";
-        in ''
-          stale=$(${nix}/nix --extra-experimental-features nix-command path-info --all |
-            while read -r path; do
-              [ -e "$path" ] || [ -L "$path" ] || echo "$path"
-            done)
-          [ -n "$stale" ] || exit 0
-          echo "forgetting $(wc -l <<< "$stale") store paths that a former image had"
-          ${nix}/nix-store --delete $(${nix}/nix-store --query --referrers-closure $stale | sort -u)
-        '';
-      };
-    };
+    # Linux builds go to a NixOS machine in OrbStack, not to the Native Linux
+    # Builder's 1-vCPU VM per derivation (docs/decisions.md#praxic-orbstack-builder).
+    # OrbStack has to be running; the machine starts when something connects.
+    determinateNixd.builder.state = "disabled";
+    distributedBuilds = true;
+    buildMachines = [
+      {
+        hostName = "orb-nix-builder"; # the ssh_config host below
+        protocol = "ssh-ng";
+        systems = ["aarch64-linux" "x86_64-linux"];
+        supportedFeatures = ["benchmark" "big-parallel"]; # no /dev/kvm in OrbStack
+        maxJobs = 8; # the machine's CPUs
+      }
+    ];
 
     # The registry pins and the nix.conf settings both arrive from
     # system/modules/nix-settings.nix, which routes them here rather than to
@@ -102,6 +71,7 @@
     customSettings = {
       cores = 0;
       eval-cores = 0;
+      builders-use-substitutes = true;
 
       # /nix is an explicitly case-sensitive APFS volume. Leaving Darwin's
       # default case hack enabled rewrites colliding Linux paths such as
@@ -111,4 +81,16 @@
       use-case-hack = false;
     };
   };
+
+  # OrbStack's own SSH server, which runs as hank; the daemon connects as root.
+  environment.etc."ssh/ssh_config.d/100-orb-nix-builder.conf".text = ''
+    Host orb-nix-builder
+      HostName 127.0.0.1
+      Port 32222
+      User root@nix-builder
+      IdentityFile /Users/hank/.orbstack/ssh/id_ed25519
+      IdentitiesOnly yes
+      HostKeyAlias orb-nix-builder
+      StrictHostKeyChecking accept-new
+  '';
 }

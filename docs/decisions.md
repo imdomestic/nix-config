@@ -11,6 +11,33 @@
 
 ---
 
+## 2026-12-31 · praxic 的 Linux 构建改用 OrbStack 的 machine，不用 vz VM {#praxic-orbstack-builder}
+
+OrbStack 在 praxic 上本来就常开，再养一台 vz VM 是多一套东西：它的系统在只读镜像里，
+还要一段开机脚本清理数据库（[2026-12-27](#praxic-builder-stale-paths)）。现在是一台
+普通的 NixOS machine `nix-builder`，配置在 `hosts/praxic/nix-builder.nix`。
+
+当天实测，两边都是 8 核、约 16 GiB、Nix 2.35.6，直接用 `--store ssh-ng://`，用电池：
+
+| | OrbStack 2.3.2 | linux-builder-vz |
+|---|---|---|
+| 冷启动到 Nix 可用 | 1.7 s（只启动 machine 1.3 s） | 12–13 s |
+| openssl，aarch64（2 轮平均） | 52.8 s | 59.2 s |
+| lz4，x86_64 走 Rosetta（2 轮平均） | 16.3 s | 19.1 s |
+| 100 个小 derivation / 大量小文件 | 1.2 s / 2.8 s | 1.2 s / 2.8 s |
+| 空闲内存 | 0.5–0.7 GB，常驻 | 1.1 GB，编过后 2.4 GB；10 分钟后关机，归零 |
+
+放弃的东西：
+
+- **`/dev/kvm`。** OrbStack 不支持嵌套虚拟化，要 `kvm` 的 Linux 构建 praxic 编不了。
+  NixOS 测试按 aarch64-darwin 跑，或去真 Linux 机器。
+- **不依赖登录。** OrbStack 是用户的 App，没开时 Linux 构建直接失败，没有备用 builder。
+- **随 `just darwin` 更新。** machine 要自己 `nixos-rebuild switch --upgrade`。
+
+**误导过我的：** `footprint` 给 OrbStack 进程报几十 MB，没算 guest 内存；要看
+`vmmap -summary` 的 Physical footprint。vz 开机慢看着像嵌套虚拟化的锅，关掉后没有变化，
+最明显的一项是等 `dhcpcd`（3.8 s）。
+
 ## 2026-12-29 · M1 Pro 双系统：asahi 跑 NixOS，内核不自己编 {#asahi}
 
 退役的 M1 Pro MacBook Pro（16 GB / 1 TB）回来当悉尼局域网里的 aarch64 服务器，
@@ -42,6 +69,8 @@
 路径只有 1 个带它的签名。哪个项目要用 haskell.nix，缓存写在那个项目自己的 flake 里。
 
 ## 2026-12-27 · praxic 的 Linux builder 开机时忘掉旧镜像的路径，不去补 {#praxic-builder-stale-paths}
+
+> 2026-12-31 起 praxic 不再用这台 VM，见 [#praxic-orbstack-builder](#praxic-orbstack-builder)。
 
 builder 自己的系统在只读镜像里，switch 换代时旧镜像被删；Nix 数据库在数据盘上，
 仍把旧镜像里的路径记作有效。构建一用到就报 `getting attributes of path … No such
@@ -809,6 +838,8 @@ Owner 明确选择 tank 固定主库、h610 异步灾备、人工确认后切换
 **误导过排查的地方：**进程 active 不代表 QQ 可用，数据库恢复不代表旧租约会自动恢复；历史消息缺口不等同当前网关断开。只把候选优先级设成零也不能移除 keeper 的网络分区自停逻辑，所以不采用那种临时改法。
 
 ## 2026-11-04 · praxic 的 Linux 构建走常驻 vz VM，不用 Native Linux Builder {#praxic-linux-builder}
+
+> 2026-12-31 起 praxic 不再用这台 VM，见 [#praxic-orbstack-builder](#praxic-orbstack-builder)。
 
 Determinate 的 Native Linux Builder(3.24.0)给每个 derivation 起一台新的
 1 vCPU VM(host 的 `/nix/store` 经 virtiofs 挂进去),而每次构建的准备阶段在
