@@ -11,6 +11,12 @@
 
 ---
 
+## 2027-01-01 · h610 不再钉在分支上 {#h610-unpinned}
+
+h610 12-04 起钉在 `pin/h610`（[#pinned-hosts](#pinned-hosts)），理由是它跑着 headscale，切换出事整个
+tailnet 跟着断。12-17 服务器都换到了官方 tailnet（[#official-tailscale](#official-tailscale)），这条理由
+没了，系统重新跟 main。headscale 还开着，给没迁完的个人设备用。
+
 ## 2027-01-01 · OrbStack 的 builder 用 flake 管，OrbStack 的模块抄进仓库 {#orb-builder-in-flake}
 
 `nix-builder` 原来跟自己的 channel 走，改了仓库也进不去。现在是

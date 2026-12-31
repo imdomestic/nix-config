@@ -9,8 +9,6 @@ _: {
     tsName = "h610.tail57be15.ts.net";
     ageKey = "age1m70ml5ff2cxswwqy8vz8al9ptjd4sfqmmk7mufem9gejgk5t34tqp7v7zr";
     sshUser = "root";
-    # 没人碰得到物理机，又跑着 headscale：一次切换出事整个 tailnet 跟着断（docs/decisions.md#pinned-hosts）。
-    pinnedTo = "pin/h610";
 
     modules = [
       ../../system/modules/fleet-node.nix
