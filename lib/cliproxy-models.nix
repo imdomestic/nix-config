@@ -83,6 +83,14 @@
         modalities = ["text" "image"];
         efforts = ["low" "medium" "high" "max"];
       };
+      # 目录只列 low/high/max,none 和 medium 照收;Responses 上工具调用和推理
+      # 两轮都正常(2026-12-31 实测)。Go 按标价 $0.3/$1.2 的四倍扣额度,K3.1 Pro
+      # 是一倍,DeepSeek 0.6 倍(同日,各看一次返回的 allowance)。
+      "kimi-k3.2-flash" = {
+        name = "Kimi K3.2 Flash (OpenCode Go)";
+        modalities = ["text" "image"];
+        efforts = ["none" "low" "medium" "high" "max"];
+      };
       # Meta 的,接替下架的 Muse Spark 1.3;不是 contributor 端点,不拿请求
       # 训练。上游推荐 Responses。
       "muse-ember-1.1" = {

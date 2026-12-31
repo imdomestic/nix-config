@@ -56,6 +56,8 @@
     hy4-flash = price 0.07 0.003 0.281;
     # As OpenCode Go lists them (2026-12-18).
     kimi-k3-1-pro = price 2 0.2 10 // {written = 2;};
+    # Likewise (2026-12-31).
+    kimi-k3-2-flash = price 0.3 0.006 1.2 // {written = 0.3;};
     muse-ember = price 0.07 0.002 0.35;
     # On our own GPUs: no per-token price.
     local = price 0 0 0;
@@ -286,6 +288,7 @@ in {
               "hy4" = prices.hy4;
               "deepseek-v4.1-flash" = prices.deepseek-flash;
               "kimi-k3.1-pro" = prices.kimi-k3-1-pro;
+              "kimi-k3.2-flash" = prices.kimi-k3-2-flash;
               "muse-ember-1.1" = prices.muse-ember;
               # Free on Go, and with no maker's list price to show.
               "iceman-contributor-free" = null;
