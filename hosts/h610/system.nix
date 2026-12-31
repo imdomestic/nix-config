@@ -1,6 +1,5 @@
 {
   pkgs,
-  pkgs-unstable,
   config,
   lib,
   ...
@@ -680,7 +679,9 @@ in {
 
   services.ollama = {
     enable = true;
-    package = pkgs-unstable.ollama-vulkan;
+    # Not pkgs-unstable's: 0.40.25 and .26 download shaderc during the build,
+    # which the sandbox blocks (NixOS/nixpkgs#606755).
+    package = pkgs.ollama-vulkan;
     host = config.my.host.tsName;
     loadModels = [
       "bge-m3"
