@@ -1,6 +1,8 @@
 # The top bar around the notch of the built-in screen, which hosts/asahi/desktop.nix
 # turns on.
 {lib, ...}: {
+  imports = [./modules/tight-clock];
+
   dconf.settings = {
     # As tall as the notch: 74 pixels at 200 %.
     "org/gnome/shell/extensions/just-perfection".panel-size = 37;

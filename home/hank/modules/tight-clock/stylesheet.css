@@ -1,0 +1,14 @@
+#panel .panel-button.clock-display {
+  -natural-hpadding: 0;
+  -minimum-hpadding: 0;
+}
+
+/* The room the button no longer has, on the side of the screen's edge only. */
+#panel .clock-display .clock-display-box {
+  margin-right: 6px;
+}
+
+#panel .clock-display .clock {
+  padding-left: 6px;
+  padding-right: 6px;
+}
