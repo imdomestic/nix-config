@@ -1,0 +1,26 @@
+--- a/lib/extension/window.js	2027-01-02 07:07:18
++++ b/lib/extension/window.js	2027-01-02 07:07:18
+@@ -959,8 +959,14 @@
+   }
+ 
+   // Window movement API
++  // Mutter segfaults when a window that is gone is unmaximized: a closed one stays in
++  // the tree until its closing animation ends, and queued events outlive it.
++  isManaged(metaWindow) {
++    return global.display.list_all_windows().includes(metaWindow);
++  }
++
+   move(metaWindow, rect) {
+-    if (!metaWindow) return;
++    if (!metaWindow || !this.isManaged(metaWindow)) return;
+     if (metaWindow.grabbed) return;
+     try {
+       // GNOME 49+
+@@ -1541,6 +1547,7 @@
+           {
+             name: "window-create-queue",
+             callback: () => {
++              if (!this.isManaged(metaWindow)) return;
+               try {
+                 // GNOME 49+
+                 metaWindow.set_unmaximize_flags(Meta.MaximizeFlags.BOTH);

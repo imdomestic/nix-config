@@ -18,6 +18,7 @@
       ++ [
         ./writable-stylesheet.patch
         ./keyboard-resize-boundary.patch
+        ./closed-window-crash.patch
       ];
   });
   floatingSettingsRule = builtins.toJSON {
