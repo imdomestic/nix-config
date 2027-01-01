@@ -11,6 +11,29 @@
 
 ---
 
+## 2027-01-02 · asahi 触控板用 macOS 的速度，改的是 GNOME 自己那份 libinput {#asahi-trackpad}
+
+指针用苹果触控板驱动里的表（`HIDPointerAccelerationTable`，默认速度 0.6875，praxic 的驱动里是同一张），
+滚动用 [maccurves](https://github.com/NayamAmarshe/maccurves) 在 MacBook Air 上量的：手指每移动 1 英寸，
+慢滚 135 px，10 英寸/秒以上 228 px。补丁是 `hosts/asahi/macos-touchpad.patch`，在 120 Hz 的匀速输入下：
+
+| 手指速度（英寸/秒） | 指针 px/英寸 | GTK 滚动 | Zen 滚动 |
+|---|---|---|---|
+| 1 | 107 | 135 | 270 |
+| 4 | 257 | 148 | 297 |
+| 8 | 418 | 201 | 403 |
+| 10 以上 | 482 起 | 228 | 456 |
+
+- **不用 GNOME 的 `custom-accel-config`。** mutter 只把指针曲线交给 libinput，滚动和手势会落到 1:1 的
+  默认函数，变成原来的 9 倍多。
+- **GNOME 51 的 `touchpad scroll-speed` 没有用**，mutter 51.1 不读它。
+- **不替换全系统的 libinput**，那样要重编 mutter 和 gnome-shell。268v 的 wsf 本来就预加载进 GNOME Shell，
+  让它依赖改过的那份，同一个 soname 就不会再加载原版。wsf 原来靠「libinput 有没有加载」识别 gnome-shell
+  的包装程序，所以要 `wsf-launcher.patch`。
+- **Zen 是 macOS 的两倍**：它自己把 `mousewheel.default.delta_multiplier_y` 设成 200，macOS 版也一样。
+- 惯性由应用自己做，没有改。Chromium / Electron 应用会把滚动放大约 12 倍，会偏快。
+- 微调不用重新登录：滚动 `wsf set 1.2`（1 是上表），指针用 GNOME 设置里的触控板速度。
+
 ## 2027-01-02 · asahi 加桌面，Wi-Fi 从 iwd 换成 NetworkManager {#asahi-desktop}
 
 asahi 用 268v 的桌面（`hosts/asahi/desktop.nix` 直接 import），仍是服务器：接着电源合盖不休眠，

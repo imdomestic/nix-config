@@ -1,0 +1,16 @@
+--- a/src/wsf_preload.c
++++ b/src/wsf_preload.c
+@@ -645,11 +645,8 @@ static void wsf_init_internal(void) {
+ 	 * launcher: stay inactive and keep LD_PRELOAD intact so the exec'd
+ 	 * child (the real compositor) still loads the preload.
+ 	 */
+-	if (wsf_active &&
+-		wsf_real_event_type == NULL &&
+-		wsf_real_base_event == NULL &&
+-		wsf_real_scroll_value == NULL &&
+-		wsf_real_axis_value == NULL) {
++	/* asahi: this library links libinput itself, so look for mutter instead. */
++	if (wsf_active && dlsym(RTLD_DEFAULT, "meta_create_context") == NULL) {
+ 		wsf_debug_log(
+ 			"init: target name matched but libinput is not loaded; "
+ 			"assuming launcher, preserving LD_PRELOAD for children"

@@ -1,5 +1,5 @@
-# The top bar around the notch of the built-in screen, which hosts/asahi/desktop.nix
-# turns on.
+# What goes with hosts/asahi/desktop.nix: the top bar around the notch of the built-in
+# screen, and Zen's share of the trackpad's scroll speed.
 {lib, ...}: {
   imports = [./modules/tight-clock];
 
@@ -21,4 +21,17 @@
       ];
     };
   };
+
+  # A touchpad's scroll goes 2.5 times as far in Zen as GNOME says, as in GTK programs,
+  # and not 4 times. Zen doubles that again, also on macOS. Its profiles aren't ours, so
+  # this only adds a line to them, which Zen reads when it starts.
+  home.activation.zenTouchpadScroll = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    for prefs in "$HOME"/.var/app/app.zen_browser.zen/.zen/*/prefs.js; do
+      [ -e "$prefs" ] || continue
+      userJs="''${prefs%/*}/user.js"
+      if ! grep -qs pixel_delta_mode_multiplier "$userJs"; then
+        run sh -c 'echo "user_pref(\"apz.gtk.pangesture.pixel_delta_mode_multiplier\", \"25.0\");" >>"$1"' _ "$userJs"
+      fi
+    done
+  '';
 }

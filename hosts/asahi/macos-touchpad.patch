@@ -1,0 +1,200 @@
+diff --git a/src/filter-touchpad.c b/src/filter-touchpad.c
+index 61a4d10..366e724 100644
+--- a/src/filter-touchpad.c
++++ b/src/filter-touchpad.c
+@@ -56,8 +56,50 @@ struct touchpad_accelerator {
+ 	int dpi;
+ 
+ 	double speed_factor; /* factor based on speed setting */
++
++	usec_t scroll_time;  /* time of the last finger scroll delta */
++	double scroll_speed; /* in/s, smoothed */
++};
++
++/* Pointer speed in px/s for a finger speed in in/s, as macOS has it at its default
++ * tracking speed: HIDPointerAccelerationTable of Apple's trackpad driver, scaled as
++ * measured on a MacBook (https://github.com/NayamAmarshe/maccurves).
++ */
++static const struct {
++	double in, out;
++} macos_pointer_curve[] = {
++	{ 0.0, 0.0 },	     { 0.9009, 85.97 },	  { 1.8018, 279.4 },
++	{ 2.7027, 515.82 },  { 3.6036, 859.7 },	  { 4.5045, 1246.57 },
++	{ 5.4054, 1676.42 }, { 7.2072, 2794.03 }, { 9.009, 4040.6 },
++	{ 10.8108, 5459.1 }, { 14.4144, 8597.01 },
+ };
+ 
++static double
++macos_pointer_speed(double in)
++{
++	size_t i = 1;
++
++	while (i < ARRAY_LENGTH(macos_pointer_curve) - 1 &&
++	       in > macos_pointer_curve[i].in)
++		i++;
++
++	const double x0 = macos_pointer_curve[i - 1].in, x1 = macos_pointer_curve[i].in;
++	const double y0 = macos_pointer_curve[i - 1].out, y1 = macos_pointer_curve[i].out;
++
++	return y0 + (in - x0) * (y1 - y0) / (x1 - x0);
++}
++
++/* How much further a fast scroll goes than a slow one for the same finger travel:
++ * 135 px per inch up to 3 in/s, 228 from 10 in/s, measured on the same MacBook.
++ */
++static double
++macos_scroll_gain(double in)
++{
++	const double slow = 135.0, fast = 228.0;
++
++	return (slow + (fast - slow) * min(max((in - 3.0) / 7.0, 0.0), 1.0)) / slow;
++}
++
+ /**
+  * Calculate the acceleration factor for the given delta with the timestamp.
+  *
+@@ -180,7 +222,32 @@ touchpad_scroll_filter(struct motion_filter *filter,
+ 		};
+ 	}
+ 
+-	return touchpad_constant_filter(filter, unaccelerated, data, time);
++	struct touchpad_accelerator *accel = (struct touchpad_accelerator *)filter;
++	struct normalized_coords scroll =
++		touchpad_constant_filter(filter, unaccelerated, data, time);
++
++	if (type != FILTER_SCROLL_TYPE_FINGER)
++		return scroll;
++
++	double dt = 0.008; /* s */
++	if (usec_cmp(time, accel->scroll_time) > 0) {
++		double since = us2ms_f(usec_delta(time, accel->scroll_time)) / 1000.0;
++
++		if (since < 0.1)
++			dt = since;
++		else
++			accel->scroll_speed = 0.0; /* a new scroll */
++	}
++	accel->scroll_time = time;
++
++	double speed = hypot(unaccelerated->x, unaccelerated->y) / accel->dpi / dt;
++	accel->scroll_speed += dt / (dt + 0.03) * (speed - accel->scroll_speed);
++
++	double gain = macos_scroll_gain(accel->scroll_speed);
++	scroll.x *= gain;
++	scroll.y *= gain;
++
++	return scroll;
+ }
+ 
+ static void
+@@ -208,85 +275,14 @@ touchpad_accel_profile_linear(struct motion_filter *filter,
+ {
+ 	struct touchpad_accelerator *accel_filter =
+ 		(struct touchpad_accelerator *)filter;
+-	const double threshold = accel_filter->threshold; /* mm/s */
+-	const double baseline = 0.9;
+-	double factor; /* unitless */
+-
+-	/* Convert to mm/s because that's something one can understand */
+-	speed_in = v_us2s(speed_in) * 25.4 / accel_filter->dpi;
+-
+-	/*
+-	   Our acceleration function calculates a factor to accelerate input
+-	   deltas with. The function is a double incline with a plateau,
+-	   with a rough shape like this:
+-
+-	  accel
+-	 factor
+-	   ^         ______
+-	   |        )
+-	   |  _____)
+-	   | /
+-	   |/
+-	   +-------------> speed in
+-
+-	   Except the second incline is a curve, but well, asciiart.
+-
+-	   The first incline is a linear function in the form
+-		   y = ax + b
+-		   where y is speed_out
+-			 x is speed_in
+-			 a is the incline of acceleration
+-			 b is minimum acceleration factor
+-	   for speeds up to the lower threshold, we decelerate, down to 30%
+-	   of input speed.
+-		   hence 1 = a * 7 + 0.3
+-		       0.7 = a * 7  => a := 0.1
+-		   deceleration function is thus:
+-			y = 0.1x + 0.3
+-
+-	   The first plateau is the baseline.
+-
+-	   The second incline is a curve up, based on magic numbers
+-	   obtained by trial-and-error.
+-
+-	   Above the second incline we have another plateau because
+-	   by then you're moving so fast that extra acceleration doesn't
+-	   help.
+-
+-	  Note:
+-	  * The minimum threshold is a result of trial-and-error and
+-	    has no other special meaning.
+-	  * 0.3 is chosen simply because it is above the Nyquist frequency
+-	    for subpixel motion within a pixel.
+-	*/
+-
+-	if (speed_in < 7.0) {
+-		factor = min(baseline, 0.1 * speed_in + 0.3);
+-		/* up to the threshold, we keep factor 1, i.e. 1:1 movement */
+-	} else if (speed_in < threshold) {
+-		factor = baseline;
+-	} else {
+-
+-		/* Acceleration function above the threshold is a curve up
+-		   to four times the threshold, because why not.
+-
+-		   Don't assume anything about the specific numbers though, this was
+-		   all just trial and error by tweaking numbers here and there, then
+-		   the formula was optimized doing basic maths.
+-
+-		   You could replace this with some other random formula that gives
+-		   the same numbers and it would be just as correct.
+-
+-		 */
+-		const double upper_threshold = threshold * 4.0;
+-		speed_in = min(speed_in, upper_threshold);
+-
+-		factor = 0.0025 * (speed_in / threshold) * (speed_in - threshold) +
+-			 baseline;
+-	}
++	double in = v_us2s(speed_in) / accel_filter->dpi; /* in/s */
++
++	/* The delta is normalized to 1000 units per inch afterwards. */
++	double factor = in > 0.0001 ? macos_pointer_speed(in) / in / 1000.0
++				    : macos_pointer_curve[1].out /
++					      macos_pointer_curve[1].in / 1000.0;
+ 
+-	factor *= accel_filter->speed_factor;
+-	return factor * TP_MAGIC_SLOWDOWN;
++	return factor * accel_filter->speed_factor;
+ }
+ 
+ static const struct motion_filter_interface accelerator_interface_touchpad = {
+diff --git a/src/libinput.c b/src/libinput.c
+index cd5b66b..53f5c8e 100644
+--- a/src/libinput.c
++++ b/src/libinput.c
+@@ -827,6 +827,13 @@ libinput_event_pointer_get_scroll_value(struct libinput_event_pointer *event,
+ 			break;
+ 		}
+ 	}
++
++	/* Toolkits multiply this by 2.5 (GTK's MAGIC_SCROLL_FACTOR), and a slow scroll is
++	 * 267.12 here per inch of finger travel: make it the 135 px that it is on macOS.
++	 */
++	if (event->base.type == LIBINPUT_EVENT_POINTER_SCROLL_FINGER)
++		value *= 135.0 / 267.12 / 2.5;
++
+ 	return value;
+ }
+ 
