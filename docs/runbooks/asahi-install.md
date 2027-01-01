@@ -31,9 +31,9 @@ Never delete or resize the first partition (`iBootSystemContainer`) or the last
 ## First boot
 
 It registers the Nix store, grows the root file system and moves the Wi-Fi profile from the
-ESP to `/var/lib/iwd`. sshd takes the keys in `system/modules/ssh/keys.nix`, as root. The
-installer image logs root in on the console, for a machine that is not on the network; the
-first switch to the normal configuration ends that.
+ESP to `/etc/NetworkManager/system-connections`. sshd takes the keys in
+`system/modules/ssh/keys.nix`, as root. The installer image logs root in on the console, for a
+machine that is not on the network; the first switch to the normal configuration ends that.
 
 Then, from another machine:
 

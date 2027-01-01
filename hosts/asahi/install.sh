@@ -32,19 +32,24 @@ if [ -n "$ssid" ]; then
   IFS= read -rs password
   echo
   [ ${#password} -ge 8 ] || { echo "A Wi-Fi password has at least 8 characters."; exit 1; }
-  # iwd names a profile after the network, or after its hex form if the name has
-  # anything but letters, digits, spaces, - and _.
-  if printf '%s' "$ssid" | LC_ALL=C grep -qE '^[A-Za-z0-9 _-]+$'; then
-    name=$ssid
-    dir=esp/wifi
-  else
-    name=$(printf '%s' "$ssid" | xxd -p | tr -d '\n')
-    dir=esp/wifi/hex # wifi-from-esp puts iwd's = in front
-  fi
+  # The name as a list of bytes, so that no character in it needs escaping.
+  ssid_bytes=$(printf '%s' "$ssid" | od -An -v -tu1 | tr -s ' \n' ';')
   value=${password//\\/\\\\}
   case $value in " "*) value="\\s${value# }" ;; esac
-  mkdir -p "$staging/$dir"
-  printf '[Security]\nPassphrase=%s\n' "$value" >"$staging/$dir/$name.psk"
+  mkdir -p "$staging/esp/wifi"
+  cat >"$staging/esp/wifi/wifi.nmconnection" <<EOF
+[connection]
+id=wifi
+type=wifi
+
+[wifi]
+mode=infrastructure
+ssid=${ssid_bytes#;}
+
+[wifi-security]
+key-mgmt=wpa-psk
+psk=$value
+EOF
   (cd "$staging" && zip -qr "$OLDPWD/os/asahi.zip" esp)
   unset password value
 fi

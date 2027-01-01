@@ -21,26 +21,22 @@
       fi
     '';
 
-    # install.sh leaves the Wi-Fi password on the ESP as an iwd profile.
+    # install.sh leaves the Wi-Fi password on the ESP as a NetworkManager profile.
     systemd.services.wifi-from-esp = {
       wantedBy = ["multi-user.target"];
-      before = ["iwd.service"];
-      requiredBy = ["iwd.service"];
-      unitConfig.RequiresMountsFor = ["/boot" "/var/lib/iwd"];
+      before = ["NetworkManager.service"];
+      requiredBy = ["NetworkManager.service"];
+      unitConfig.RequiresMountsFor = ["/boot" "/etc/NetworkManager"];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
       };
       script = ''
-        shopt -s nullglob
-        install -d -m 700 /var/lib/iwd
-        for profile in /boot/wifi/*.psk; do
-          install -m 600 "$profile" /var/lib/iwd/
-        done
-        # Names iwd writes as =<hex>: not every tool keeps a = in a FAT name.
-        for profile in /boot/wifi/hex/*.psk; do
-          install -m 600 "$profile" "/var/lib/iwd/=''${profile##*/}"
-        done
+        profiles=/etc/NetworkManager/system-connections
+        install -d -m 700 $profiles
+        if [ -f /boot/wifi/wifi.nmconnection ]; then
+          install -m 600 /boot/wifi/wifi.nmconnection $profiles/
+        fi
         rm -rf /boot/wifi
       '';
     };

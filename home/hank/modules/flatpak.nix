@@ -32,12 +32,14 @@ in {
       }
     ];
     uninstallUnmanaged = false;
-    packages = [
-      "com.qq.QQ"
-      "com.tencent.WeChat"
-      "com.spotify.Client"
-      "app.zen_browser.zen"
-    ];
+    packages =
+      [
+        "com.qq.QQ"
+        "com.tencent.WeChat"
+      ]
+      # Flathub has no aarch64 build.
+      ++ lib.optional pkgs.stdenv.hostPlatform.isx86_64 "com.spotify.Client"
+      ++ ["app.zen_browser.zen"];
     update = {
       onActivation = true;
       auto = {

@@ -13,7 +13,6 @@
       overlays = [inputs.nixos-apple-silicon.overlays.default];
     });
     overlay = null;
-    setupAsahiSound = false;
     avd.enable = false;
   };
   hardware.sensor.iio.enable = false;
@@ -27,29 +26,7 @@
     efi.canTouchEfiVariables = false;
   };
 
-  networking = {
-    useNetworkd = true;
-    # iwd: wpa_supplicant cannot do WPA3 on Apple's Broadcom chips.
-    wireless.iwd.enable = true;
-  };
-  systemd.network = {
-    wait-online.anyInterface = true;
-    networks = {
-      "10-wired" = {
-        matchConfig = {
-          Type = "ether";
-          Kind = "!*";
-        };
-        networkConfig.DHCP = "yes";
-        dhcpV4Config.RouteMetric = 100;
-      };
-      "20-wifi" = {
-        matchConfig.Type = "wlan";
-        networkConfig.DHCP = "yes";
-        dhcpV4Config.RouteMetric = 600;
-      };
-    };
-  };
+  networking.networkmanager.enable = true;
 
   # A laptop that stays plugged in with the lid shut.
   services.logind.settings.Login = {

@@ -11,6 +11,15 @@
 
 ---
 
+## 2027-01-02 · asahi 加桌面，Wi-Fi 从 iwd 换成 NetworkManager {#asahi-desktop}
+
+asahi 用 268v 的桌面（`hosts/asahi/desktop.nix` 直接 import），仍是服务器，不休眠。
+
+iwd 不再用：上游 2026-03-13 发布 3.12 后没有提交，nixpkgs 自己带着 4 个内存漏洞的补丁；
+单元测试在 7.3 内核的构建机上过不了（`crypto.af_alg_restrict=1`），aarch64 没有缓存，
+卡住过夜间更新。当初选它是因为 wpa_supplicant 在苹果的 Broadcom 芯片上连不了 WPA3。
+现在 WPA2 实测能连；**WPA3 没有测过**。h310 没有无线网卡，直接删了；gpd 还在用。
+
 ## 2027-01-01 · h610 不再钉在分支上 {#h610-unpinned}
 
 h610 12-04 起钉在 `pin/h610`（[#pinned-hosts](#pinned-hosts)），理由是它跑着 headscale，切换出事整个

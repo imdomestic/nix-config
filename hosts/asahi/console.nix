@@ -1,9 +1,5 @@
 # The console on the built-in screen: kmscon, drawn on the GPU.
-{
-  lib,
-  pkgs,
-  ...
-}: let
+{lib, ...}: let
   inherit (import ../../home/hank/modules/palettes/kanso-zen.nix) colors;
   rgb = hex: lib.concatMapStringsSep "," (i: toString (lib.fromHexString (builtins.substring i 2 hex))) [1 3 5];
   # The same 16 as hank's ghostty; the palette file lacks three of them.
@@ -32,19 +28,6 @@ in {
 
   services.kmscon = {
     enable = true;
-    # No option sets the default cursor: a steady bar where no program asked for
-    # another (nvim still does).
-    package = pkgs.kmscon.overrideAttrs (old: {
-      postPatch =
-        (old.postPatch or "")
-        + ''
-          substituteInPlace src/render/text.c --replace-fail \
-            'style = tsm_screen_get_cursor_style(con);' \
-            'style = tsm_screen_get_cursor_style(con);
-             if (style == TSM_SCREEN_CURSOR_DEFAULT)
-               style = TSM_SCREEN_CURSOR_VBAR_STEADY;'
-        '';
-    });
     config =
       {
         hwaccel = true;
@@ -56,9 +39,4 @@ in {
       }
       // palette;
   };
-
-  fonts.packages = [
-    (pkgs.callPackage ../../pkgs/recursive-mono-cascadia-italic {})
-    pkgs.noto-fonts-cjk-sans
-  ];
 }
