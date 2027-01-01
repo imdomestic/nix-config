@@ -17,6 +17,8 @@
   };
 
   dconf.settings = {
+    # Vicinae has a tray icon of its own.
+    "org/gnome/shell/extensions/vicinae".show-status-indicator = false;
     "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
       "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
     ];
