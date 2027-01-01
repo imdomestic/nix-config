@@ -22,10 +22,10 @@
       url = "github:imdomestic/agy-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Every platform builds from this one, NixOS included: nixpkgs-26.11 waits for
-    # Hydra's Linux and darwin builds, nixos-26.11 only for Linux and the NixOS
-    # tests (docs/decisions.md#nixpkgs-single).
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
+    # pin/hackintosh: the last release with x86_64-darwin, end of life since 2026-12-31.
+    # nix-darwin and home-manager below are on the same release; the other hosts'
+    # modules are main's and don't evaluate here.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -35,15 +35,14 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # nixpkgs-unstable, not nixos-unstable: it waits for Hydra's Linux and darwin
-    # builds alike, and this is only used as a package set (docs/decisions.md#nixpkgs-single).
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # unstable dropped x86_64-darwin too, so what asks for it gets the release.
+    nixpkgs-unstable.follows = "nixpkgs";
 
     nix-index-database.url = "github:nix-community/nix-index-database";
     nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-darwin = {
-      url = "github:lnl7/nix-darwin/nix-darwin-26.11";
+      url = "github:lnl7/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -74,7 +73,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.11";
+      url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
