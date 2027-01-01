@@ -4,6 +4,30 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2027-01-02 · tank 夜间构建写满磁盘，Max 的 VM 全部失联 {#tank-syncfs-vms}
+
+00:18 起 21 个 VM 陆续不回应，max 停掉重启也起不来，到 00:33 全部放弃；00:38–00:45 有人用
+gaoji 账号逐个 `systemctl start` 才恢复。
+
+- flake-updater 00:14:38 开始构建 63 个系统和 home，00:16–00:34 往 store 里加了约 64 GiB
+  （narSize 合计）。脏页从 10 MB 涨到 4.8 GB，之后一直在 4–4.7 GB；sdd 占用率多在 90% 以上，
+  写延迟从 3 ms 到 40–70 ms。
+- VM 里一 sync，virtiofsd 就在宿主机上调 `syncfs`，刷的是整个 bcachefs，包括 Nix 刚写的。
+  同一个文件系统同时只有一个 syncfs 在跑，其余等锁（内核的 hung task 里，一个停在
+  `wb_wait_for_completion`，别的停在 `sync_inodes_sb` 的锁上）。排头的那个等了 6 分钟以上。
+- virtiofsd 的 `--thread-pool-size` 默认是 0，一个请求不返回，这个 VM 的 /work 就停了
+  （按启动参数和内核堆栈推断，没有复现）。卡在内核里的 virtiofsd 连 SIGKILL 也杀不掉，
+  所以同一个 VM 重启也起不来。
+
+12-30、12-31、01-01 的 00:14–00:20 也各有几个 VM 失联，只是脏页高的时间短，没有全倒。
+
+误导：症状和 12-18、12-22 的 Bad page map（#tank-cpu-mapcount）一样，时间也一样，但这次内核里
+没有新的坏页。锁的持有者中途换过人，说明前一个 syncfs 跑完了，是慢，不是死锁。
+
+处理：`hosts/tank/system.nix` 把 `vm.dirty_bytes` 设为 512 MB、`vm.dirty_background_bytes`
+设为 128 MB。效果要看之后几晚的构建。还不够的话，把 /var/lib/maxx 放到单独的文件系统上。
+没查出来的是 VM 里哪个程序先调的 sync。
+
 ## 2026-12-29 · rpi4 的上网间歇性丢包 {#rpi4-wan-loss}
 
 悉尼这条线（300M）时不时丢 10–20% 的包，单连接下载掉到 1 Mbps 上下，游戏也卡。

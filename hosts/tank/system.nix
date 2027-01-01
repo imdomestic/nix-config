@@ -89,6 +89,14 @@
   # 限制同时构建的 derivation 数量；单个构建使用 Nix 默认的全部逻辑核。
   nix.settings.max-jobs = 6;
 
+  # 脏页的上限。默认按内存比例算，夜间构建时能攒到 4.8 GB，机械盘要写好几分钟；
+  # Max 的 VM 里一 sync，virtiofsd 就对整个 bcachefs 调 syncfs，要等它们全部写完
+  # （docs/incidents.md#tank-syncfs-vms）。盘用 mq-deadline，IOWeight 不起作用。
+  boot.kernel.sysctl = {
+    "vm.dirty_bytes" = 512 * 1024 * 1024;
+    "vm.dirty_background_bytes" = 128 * 1024 * 1024;
+  };
+
   boot.initrd.supportedFilesystems = ["bcachefs"];
 
   # 救援用的 initrd sshd。tank 没有 IPMI，而 `ssh tank` 走的是 tailscale——
