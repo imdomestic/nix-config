@@ -5,6 +5,10 @@
   # GDM's own idle suspend, for when nobody is logged in.
   services.displayManager.gdm.autoSuspend = false;
 
+  # The strip beside the notch too: 3024x1964, not 3024x1890. home/hank/asahi.nix
+  # fits the top bar to it.
+  boot.kernelParams = ["appledrm.show_notch=1"];
+
   # Command and Option trade places on the built-in keyboard, so that Alt is next to
   # the space bar. An id of its own replaces the default keyboard, hence its keys here.
   services.keyd.keyboards.internal = {
