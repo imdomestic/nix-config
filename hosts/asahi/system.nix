@@ -28,14 +28,9 @@
 
   networking.networkmanager.enable = true;
 
-  # A laptop that stays plugged in with the lid shut.
-  services.logind.settings.Login = {
-    HandleLidSwitch = "ignore";
-    HandleLidSwitchExternalPower = "ignore";
-    HandleLidSwitchDocked = "ignore";
-  };
+  # Lid shut: awake on the charger, asleep on battery. Nothing else suspends it.
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
   systemd.sleep.settings.Sleep = {
-    AllowSuspend = false;
     AllowHibernation = false;
     AllowHybridSleep = false;
     AllowSuspendThenHibernate = false;

@@ -13,7 +13,8 @@
 
 ## 2027-01-02 · asahi 加桌面，Wi-Fi 从 iwd 换成 NetworkManager {#asahi-desktop}
 
-asahi 用 268v 的桌面（`hosts/asahi/desktop.nix` 直接 import），仍是服务器，不休眠。
+asahi 用 268v 的桌面（`hosts/asahi/desktop.nix` 直接 import），仍是服务器：接着电源合盖不休眠，
+用电池合盖才休眠，空闲从不休眠。
 
 iwd 不再用：上游 2026-03-13 发布 3.12 后没有提交，nixpkgs 自己带着 4 个内存漏洞的补丁；
 单元测试在 7.3 内核的构建机上过不了（`crypto.af_alg_restrict=1`），aarch64 没有缓存，
