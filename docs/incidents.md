@@ -4,6 +4,26 @@
 
 判据:如果一段注释回答的问题不是「读者盯着这行时会冒出来的」,它就该在这里。
 
+## 2027-01-02 · asahi 的 GNOME 动画忽快忽慢，是 CPU 升频跟不上 120 Hz {#asahi-animation-judder}
+
+显卡渲染正常、CPU 几乎空闲，动画却一卡一卡。用 `dcp:iomfb_swap_complete` 事件量概览动画的
+换帧间隔，单位是 120 Hz 的一格（8.3 ms），准时 = 1 格：
+
+| 条件 | 准时的比例 |
+|---|---|
+| schedutil（默认） | 约 70% |
+| performance | 约 98% |
+| schedutil，关掉 Blur my Shell | 更差，约 27% |
+| schedutil，gnome-shell 的 uclamp.min = 400 | 约 76% |
+| schedutil，gnome-shell 的 uclamp.min = 500 / 600 / 700 | 约 98% |
+
+两帧之间 CPU 大多空着，schedutil 看到的负载低，就停在低频上。小核的 capacity 是 485，
+500 刚好高过它，估计也让 gnome-shell 留在了大核（没有单独验证）。只给 gnome-shell 设下限，其余程序照常省电；电池影响没有量。
+
+- **误导：** 先怀疑模糊扩展，关掉后反而更差。调 `rate_limit_us` 也没用，它本来就是 75。
+- **坑：** 子进程会继承 uclamp，从 GNOME 打开的应用也会一直高频。`uclampset --reset-on-fork`
+  没有效果，要另用 `chrt --reset-on-fork`，而且只对主线程用，免得动到 KMS 线程的调度策略。
+
 ## 2027-01-02 · tank 夜间构建写满磁盘，Max 的 VM 全部失联 {#tank-syncfs-vms}
 
 00:18 起 21 个 VM 陆续不回应，max 停掉重启也起不来，到 00:33 全部放弃；00:38–00:45 有人用
