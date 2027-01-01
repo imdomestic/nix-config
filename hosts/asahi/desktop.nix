@@ -8,7 +8,7 @@
   # Command and Option trade places on the built-in keyboard, so that Alt is next to
   # the space bar. An id of its own replaces the default keyboard, hence its keys here.
   services.keyd.keyboards.internal = {
-    ids = ["k:05ac:0342"]; # k: the trackpad has the same id
+    ids = ["05ac:0342:89b7fedc"]; # in full: the trackpad is 05ac:0342 too
     settings.main =
       config.services.keyd.keyboards.default.settings.main
       // {
