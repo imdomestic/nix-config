@@ -1024,11 +1024,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1798817427,
-        "narHash": "sha256-/Dcv/7ufeLNG7FYBy5x5ub4tWLeTsKNvUEVPzmZbTQE=",
+        "lastModified": 1798843145,
+        "narHash": "sha256-ZLuLxnxfaDWtJf83lWmw11cYK2hMrWxDWoScNyouUKU=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "b2e461f0bc0f60b8ab047d6fdd6b404c82c18fa0",
+        "rev": "968f7991be89e565f0155f6351a0b0a7f0b29eb2",
         "type": "github"
       },
       "original": {
