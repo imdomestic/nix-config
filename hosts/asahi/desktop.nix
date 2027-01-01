@@ -1,7 +1,21 @@
 # 268v's desktop, on a machine that is also a server.
-{
+{config, ...}: {
   imports = [../268v/desktop.nix];
 
   # GDM's own idle suspend, for when nobody is logged in.
   services.displayManager.gdm.autoSuspend = false;
+
+  # Command and Option trade places on the built-in keyboard, so that Alt is next to
+  # the space bar. An id of its own replaces the default keyboard, hence its keys here.
+  services.keyd.keyboards.internal = {
+    ids = ["k:05ac:0342"]; # k: the trackpad has the same id
+    settings.main =
+      config.services.keyd.keyboards.default.settings.main
+      // {
+        leftmeta = "layer(alt)";
+        leftalt = "layer(meta)";
+        rightmeta = "layer(altgr)";
+        rightalt = "layer(meta)";
+      };
+  };
 }
