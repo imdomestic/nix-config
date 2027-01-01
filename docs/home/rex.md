@@ -139,6 +139,17 @@ vi keys over the pane's scrollback, in place. Its other actions
 the app's built-in copy-mode keys apply. The script that showed the scrollback
 in nvim is gone ([decisions.md](../decisions.md#rex-native-copy-mode)).
 
+## Smart-splits with Neovim
+
+**Ctrl-b Ctrl-h/j/k/l** (`smart_splits_focus`) and **Ctrl-Arrow** (`smart_splits_resize`)
+pair with `smart-splits.nvim` + `rawnly/smart-splits-backend-rex` in Neovim.
+When the foreground process matches `^%.?n?vim` (covering Nix's `.nvim-wrapped`),
+Rex forwards `ctrl+h/j/k/l` or `ctrl+<arrow>` to Neovim via `pane.send_key`;
+Neovim navigates or resizes its own splits and hands off to Rex at an edge.
+Bare **Ctrl-h/j/k/l** pass straight through to the terminal (so **Ctrl-l** clears
+the screen in shells, and **Ctrl-h/j/k/l** still trigger `smart-splits.nvim`
+directly inside Neovim). **Ctrl-b h/j/k/l** remain unchanged as direct Rex pane focus.
+
 ## Shell integration
 
 Rex reads OSC 7 (working directory) and OSC 133 (prompt and command marks),

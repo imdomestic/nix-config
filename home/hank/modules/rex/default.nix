@@ -149,6 +149,20 @@ in {
             amount = 5;
           };
         };
+        "ctrl+b>ctrl+${key}" = {
+          action = "smart_splits_focus";
+          args = {
+            inherit direction;
+            key = "ctrl+${key}";
+          };
+        };
+        "ctrl+${direction}" = {
+          action = "smart_splits_resize";
+          args = {
+            inherit direction;
+            key = "ctrl+${direction}";
+          };
+        };
       })
       directions
       // builtins.listToAttrs (map (index: {
@@ -217,6 +231,48 @@ in {
             })
             assert(rex.session.focus_block{ block_id = original })
           end
+        end,
+      }
+
+      -- Smart-splits (rawnly/smart-splits-backend-rex): forward to Neovim when it
+      -- is in the foreground, otherwise focus/resize Rex panes directly.
+      local function is_vim(ctx)
+        if not ctx.block_id then return false end
+        local ok, proc = pcall(rex.block.call, "com.superlogical.terminal", "process", { block_id = ctx.block_id })
+        local fg = ok and proc and proc.foreground
+        if not fg then return false end
+        for _, name in ipairs({ fg.name or "", (fg.argv0 or ""):match("[^/]*$") or "" }) do
+          if name:match("^%.?n?vim") then return true end
+        end
+        return false
+      end
+
+      rex.action{
+        name = "smart_splits_focus",
+        title = "Smart Splits: Focus Pane",
+        category = "Pane",
+        args = { direction = "string", key = "string" },
+        run = function(ctx, args)
+          if is_vim(ctx) then
+            rex.client.queue("pane.send_key", { key = args.key })
+            return
+          end
+          assert(rex.session.focus_direction{ direction = args.direction, wrap = true })
+        end,
+      }
+
+      rex.action{
+        name = "smart_splits_resize",
+        title = "Smart Splits: Resize Pane",
+        category = "Pane",
+        args = { direction = "string", key = "string", amount = "integer?" },
+        repeats = true,
+        run = function(ctx, args)
+          if is_vim(ctx) then
+            rex.client.queue("pane.send_key", { key = args.key })
+            return
+          end
+          rex.client.queue("pane.resize", { direction = args.direction, amount = args.amount or 3 })
         end,
       }
 
