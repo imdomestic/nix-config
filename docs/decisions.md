@@ -18,11 +18,11 @@ SELinux 都用 RHEL 那边的，registry 里是 `kind = "home"`，`home/hank/rhe
 `asahi.nix`。
 
 - **没有 `tsName`。** 它不在 tailnet 上，home 从 praxic 构建后经局域网复制过去。
-- **停在 `interactive` 档。** `dev` 的 kube、pi、fx 要 sops，这个系统没有登记过的 SSH 密钥。
 - **自动亮度关着。** GNOME Shell 49 上它和亮度键互相抢，背光在 145 到 500 之间跳。
 - **keyd、zsh、刘海的内核参数不在仓库里。** 它们要 root，装在 RHEL 自己身上；键位抄自
   `hosts/asahi/desktop.nix`，那边改了要手动跟。
-- **触控板速度没有移。** 它靠预加载改过的 libinput（`#asahi-trackpad`），是按 nixpkgs 的 GNOME 编的。
+- **触控板速度是重编的 RHEL libinput。** 那边用 libinput 的只有 GNOME，所以直接换掉整个包（versionlock），
+  不像 `#asahi-trackpad` 那样预加载；补丁是同一份，只把时间类型改回 1.30 的 `uint64_t`。
 
 ## 2027-01-02 · asahi 触控板用 macOS 的速度，改的是 GNOME 自己那份 libinput {#asahi-trackpad}
 

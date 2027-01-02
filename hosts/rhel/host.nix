@@ -6,7 +6,6 @@
     kind = "home";
     roles = ["desktop" "gui"];
 
-    # Not dev: its secrets need an SSH key this system doesn't have.
-    users.hank.tier = "interactive";
+    users.hank.ageKey = "age1ut36ngh5a44s77wmpseqwy7rfe8zfpxcc3muvlr2xh2zrvnmgpqqzp8et2";
   };
 }
