@@ -1,5 +1,6 @@
 # asahi's home on RHEL 10 (hosts/rhel): what NixOS does for it there, done from here.
 {
+  config,
   lib,
   pkgs,
   ...
@@ -10,10 +11,28 @@
   # A new Mesa needs the `sudo …/non-nixos-gpu-setup` the activation prints.
   targets.genericLinux.enable = true;
 
+  # The login shell is RHEL's zsh, so that logging in doesn't depend on Nix. Its glibc is
+  # too old for the compiled plugins, so an interactive one becomes Nix's.
+  programs.hankZsh.extraEnv = ''
+    # Inherited, it would keep the next zsh from reading this file.
+    typeset +x ZDOTDIR
+    if [[ -o interactive && "$MODULE_PATH" != /nix/store/* ]]; then
+      () {
+        local -a flags=(-i)
+        [[ -o login ]] && flags+=(-l)
+        # After -c "…" comes $0, and only then the arguments.
+        (( ''${+ZSH_EXECUTION_STRING} )) && flags+=(-c "$ZSH_EXECUTION_STRING" "$1")
+        exec ${lib.getExe config.programs.hankZsh.package} "''${flags[@]}" "''${@:2}"
+      } "$0" "$@"
+    fi
+  '';
+
   # Homes of kind "home" get no Ghostty (modules/ghostty); RHEL has none to offer.
   programs.ghostty = {
     package = lib.mkForce pkgs.ghostty;
     systemd.enable = lib.mkForce true;
+    # Directly: its shell integration doesn't survive the change of zsh above.
+    settings.command = lib.getExe config.programs.hankZsh.package;
   };
 
   # system/modules/nerdfonts, as far as this home names them. Noto CJK is RHEL's.

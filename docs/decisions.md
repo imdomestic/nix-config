@@ -19,6 +19,8 @@ SELinux 都用 RHEL 那边的，registry 里是 `kind = "home"`，`home/hank/rhe
 
 - **没有 `tsName`。** 它不在 tailnet 上，home 从 praxic 构建后经局域网复制过去。
 - **自动亮度关着。** GNOME Shell 49 上它和亮度键互相抢，背光在 145 到 500 之间跳。
+- **登录 shell 是 RHEL 的 zsh，交互式的再换成 Nix 的。** Nix 坏了也能登录；反过来，fzf-tab 的二进制模块
+  要 Nix 的 glibc（2.42），RHEL 的 zsh 加载不了。
 - **keyd、zsh、刘海的内核参数不在仓库里。** 它们要 root，装在 RHEL 自己身上；键位抄自
   `hosts/asahi/desktop.nix`，那边改了要手动跟。
 - **触控板速度是重编的 RHEL libinput。** 那边用 libinput 的只有 GNOME，所以直接换掉整个包（versionlock），
