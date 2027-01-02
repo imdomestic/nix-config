@@ -43,6 +43,9 @@
   ];
 
   dconf.settings = {
+    # Sizes in scaled pixels, as GNOME 51 has them without asking: 49 took asahi.nix's
+    # height of the top bar for half of it.
+    "org/gnome/mutter".experimental-features = ["scale-monitor-framebuffer" "xwayland-native-scaling"];
     # RHEL's icon themes don't have NixOS's logo.
     "org/gnome/shell/extensions/appmenu".menu-icon = lib.mkForce "start-here";
     # It fights the brightness keys: GNOME Shell 49 jumps between the two values.
