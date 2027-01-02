@@ -21,6 +21,8 @@ SELinux 都用 RHEL 那边的，registry 里是 `kind = "home"`，`home/hank/rhe
   会一直报离线。Tailscale 是官方 RPM，home 从 praxic 构建后复制过去。
 - **自动亮度关着。** GNOME Shell 49 上它和亮度键互相抢，背光在 145 到 500 之间跳。登录界面有自己的
   dconf，也要关（`/etc/dconf/db/gdm.d`），不然每次开机都会改掉 systemd 恢复的亮度。
+- **登录和服务器一样，但是手抄的。** `master`、`servers` 两份密钥和 max、gaoji 两个账号由一个脚本装进 RHEL，
+  `system/modules/ssh` 或 `*-operator.nix` 里加了、撤了谁，这台要重跑才会变。
 - **mutter 按缩放后的像素布局。** 49 默认按物理像素，asahi 上 37 的顶栏在 200 % 下只有刘海的一半高。
 - **登录 shell 是 RHEL 的 zsh，交互式的再换成 Nix 的。** Nix 坏了也能登录；反过来，fzf-tab 的二进制模块
   要 Nix 的 glibc（2.42），RHEL 的 zsh 加载不了。
