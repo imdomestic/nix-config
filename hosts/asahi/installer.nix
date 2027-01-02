@@ -9,7 +9,19 @@
 }: let
   # What only the first boot needs. The next nixos-rebuild leaves it behind.
   firstBoot = {config, ...}: {
-    fileSystems."/".autoResize = true;
+    # The image is one ext4; docs/decisions.md#asahi-btrfs is done by hand afterwards.
+    fileSystems = lib.mkForce {
+      "/" = {
+        device = "/dev/disk/by-label/nixos";
+        fsType = "ext4";
+        autoResize = true;
+      };
+      "/boot" = {
+        device = "/dev/disk/by-label/ASAHI-NIXOS";
+        fsType = "vfat";
+        options = ["fmask=0077" "dmask=0077"];
+      };
+    };
 
     boot.postBootCommands = ''
       if [ -f /nix-path-registration ]; then

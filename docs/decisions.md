@@ -11,6 +11,22 @@
 
 ---
 
+## 2027-01-03 · asahi 和 RHEL 合用一个 btrfs，连 `/nix` 也共用 {#asahi-btrfs}
+
+两个 Linux 原来各有一个固定大小的分区（ext4 313 GiB、XFS 150 GiB）。换成一个 btrfs（卷标 `linux`），
+子卷 `@nixos`、`@nixos-home`、`@rhel`、`@rhel-home`、`@nix`，空闲空间共用。macOS 的 APFS 仍是固定大小。
+
+- **`/nix` 共用**，因为两个系统不会同时运行。RHEL 的 1617 个 store 路径里有 1429 个和 NixOS 的相同，
+  13 GB 几乎全是重复的。两边的 Nix 要能读同一个数据库格式，现在都是 10。
+- **用户 profile 的真身在 `/nix/var/nix/profiles/homes/<host>/hank`**，`~/.local/state/nix/profiles` 是指过去的
+  链接，手动建的。否则一边回收垃圾会删掉另一边的 home：`gcroots/auto` 里的链接指向 `/home/hank/…`，
+  在另一个系统里是别的目录。
+- **试过让 gcroot 直接指向对方的子卷：** Nix 只跟一层。指向某一代的链接（`home-manager-9-link`）有效，
+  指向 profile 目录或 `home-manager` 这个链接都无效，照样被删。真目录放在 `/nix/var/nix/profiles` 下面才会递归扫描。
+- **不保护的：** `result` 和 direnv 的链接，另一边回收时会删，要用时重新构建。
+- **给系统子卷做快照不含 `/nix`**，回滚太久以前的快照，它要的 store 路径可能已经没了。
+- **NixOS 写的文件没有 SELinux 标签**，搬过去时统一标成了 `default_t`，和 RHEL 自己的 Nix 写出来的一样。
+
 ## 2027-01-03 · RHEL 10 只归我们管 home 和几个 /etc 文件 {#rhel-home}
 
 同一台 M1 Pro 上的第三个系统（另两个是 `asahi` 和 `m1elite`），装着玩的。内核、Mesa、GNOME、
