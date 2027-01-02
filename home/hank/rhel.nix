@@ -35,8 +35,10 @@
     settings.command = lib.getExe config.programs.hankZsh.package;
   };
 
-  # system/modules/nerdfonts, as far as this home names them. Noto CJK is RHEL's.
   home.packages = [
+    pkgs.wl-clipboard # gh, among others, copies through wl-copy
+
+    # system/modules/nerdfonts, as far as this home names them. Noto CJK is RHEL's.
     (pkgs.callPackage ../../pkgs/recursive-mono-cascadia-italic {})
     pkgs.dejavu_fonts
     pkgs.noto-fonts-color-emoji
