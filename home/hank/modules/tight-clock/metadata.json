@@ -2,5 +2,5 @@
   "uuid": "tight-clock@hank",
   "name": "Tight Clock",
   "description": "Less room around the clock, for when it is not in the middle of the top bar.",
-  "shell-version": ["51"]
+  "shell-version": ["49", "51"]
 }
