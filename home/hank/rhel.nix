@@ -42,6 +42,17 @@
     pkgs.noto-fonts-color-emoji
   ];
 
+  # hosts/asahi/desktop.nix: GNOME Shell never on a slow clock, for 120 Hz animations.
+  # A drop-in, which Home Manager has no option for; the unit is RHEL's.
+  # docs/incidents.md#asahi-animation-judder
+  xdg.configFile."systemd/user/org.gnome.Shell@.service.d/uclamp.conf".text = lib.generators.toINI {listsAsDuplicateKeys = true;} {
+    Unit.X-SwitchMethod = "keep-old"; # restarting it ends the session
+    Service.ExecStartPost = [
+      "-/usr/bin/uclampset --all-tasks -m 500 -p $MAINPID"
+      "-/usr/bin/chrt --other --reset-on-fork -p 0 $MAINPID"
+    ];
+  };
+
   dconf.settings = {
     # Sizes in scaled pixels, as GNOME 51 has them without asking: 49 took asahi.nix's
     # height of the top bar for half of it.
