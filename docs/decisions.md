@@ -26,6 +26,8 @@
 - **不保护的：** `result` 和 direnv 的链接，另一边回收时会删，要用时重新构建。
 - **给系统子卷做快照不含 `/nix`**，回滚太久以前的快照，它要的 store 路径可能已经没了。
 - **NixOS 写的文件没有 SELinux 标签**，搬过去时统一标成了 `default_t`，和 RHEL 自己的 Nix 写出来的一样。
+- **RHEL 在 `/nix/var/nix/daemon-socket` 上另挂一个 tmpfs**（写在它自己的 `/etc/fstab`）。NixOS 关机后 socket 文件留在
+  共享盘上，没有标签，RHEL 的 systemd 不许删它，`nix-daemon.socket` 就报 Address already in use。
 - **合并是在线做的**（`btrfs device add` 旧分区、`device remove` 原分区、删掉它、再扩大），现在是 p5，463 GiB。
   数据没事，但删掉分区的一刻，systemd 以为挂载点的设备没了，去卸载 `/home`，桌面会话被关掉，
   `nix-daemon.socket` 也停了。`systemd-inhibit` 挡不住这个；下次先退出桌面，或者从另一个系统里做。
