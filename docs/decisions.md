@@ -11,7 +11,7 @@
 
 ---
 
-## 2027-01-03 · RHEL 10 只归我们管 home，系统不归 {#rhel-home}
+## 2027-01-03 · RHEL 10 只归我们管 home 和几个 /etc 文件 {#rhel-home}
 
 同一台 M1 Pro 上的第三个系统（另两个是 `asahi` 和 `m1elite`），装着玩的。内核、Mesa、GNOME、
 SELinux 都用 RHEL 那边的，registry 里是 `kind = "home"`，`home/hank/rhel.nix` 直接 import
@@ -21,13 +21,16 @@ SELinux 都用 RHEL 那边的，registry 里是 `kind = "home"`，`home/hank/rhe
   会一直报离线。Tailscale 是官方 RPM，home 从 praxic 构建后复制过去。
 - **自动亮度关着。** GNOME Shell 49 上它和亮度键互相抢，背光在 145 到 500 之间跳。登录界面有自己的
   dconf，也要关（`/etc/dconf/db/gdm.d`），不然每次开机都会改掉 systemd 恢复的亮度。
-- **登录和服务器一样，但是手抄的。** `master`、`servers` 两份密钥和 max、gaoji 两个账号由一个脚本装进 RHEL，
-  `system/modules/ssh` 或 `*-operator.nix` 里加了、撤了谁，这台要重跑才会变。
+- **`/etc` 里的几个文件归 system-manager**（`hosts/rhel/system-manager.nix`）：登录密钥、sshd、max 和 gaoji 的
+  sudo、键位、登录界面的亮度设置，直接引用服务器和 asahi 的模块，`just rhel` 更新。账号仍是手动 `useradd` 的。
+- **文件全是复制的，程序全是 RHEL 的包。** SELinux 强制模式下，systemd 读不了 `/nix/store` 里的单元
+  （报 not found，不说是权限），也跑不了里面的程序（203/EXEC）；手动在 shell 里跑都正常，容易误判。
+  所以 keyd、tailscaled 只管配置和开机启动，升级靠 `dnf`。system-manager 自带的 userborn、sudoers、
+  setuid 包装、`PATH` 都关了；它的 `tmpfiles.d` 留一个空文件，否则会对全系统跑 `systemd-tmpfiles --remove`。
 - **mutter 按缩放后的像素布局。** 49 默认按物理像素，asahi 上 37 的顶栏在 200 % 下只有刘海的一半高。
 - **登录 shell 是 RHEL 的 zsh，交互式的再换成 Nix 的。** Nix 坏了也能登录；反过来，fzf-tab 的二进制模块
   要 Nix 的 glibc（2.42），RHEL 的 zsh 加载不了。
-- **keyd、zsh、刘海的内核参数不在仓库里。** 它们要 root，装在 RHEL 自己身上；键位抄自
-  `hosts/asahi/desktop.nix`，那边改了要手动跟。
+- **zsh 和 keyd 的包、`/etc/nix/nix.custom.conf`、刘海的内核参数不在仓库里**，装在 RHEL 自己身上。
 - **触控板速度是重编的 RHEL libinput。** 那边用 libinput 的只有 GNOME，所以直接换掉整个包（versionlock），
   不像 `#asahi-trackpad` 那样预加载；补丁是同一份，只把时间类型改回 1.30 的 `uint64_t`。
 

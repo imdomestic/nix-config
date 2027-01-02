@@ -16,6 +16,14 @@ darwin host:
   nix build --no-link .#darwinConfigurations."{{host}}".system
   sudo darwin-rebuild switch --flake .#"{{host}}"
 
+# The files nix-config has in RHEL's /etc on rhel (docs/decisions.md#rhel-home), built here.
+rhel host="root@rhel.tail57be15.ts.net":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  out=$(nix build --no-link --print-out-paths .#systemConfigs.rhel)
+  NIX_SSHOPTS="-o StrictHostKeyChecking=accept-new" nix copy -s --to "ssh://{{host}}" "$out"
+  ssh -o StrictHostKeyChecking=accept-new "{{host}}" "export PATH=/nix/var/nix/profiles/default/bin:\$PATH; $out/bin/register-profile && $out/bin/activate"
+
 # No user in front of the ssh host: its `User root@nix-builder` names the machine.
 # praxic's OrbStack Linux builder, built on itself (just orb-builder dry-activate)
 orb-builder action="switch":

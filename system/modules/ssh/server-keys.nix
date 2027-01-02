@@ -1,6 +1,6 @@
 # The servers' own keys (each one's hank account), so that any server can ssh to
 # any other as any account, root included. Imported by
-# system/profiles/server.nix only: personal machines don't trust these.
+# system/profiles/server.nix and hosts/rhel: personal machines don't trust these.
 # tank, r6s, h310 and h610 are not here because ./keys.nix already has theirs.
 {lib, ...}: {
   environment.etc."ssh/authorized_keys.d/servers" = {

@@ -358,10 +358,10 @@ just sops-config          # regenerate .sops.yaml from flake/secrets.nix
 just check-sops / check-xray [host...]; just check-tunnels
 ```
 
-system-manager has no recipe: `sudo system-manager switch --flake .#<host>`.
+system-manager: `just rhel` for rhel, from here; elsewhere `sudo system-manager switch --flake .#<host>` on the host.
 `just push` commits everything as "update" — don't use it; write a real
 commit message. Don't switch, activate or deploy anything (`just switch` /
-`darwin` / `home` / `hm` / `orb-builder`, any `deploy*` recipe, `system-deploy switch`) unless
+`darwin` / `home` / `hm` / `rhel` / `orb-builder`, any `deploy*` recipe, `system-deploy switch`) unless
 the user asked for it: each one changes a running machine.
 
 Before claiming a change works, at minimum make sure evaluation passes:
